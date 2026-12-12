@@ -1,4 +1,4 @@
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import process from "node:process";
@@ -63,6 +63,12 @@ if (devWorker) {
 if (target !== host) throw new Error(`The bundled CPython is built on the machine it ships for (${host}), not for ${target}.`);
 const pythonRuntime = spawnSync(process.execPath, [join(repoRoot, "scripts", "python-runtime", "build.mjs")], { cwd: repoRoot, stdio: "inherit" });
 if (pythonRuntime.status !== 0) throw new Error("内置 Python 运行时构建失败。");
+
+// NSIS deduplicates by input path. Keep the plugin's copy separate so that
+// python-runtime/mapillary-runtime/fetch.py also reaches the data engine.
+const collector = join(binariesDir, "collector-runtime");
+rmSync(collector, { recursive: true, force: true });
+cpSync(join(binariesDir, "python-runtime", "mapillary-runtime"), collector, { recursive: true });
 
 const nodeTarget = join(binariesDir, `panoon-service-runtime-${target}${extension}`);
 copyFileSync(workerSource, workerTarget);

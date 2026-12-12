@@ -65,7 +65,7 @@
     ],
     "resources": {
       "binaries/python-runtime": "python-runtime",
-      "binaries/python-runtime/mapillary-runtime": "mapillary-runtime",
+      "binaries/collector-runtime": "mapillary-runtime",
       "../plugins/panoone.gsv": "plugins/panoone.gsv",
       "../plugins/panoone.mapillary": "plugins/panoone.mapillary",
       "../sdk/node/src/": "sdk/node/src/",

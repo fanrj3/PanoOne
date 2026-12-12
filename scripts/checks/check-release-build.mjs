@@ -68,13 +68,23 @@ assert(typeof productName === "string" && productName.trim(), "Tauri productName
 const exe = artifact("src-tauri/target/release/panoon.exe");
 // Windows releases ship the NSIS installer only (tauri.windows.conf.json).
 const nsis = artifact(`src-tauri/target/release/bundle/nsis/${productName}_${version}_x64-setup.exe`);
-const releaseIcon = artifact("src-tauri/target/release/resources/icon.ico");
+const releaseIcon = artifact("src-tauri/icons/icon.ico");
+const nsisScript = fs.readFileSync(path.join(repoRoot, "src-tauri/target/release/nsis/x64/installer.nsi"), "utf8");
+for (const target of ["python-runtime/mapillary-runtime/fetch.py", "mapillary-runtime/fetch.py"]) {
+  assert(nsisScript.includes(`/oname=${target.replaceAll("/", "\\")}"`), `Missing NSIS file: ${target}`);
+}
 
 assert(fs.existsSync(path.join(repoRoot, "dist", "index.html")), "Frontend dist/index.html is missing");
 assert(exe.sizeBytes > 5_000_000, "Release exe is unexpectedly small");
 assert(nsis.sizeBytes > 5_000_000, "NSIS bundle is unexpectedly small");
 
 const iconEntries = readIcoEntries(path.join(repoRoot, releaseIcon.path));
+const ico = fs.readFileSync(path.join(repoRoot, releaseIcon.path));
+const binary = fs.readFileSync(path.join(repoRoot, exe.path));
+for (const [index, entry] of iconEntries.entries()) {
+  const start = ico.readUInt32LE(6 + index * 16 + 12);
+  assert(binary.includes(ico.subarray(start, start + entry.bytes)), `Missing embedded ${entry.width}px icon`);
+}
 for (const size of [16, 32, 48, 64, 128, 256]) {
   assert(hasIcoSize(iconEntries, size), `Release resource icon should include ${size}x${size}`);
 }

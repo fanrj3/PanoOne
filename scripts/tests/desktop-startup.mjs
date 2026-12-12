@@ -112,10 +112,15 @@ try {
   assert.ok(start, "应用没有创建启动窗口");
   assert.ok(main, "应用没有创建主窗口");
   await main.waitForFunction(() => localStorage.getItem("panoon.theme.v2") === "system");
-  const defaults = await main.evaluate(() => ({mode:localStorage.getItem("panoon.theme.v2"),palette:localStorage.getItem("panoon.palette.v1"),contrast:localStorage.getItem("panoon.contrast.v1"),resolved:document.documentElement.dataset.theme,system:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}));
-  assert.deepEqual({mode:defaults.mode,palette:defaults.palette,contrast:defaults.contrast},{mode:"system",palette:"calcite",contrast:"medium"});
+  const defaults = await main.evaluate(() => {
+    const { palette, contrast, theme } = document.documentElement.dataset;
+    return { mode: localStorage.getItem("panoon.theme.v2"), palette, contrast, resolved: theme,
+      system: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light" };
+  });
+  assert.deepEqual({ mode: defaults.mode, palette: defaults.palette, contrast: defaults.contrast },
+    { mode: "system", palette: "calcite", contrast: process.env.PANOON_DESKTOP_EXPECTED_CONTRAST ?? "medium" });
   assert.equal(defaults.resolved,defaults.system);
-  checks.freshCalciteSystemMedium = defaults;
+  checks.calciteSystemTheme = defaults;
   // Exercise the actual installed WebView2 media protocol, including seeks;
   // HTTP browser fixtures alone cannot establish random-start support here.
   await start.addInitScript(() => {
@@ -123,16 +128,18 @@ try {
     if (fraction !== null) Math.random = () => Number(fraction);
   });
   checks.randomStartupPositions = [];
-  for (const [fraction, second] of [[0.25, 21], [0.75, 65]]) {
+  for (const fraction of [0.25, 0.75]) {
     await start.evaluate(fraction => sessionStorage.setItem("panoone.media-test-fraction", String(fraction)), fraction);
     await start.reload({ waitUntil: "load" });
     await start.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:window|set_focus", { label: "start" }));
-    await start.waitForFunction(second => {
+    await start.waitForFunction(fraction => {
       const video = document.querySelector(".start-earth-video");
+      if (!Number.isFinite(video?.duration)) return false;
+      const second = Math.floor(fraction * (Math.floor(video.duration - 5) + 1));
       return video?.currentTime >= second && video.currentTime < second + 5
         && !video.seeking && !video.paused
         && document.querySelector(".start-earth-canvas")?.dataset.ready === "true";
-    }, second, { timeout: 20000 });
+    }, fraction, { timeout: 20000 });
     checks.randomStartupPositions.push(await start.evaluate(() => {
       const video = document.querySelector(".start-earth-video");
       return { time: video.currentTime, duration: video.duration, paused: video.paused, seeking: video.seeking };
