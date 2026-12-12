@@ -1,0 +1,128 @@
+import { AREA_STRATEGY_MODES, AREA_STRATEGY_VERSION, GSV_COLLECTION_SETTINGS } from "../area/gsv-collector.js";
+import { AREA_LEGACY_PLANNER_VERSION, AREA_REGION_PLANNER_VERSION, AREA_REGION_GEOMETRY_SCHEMA_VERSION } from "../area/request.js";
+import {
+  AREA_POLYGON_TILING_GENERATOR_VERSION,
+  AREA_POLYGON_TILING_SCHEMA_VERSION,
+  DEFAULT_AREA_TILE_MAX_GRID_CELLS,
+  DEFAULT_AREA_TILE_SIZE_METERS,
+} from "../area-polygon-tiler.js";
+import {
+  AREA_TILE_CHECKPOINT_SCHEMA_VERSION,
+  AREA_TILE_CHECKPOINT_STORE_VERSION,
+  AREA_TILE_PARTIAL_RESULT_SCHEMA_VERSION,
+  AREA_TILE_PARTIAL_RESULT_VERSION,
+  AREA_TILE_RESUME_SCHEMA_VERSION,
+  AREA_TILE_RESUME_VERSION,
+  AREA_TILE_RETRY_SCHEMA_VERSION,
+  AREA_TILE_RETRY_VERSION,
+  AREA_TILE_STATE_SCHEMA_VERSION,
+  AREA_TILE_STATE_VERSION,
+} from "../area-tile-checkpoint-store.js";
+import {
+  AREA_TILE_MERGE_MANIFEST_SCHEMA_VERSION,
+  AREA_TILE_MERGE_MANIFEST_VERSION,
+  AREA_TILE_MERGE_SCHEMA_VERSION,
+  AREA_TILE_MERGE_VERSION,
+} from "../area-tile-result-merger.js";
+import { distributedCompatibility } from "../distributed/compat.js";
+import { SERVER_NAME, SERVER_VERSION } from "../util/version.js";
+
+// GSV collection as panoone.gsv declares it in its source's discovery settings.
+const { properties: gsvSettings, "x-panoone-collection": gsvCollection } = GSV_COLLECTION_SETTINGS;
+
+export function serverVersion({
+  buildId,
+  startedAtMillis,
+  areaMetadataConcurrency,
+  areaMetadataInitialConcurrency,
+  areaMetadataSchedulerMode,
+  areaMetadataFetchTimeoutMs,
+  areaMetadataSearchMode,
+  areaTileCheckpointEnabled,
+  areaTileCheckpointMaxPartialResultBytes,
+}) {
+  return {
+    name: SERVER_NAME,
+    version: SERVER_VERSION,
+    buildId,
+    startedAtMillis,
+    features: [
+      "area-metadata",
+      "metadata-local-api-v1",
+      "metadata-desktop-flow-v1",
+      "area-duration",
+      "area-strategy-contract",
+      "area-region-geometry-v2",
+      "area-fast-geophoto",
+      "area-search-mode",
+      "service-network-proxy-v1",
+      "task-network-v1",
+      "gsv-collection-modes-v1",
+      "gsv-query-unit-boundary-v1",
+      "area-jobs",
+      "area-progress",
+      "area-journal-stream-v1",
+      "area-journal-recovery-v1",
+      "area-adaptive-scheduler",
+      "area-deterministic-tiling",
+      ...(areaTileCheckpointEnabled ? ["area-tile-checkpoints"] : []),
+      ...(areaTileCheckpointEnabled ? ["area-tile-resume"] : []),
+      ...(areaTileCheckpointEnabled ? ["area-tile-retry"] : []),
+      ...(areaTileCheckpointEnabled ? ["area-tile-result-merge"] : []),
+      "distributed-worker-protocol",
+      "integrated-local-worker",
+    ],
+    areaMetadata: {
+      collectionModes: gsvSettings.collectionMode.enum,
+      collectionPlannerVersion: gsvSettings.collectionPlannerVersion.default,
+      supportedCollectionPlannerVersions: gsvSettings.collectionPlannerVersion.enum,
+      resultBoundaryPolicy: gsvCollection.resultBoundaryPolicy,
+      requestIntervalMs: gsvCollection.requestIntervalMs,
+      requestIntervalScope: gsvCollection.requestIntervalScope,
+      radiusMultipliers: gsvSettings.radiusMultiplier.enum,
+      regionGeometrySchemaVersion: AREA_REGION_GEOMETRY_SCHEMA_VERSION,
+      regionGeometryTypes: ["Polygon", "MultiPolygon"],
+      supportedPlannerVersions: [AREA_LEGACY_PLANNER_VERSION, AREA_REGION_PLANNER_VERSION],
+      concurrency: areaMetadataConcurrency,
+      initialConcurrency: Math.min(areaMetadataConcurrency, areaMetadataInitialConcurrency),
+      schedulerMode: areaMetadataSchedulerMode,
+      fetchTimeoutMs: areaMetadataFetchTimeoutMs,
+      searchMode: areaMetadataSearchMode,
+      strategyVersion: AREA_STRATEGY_VERSION,
+      strategies: AREA_STRATEGY_MODES,
+      tiling: {
+        schemaVersion: AREA_POLYGON_TILING_SCHEMA_VERSION,
+        generatorVersion: AREA_POLYGON_TILING_GENERATOR_VERSION,
+        defaultTargetTileSizeMeters: DEFAULT_AREA_TILE_SIZE_METERS,
+        defaultMaxGridCells: DEFAULT_AREA_TILE_MAX_GRID_CELLS,
+      },
+      tileCheckpoints: {
+        enabled: areaTileCheckpointEnabled,
+        schemaVersion: AREA_TILE_CHECKPOINT_SCHEMA_VERSION,
+        storeVersion: AREA_TILE_CHECKPOINT_STORE_VERSION,
+        tileStateSchemaVersion: AREA_TILE_STATE_SCHEMA_VERSION,
+        tileStateVersion: AREA_TILE_STATE_VERSION,
+        partialResultSchemaVersion: AREA_TILE_PARTIAL_RESULT_SCHEMA_VERSION,
+        partialResultVersion: AREA_TILE_PARTIAL_RESULT_VERSION,
+        resumeSchemaVersion: AREA_TILE_RESUME_SCHEMA_VERSION,
+        resumeVersion: AREA_TILE_RESUME_VERSION,
+        resumeSelection: "all-unfinished-plus-explicit-completed",
+        retrySchemaVersion: AREA_TILE_RETRY_SCHEMA_VERSION,
+        retryVersion: AREA_TILE_RETRY_VERSION,
+        retrySelection: "all-unfinished-plus-failed-or-low-confidence-completed",
+        maxPartialResultBytes: areaTileCheckpointMaxPartialResultBytes,
+        storageMode: "server-owned-files",
+      },
+      tileMerge: {
+        enabled: areaTileCheckpointEnabled,
+        schemaVersion: AREA_TILE_MERGE_SCHEMA_VERSION,
+        mergeVersion: AREA_TILE_MERGE_VERSION,
+        manifestSchemaVersion: AREA_TILE_MERGE_MANIFEST_SCHEMA_VERSION,
+        manifestVersion: AREA_TILE_MERGE_MANIFEST_VERSION,
+        outputFormats: ["json", "txt", "csv"],
+        publicationMode: "immutable-atomic-bundle",
+      },
+    },
+    distributed: distributedCompatibility(),
+  };
+}

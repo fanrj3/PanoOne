@@ -1,0 +1,117 @@
+{
+  "manifestVersion": 1,
+  "id": "test.fake-source-py",
+  "displayName": {
+    "en": "Fake source (Python)",
+    "zh-CN": "模拟数据源（Python）",
+    "ja": "フェイクソース（Python）",
+    "es": "Fuente simulada (Python)"
+  },
+  "description": {
+    "en": "fake-source through the Python SDK.",
+    "zh-CN": "通过 Python SDK 运行的模拟数据源。",
+    "ja": "Python SDK で動くフェイクソースです。",
+    "es": "fake-source mediante el SDK de Python."
+  },
+  "version": "0.1.0",
+  "publisher": "test",
+  "license": "LicenseRef-PanoOne",
+  "engines": {
+    "panoone": ">=0.7.0-0 <2.0.0",
+    "pluginApi": "~0.1.0"
+  },
+  "platforms": [
+    "any"
+  ],
+  "runtime": {
+    "type": "python",
+    "entry": "main.py"
+  },
+  "activation": [
+    "onSource:fake",
+    "onCommand:fake.*"
+  ],
+  "permissions": {
+    "network": {
+      "mode": "gateway",
+      "hosts": [
+        "api.fake.test",
+        "*.cdn.fake.test"
+      ]
+    },
+    "secrets": {
+      "inject": [
+        "apiKey"
+      ]
+    },
+    "filesystem": "scoped"
+  },
+  "credentials": [
+    {
+      "id": "apiKey",
+      "kind": "apiKey",
+      "label": {
+        "en": "API key",
+        "zh-CN": "API 密钥",
+        "ja": "API キー",
+        "es": "Clave de API"
+      }
+    }
+  ],
+  "contributes": {
+    "sources": [
+      {
+        "namespace": "fake",
+        "capabilities": {
+          "discover": {
+            "region": [
+              "Polygon",
+              "MultiPolygon"
+            ],
+            "resume": "cursor"
+          },
+          "ids": {
+            "lookup": false
+          },
+          "geometry": {
+            "type": "point",
+            "required": false
+          },
+          "assets": [
+            "image"
+          ],
+          "acquire": {
+            "strategies": [
+              "single"
+            ]
+          }
+        },
+        "fields": "fields.json"
+      }
+    ],
+    "commands": [
+      {
+        "id": "fake.env"
+      },
+      {
+        "id": "fake.sleep"
+      },
+      {
+        "id": "fake.crash"
+      },
+      {
+        "id": "fake.stdout"
+      },
+      {
+        "id": "fake.kernel"
+      },
+      {
+        "id": "fake.fetch"
+      }
+    ]
+  },
+  "files": {
+    "fields.json": "829d7a1fcbeea78e1c428f3b2e05fd9a7a7c06e775455cd64e49accf97e8697c",
+    "main.py": "53651012c29fb6412d7a2860f56d8fa632e39877ad32f5478b4444f365c81aa4"
+  }
+}

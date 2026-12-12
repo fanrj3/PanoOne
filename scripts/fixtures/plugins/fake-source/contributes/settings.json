@@ -1,0 +1,11 @@
+{
+  "id": "fake-source",
+  "title": { "en": "Fake source", "zh-CN": "模拟数据源", "ja": "フェイクソース", "es": "Fuente simulada" },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "answer": { "type": "integer", "default": 42 },
+      "pageSize": { "type": "integer", "minimum": 1, "maximum": 1000, "default": 100 }
+    }
+  }
+}

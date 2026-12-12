@@ -1,0 +1,11 @@
+[
+  { "case": "ID with whitespace", "path": "/id", "value": { "id": "4987 63", "provider": "mapillary" } },
+  { "case": "neither source nor provider", "path": "", "value": { "id": "1" } },
+  { "case": "heading above 360", "path": "/heading", "value": { "id": "1", "provider": "mapillary", "heading": 400 } },
+  { "case": "unknown time precision", "path": "/time_precision", "value": { "id": "1", "provider": "mapillary", "time_precision": "hour" } },
+  { "case": "latitude out of range", "path": "/latitude", "value": { "id": "1", "provider": "google", "latitude": 91 } },
+  { "case": "fractional width", "path": "/width", "value": { "id": "1", "provider": "google", "width": 512.5 } },
+  { "case": "captured_at as text", "path": "/captured_at", "value": { "id": "1", "provider": "mapillary", "captured_at": "2023-06-01" } },
+  { "case": "uppercase namespace", "path": "/source", "value": { "id": "1", "source": "Baidu" } },
+  { "case": "malformed key", "path": "/key", "value": { "id": "1", "source": "gsv", "key": "gsv-1" } }
+]

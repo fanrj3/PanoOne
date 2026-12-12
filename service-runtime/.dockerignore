@@ -1,0 +1,10 @@
+node_modules
+npm-debug.log
+coverage
+.env
+.env.*
+*.local
+Dockerfile
+docker-compose.yml
+*.test.js
+**/*.test.js

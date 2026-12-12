@@ -1,0 +1,14 @@
+{
+  "calls": {
+    "source.discover": { "params": { "settings": { "count": 25, "batchSize": 10 } } },
+    "source.parseIds": { "params": { "text": "fake-000001\nnot-an-id" } },
+    "command.run:fake.sleep": { "arguments": { "ms": 10 } },
+    "command.run:fake.crash": { "skip": "exits on purpose" },
+    "command.run:fake.kernel": { "arguments": { "method": "kernel.storage.path", "params": { "scope": "cache" } } },
+    "command.run:fake.fetch": { "arguments": { "url": "https://api.fake.test/items", "inject": { "Authorization": "Key {{apiKey}}" } } }
+  },
+  "cancellation": { "call": "source.discover", "params": { "settings": { "count": 100000, "batchSize": 100, "delayMs": 50 } }, "afterMs": 300 },
+  "resume": { "call": "source.discover", "params": { "settings": { "count": 2500, "batchSize": 500 } }, "killAfterBatches": 2 },
+  "errors": { "call": "command.run:fake.fetch", "arguments": { "url": "https://api.fake.test/check", "check": true } },
+  "http": [{ "url": "https://api.fake.test/items", "body": { "items": [] } }]
+}

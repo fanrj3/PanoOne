@@ -1,0 +1,8 @@
+/* First-download tour (docs/design/first-panorama-onboarding.md §6): layout only. */
+.first-panorama-tour { display: grid; gap: 12px; }
+.first-panorama-tour-head { display: grid; gap: 4px; }
+.first-panorama-tour-title { outline: none; }
+.first-panorama-tour-body { display: grid; gap: 8px; overflow-wrap: anywhere; }
+.first-panorama-tour-busy { display: flex; align-items: center; gap: 8px; }
+.first-panorama-tour-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.first-panorama-tour-actions-start { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-right: auto; }

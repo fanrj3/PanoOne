@@ -1,0 +1,93 @@
+.download-result-card {
+  min-width: 0;
+}
+
+.download-result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+}
+
+.download-result-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.download-result-heading-icon {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  place-items: center;
+}
+
+.download-result-content {
+  display: grid;
+  gap: 14px;
+}
+
+.download-result-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+  gap: 8px;
+}
+
+.download-result-metric {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.download-result-metric [data-slot="item-title"] {
+  font-variant-numeric: tabular-nums;
+}
+
+.download-result-failures {
+  display: grid;
+  gap: 10px;
+}
+
+.download-result-chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.download-result-chip-caption {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.download-result-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.download-result-chip-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.download-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .download-result-head {
+    align-items: flex-start;
+  }
+
+  .download-result-actions [data-slot="button"] {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

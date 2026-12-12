@@ -1,0 +1,160 @@
+/* Material motion comes from kubai-message-bubbles; paint follows the app theme. */
+@font-face { font-family: "PanoOne Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("./assets/inter-latin-variable.woff2") format("woff2"); }
+@font-face { font-family: "PanoOne Pixelify"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("./assets/pixelify-latin-variable.woff2") format("woff2"); }
+
+.agent-thread {
+  --agent-page-bg: var(--background);
+  --agent-me-bg: var(--primary);
+  --agent-me-fg: var(--primary-foreground);
+  --agent-them-bg: var(--muted);
+  --agent-them-fg: var(--foreground);
+  --agent-pixel-outline: color-mix(in srgb,var(--foreground) 38%,var(--background));
+  --agent-focus: var(--ring);
+  --agent-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.09 0'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+  display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; height: 100%; isolation: isolate;
+  border-radius: var(--radius-lg); color: var(--foreground); background: var(--agent-page-bg);
+  font-family: var(--app-font-sans); -webkit-tap-highlight-color: transparent;
+}
+.agent-thread-stage { position: relative; display: flex; flex: 1; min-width: 0; min-height: 0; overflow: hidden; border-radius: inherit; }
+.agent-thread-stage::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.agent-thread-scroll { flex: 1; height: 100%; min-height: 0; min-width: 0; z-index: 2; }
+.agent-thread-scroll [data-slot="scroll-area-viewport"] { overscroll-behavior: contain; scroll-behavior: auto; scrollbar-color: color-mix(in srgb,currentColor 25%,transparent) transparent; }
+/* Radix's measurement wrapper uses display:table. Its intrinsic width can
+   exceed a narrow chat viewport even when the bubble's text wraps correctly.
+   This vertical-only thread keeps width tied to the visible viewport; code
+   blocks and tables retain their own horizontal scrolling. */
+.agent-thread-scroll [data-slot="scroll-area-viewport"] > div { display: block !important; width: 100%; }
+.agent-thread-scroll [data-slot="scroll-area-scrollbar"] { z-index: 4; }
+.agent-thread-scroll [data-slot="scroll-area-thumb"] { background: color-mix(in srgb,currentColor 25%,transparent); }
+.agent-thread-content { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 0; min-height: var(--agent-viewport-height,256px); padding: 20px 32px 24px; box-sizing: border-box; }
+.agent-message-row { position: relative; display: flex; flex: 0 0 auto; width: 100%; min-width: 0; margin-top: 16px; transform: translateY(0); }
+.agent-message-row:first-child { margin-top: 0; }
+.agent-message-row[data-group="middle"], .agent-message-row[data-group="last"] { margin-top: 4px; }
+.agent-message-row[data-role="user"] { justify-content: flex-end; }
+.agent-message-row[data-role="assistant"] { justify-content: flex-start; }
+.agent-message-row[data-departing] { z-index: 4; }
+.agent-bubble-shell { position: relative; max-width: min(680px, calc(100% - 14px)); min-width: 0; transform-origin: bottom left; }
+.agent-message-row[data-role="user"] .agent-bubble-shell { transform-origin: bottom right; }
+.agent-bubble {
+  --bubble-bg: var(--agent-them-bg); --grad: linear-gradient(180deg,color-mix(in srgb,var(--primary) 96%,var(--foreground)) 0%,var(--primary) 60%,color-mix(in srgb,var(--primary) 96%,var(--background)) 100%);
+  position: relative; width: fit-content; max-width: min(680px,100%); min-width: 0; padding: 8px 12px; border: 2px solid transparent; border-radius: var(--corner-popover);
+  font-size: 14px; line-height: 22px; font-weight: 400; letter-spacing: normal; color: var(--agent-them-fg); background: var(--bubble-bg); box-shadow: none;
+  transform-origin: bottom left; transition: border-radius 200ms ease, opacity 160ms ease, filter 160ms ease; outline: none; touch-action: pan-y; -webkit-user-select: text; user-select: text;
+}
+.agent-bubble[data-role="user"] { --bubble-bg: var(--agent-me-bg); color: var(--agent-me-fg); transform-origin: bottom right; }
+.agent-bubble::before, .agent-bubble::after { position: absolute; pointer-events: none; z-index: 0; }
+.agent-bubble:focus-visible { outline: 2px solid var(--agent-focus); outline-offset: 4px; }
+.agent-message-text { position: relative; z-index: 1; margin: 0; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; text-align: start; }
+.agent-message-text [data-agent-word] { display: inline-block; max-width: 100%; overflow-wrap: anywhere; vertical-align: bottom; transform-origin: center bottom; }
+.agent-bubble-pending { border: 0; border-radius: 0; padding: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
+.agent-bubble-pending::before, .agent-bubble-pending::after { display: none; }
+.agent-typing-matrix { display: block; width: 48px; height: 48px; margin: 8px 0; }
+.agent-typing-matrix canvas { display: block; width: 48px; height: 48px; }
+.agent-message-error-mark { position: absolute; right: -5px; bottom: -5px; width: 15px; height: 15px; border-radius: 50%; background: var(--destructive-bg); color: var(--destructive); text-align: center; z-index: 3; }
+.agent-message-more { position: absolute; top: 50%; left: calc(100% + 10px); transform: translateY(-50%); opacity: 0; border-radius: 50%; background: var(--agent-page-bg); color: inherit; transition: opacity 140ms ease; }
+.agent-message-row[data-role="user"] .agent-message-more { left: auto; right: calc(100% + 10px); }
+.agent-message-row:hover .agent-message-more, .agent-message-row:focus-within .agent-message-more, .agent-message-more[aria-expanded="true"] { opacity: 1; }
+.agent-message-row[data-dimmed="true"] .agent-bubble-shell { opacity: .42; transition: opacity 180ms ease; }
+.agent-thread[data-material="gradient"] .agent-message-row[data-dimmed="true"] .agent-bubble-shell { filter: blur(4px); }
+.agent-thread[data-material="pixel"] .agent-message-row[data-dimmed="true"] .agent-bubble-shell { opacity: .42; }
+.agent-jump-latest { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 6; box-shadow: 0 3px 12px color-mix(in srgb,var(--foreground) 18%,transparent); }
+.agent-thread-empty { color: inherit; margin: auto; max-width: 620px; align-self: center; }
+.agent-thread-empty [data-slot="empty-title"] { font-size: 14px; line-height: 1.5; }
+.agent-thread-empty [data-slot="empty-description"] { color: var(--muted-foreground); font-size: 13px; line-height: 1.75; }
+.agent-thread-empty [data-slot="empty-icon"] { background: transparent; color: inherit; }
+.agent-thread ::selection { color: var(--primary-foreground); background: var(--primary); }
+
+/* Solid and Gradient: the specified two-part tail, only on a group's last bubble. */
+.agent-thread:is([data-material="solid"],[data-material="gradient"]) .agent-bubble::before { content: ""; bottom: -2px; right: -8px; width: 32px; height: 20px; background: var(--bubble-bg); border-bottom-left-radius: 10px 8px; border-bottom-right-radius: 2px; opacity: 0; transition: opacity 160ms ease; }
+.agent-thread:is([data-material="solid"],[data-material="gradient"]) .agent-bubble::after { content: ""; bottom: -2px; right: -20px; width: 18px; height: 24px; background: var(--agent-page-bg); border-bottom-left-radius: 12px 14px; opacity: 0; transition: opacity 160ms ease; }
+.agent-thread:is([data-material="solid"],[data-material="gradient"]) .agent-bubble[data-role="assistant"]::before { right: auto; left: -8px; border-bottom-left-radius: 2px; border-bottom-right-radius: 10px 8px; }
+.agent-thread:is([data-material="solid"],[data-material="gradient"]) .agent-bubble[data-role="assistant"]::after { right: auto; left: -20px; border-bottom-left-radius: 0; border-bottom-right-radius: 12px 14px; }
+.agent-thread:is([data-material="solid"],[data-material="gradient"]) .agent-bubble:is([data-group="single"],[data-group="last"])::before,
+.agent-thread:is([data-material="solid"],[data-material="gradient"]) .agent-bubble:is([data-group="single"],[data-group="last"])::after { opacity: 1; }
+
+/* Aqua, Cirrus and Skeuomorphic: 10px joining corners on the sender's side. */
+.agent-thread:is([data-material="aqua"],[data-material="cirrus"],[data-material="skeuomorphic"]) .agent-bubble[data-role="user"]:is([data-group="middle"],[data-group="last"]) { border-top-right-radius: 10px; }
+.agent-thread:is([data-material="aqua"],[data-material="cirrus"],[data-material="skeuomorphic"]) .agent-bubble[data-role="user"]:is([data-group="first"],[data-group="middle"]) { border-bottom-right-radius: 10px; }
+.agent-thread:is([data-material="aqua"],[data-material="cirrus"],[data-material="skeuomorphic"]) .agent-bubble[data-role="assistant"]:is([data-group="middle"],[data-group="last"]) { border-top-left-radius: 10px; }
+.agent-thread:is([data-material="aqua"],[data-material="cirrus"],[data-material="skeuomorphic"]) .agent-bubble[data-role="assistant"]:is([data-group="first"],[data-group="middle"]) { border-bottom-left-radius: 10px; }
+
+/* Cirrus keeps its drifting clouds under a theme-coloured veil. */
+.agent-thread[data-material="cirrus"] .agent-thread-stage::before { inset: 0 -100px; background: url("./assets/cirrus-sky.webp") center/cover; opacity: .08; filter: grayscale(1); animation: agent-sky-drift 80s ease-in-out infinite alternate; }
+.agent-thread[data-material="cirrus"] .agent-bubble { --tint: color-mix(in srgb,var(--agent-them-bg) 94%,transparent); border-color: transparent; color: var(--agent-them-fg); background: none; box-shadow: none; backdrop-filter: blur(26px) saturate(130%); }
+.agent-thread[data-material="cirrus"] .agent-bubble[data-role="user"] { --tint: var(--agent-me-bg); color: var(--agent-me-fg); }
+.agent-thread[data-material="cirrus"] .agent-bubble::before { content: ""; inset: -2px; border-radius: inherit; background: var(--agent-grain),var(--tint); }
+@keyframes agent-sky-drift { from { transform: translateX(-100px); } to { transform: translateX(100px); } }
+
+/* Pixel faces and tails are drawn in the shared four-pixel canvas. */
+.agent-thread[data-material="pixel"] .agent-thread-stage::before { background: linear-gradient(color-mix(in srgb,var(--foreground) 4%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--foreground) 4%,transparent) 1px,transparent 1px); background-size: 4px 4px; }
+.agent-thread[data-material="pixel"] .agent-bubble { border-color: transparent; border-radius: 12px; background: transparent; color: var(--agent-them-fg); font-family: "PanoOne Pixelify",var(--app-font-sans); letter-spacing: .01em; }
+.agent-thread[data-material="pixel"] .agent-bubble[data-role="user"] { color: var(--agent-me-fg); text-shadow: none; }
+.agent-thread[data-material="pixel"] .agent-bubble[data-role="user"]:is([data-group="middle"],[data-group="last"]) { border-top-right-radius: 4px; }
+.agent-thread[data-material="pixel"] .agent-bubble[data-role="user"]:is([data-group="first"],[data-group="middle"]) { border-bottom-right-radius: 4px; }
+.agent-thread[data-material="pixel"] .agent-bubble[data-role="assistant"]:is([data-group="middle"],[data-group="last"]) { border-top-left-radius: 4px; }
+.agent-thread[data-material="pixel"] .agent-bubble[data-role="assistant"]:is([data-group="first"],[data-group="middle"]) { border-bottom-left-radius: 4px; }
+.agent-pixel-plane { position: absolute; inset: 0; z-index: 1; pointer-events: none; image-rendering: pixelated; }
+
+/* Aqua retains its glossy five-stop face using the selected palette. */
+.agent-thread[data-material="aqua"] .agent-thread-stage::before { background: repeating-linear-gradient(180deg,transparent 0 3px,color-mix(in srgb,var(--foreground) 3%,transparent) 3px 6px); }
+.agent-thread[data-material="aqua"] .agent-bubble {
+  --face-color: var(--agent-them-bg); --face-fg: var(--agent-them-fg);
+  --face: linear-gradient(180deg,color-mix(in srgb,var(--face-color) 96%,var(--background)) 0%,var(--face-color) 48%,color-mix(in srgb,var(--face-color) 98%,var(--background)) 54%,var(--face-color) 78%,color-mix(in srgb,var(--face-color) 96%,var(--background)) 100%);
+  --edge: color-mix(in srgb,var(--face-color) 74%,var(--foreground)); --glow: color-mix(in srgb,var(--face-color) 76%,var(--background));
+  border-color: var(--edge); background: var(--face); color: var(--face-fg); font-family: var(--app-font-sans); letter-spacing: normal;
+  box-shadow: inset 0 -7px 10px -5px var(--glow),inset 0 1px 1px color-mix(in srgb,var(--background) 50%,transparent),0 2px 4px -2px color-mix(in srgb,var(--foreground) 20%,transparent); text-shadow: none;
+}
+.agent-thread[data-material="aqua"] .agent-bubble[data-role="user"] { --face-color: var(--agent-me-bg); --face-fg: var(--agent-me-fg); }
+.agent-thread[data-material="aqua"] .agent-bubble::before { content: ""; top: 2px; left: 8px; right: 8px; height: 6px; border-radius: 12px 12px 8px 8px; background: linear-gradient(180deg,color-mix(in srgb,var(--face-fg) 10%,transparent),transparent); }
+
+/* Gradient slices are sampled at each bubble's current thread coordinate. */
+.agent-thread[data-material="gradient"] .agent-bubble { font-weight: 500; letter-spacing: normal; }
+.agent-thread[data-material="gradient"] .agent-bubble[data-role="user"] { background: var(--grad) 0 calc(-1 * var(--top,0px))/100% var(--thread-height,100%); color: var(--agent-me-fg); }
+.agent-thread[data-material="gradient"] .agent-bubble[data-role="user"]::before { background: var(--grad) 0 calc(-1 * (var(--top,0px) + var(--bubble-height,42px) - 20px))/100% var(--thread-height,100%); }
+
+/* Skeuomorphic keeps the tactile inset while sharing the app's surfaces. */
+.agent-thread[data-material="skeuomorphic"] .agent-bubble { font-family: var(--app-font-sans); font-weight: 500; border-color: color-mix(in srgb,var(--bubble-bg) 70%,var(--foreground)); background: linear-gradient(180deg,color-mix(in srgb,var(--bubble-bg) 96%,var(--background)) 0%,var(--bubble-bg) 100%); box-shadow: inset 0 1px 0 color-mix(in srgb,var(--background) 60%,transparent),inset 0 -1px 0 color-mix(in srgb,var(--foreground) 12%,transparent),0 2px 4px color-mix(in srgb,var(--foreground) 8%,transparent),0 6px 12px -6px color-mix(in srgb,var(--foreground) 18%,transparent); text-shadow: none; }
+
+/* These are official shadcn Popover and Button primitives, with material paint. */
+.agent-message-menu[data-material] { display: flex; flex-direction: column; gap: 2px; width: 210px; padding: 6px; background: var(--popover); color: var(--popover-foreground); border-color: var(--border); }
+.agent-menu-action { justify-content: flex-start; gap: 10px; width: 100%; height: 36px; padding-inline: 10px; color: inherit; font-family: var(--app-font-sans); text-shadow: none; }
+.agent-message-menu .agent-menu-delete { color: var(--destructive); }
+.agent-message-menu[data-state="closed"] { animation: agent-menu-out 180ms ease-in both; }
+.agent-message-menu[data-material="cirrus"] { background: color-mix(in srgb,var(--popover) 94%,transparent); backdrop-filter: blur(36px) saturate(130%); }
+.agent-message-menu[data-material="cirrus"][data-state="open"] { animation: agent-menu-cirrus 420ms ease-out both; }
+.agent-message-menu[data-material="pixel"] { border: 0; border-radius: 0; box-shadow: 0 -2px 0 var(--border),0 2px 0 var(--border),-2px 0 0 var(--border),2px 0 0 var(--border); }
+.agent-message-menu[data-material="pixel"] .agent-menu-action { border-radius: 0; }
+.agent-message-menu[data-material="pixel"][data-state="open"] { animation: agent-menu-pixel 220ms steps(5,end) both; }
+.agent-message-menu[data-material="aqua"][data-state="open"] { animation: agent-menu-aqua 360ms cubic-bezier(.34,1.56,.64,1) both; }
+.agent-message-menu[data-material="gradient"][data-state="open"] { animation: agent-menu-gradient 340ms ease-out both; }
+.agent-message-menu[data-material="skeuomorphic"][data-state="open"] { animation: agent-menu-skeuomorphic 320ms cubic-bezier(.34,1.56,.64,1) both; }
+.agent-message-menu[data-material="solid"][data-state="open"] { animation: agent-menu-solid 220ms cubic-bezier(.22,1,.36,1) both; }
+.agent-message-menu[data-material] .agent-menu-action:hover { background: color-mix(in srgb,currentColor 10%,transparent); color: inherit; }
+.agent-message-menu[data-material] .agent-menu-action:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+@keyframes agent-menu-out { to { opacity: 0; } }
+@keyframes agent-menu-cirrus { from { opacity: 0; backdrop-filter: blur(0px) saturate(130%); } to { opacity: 1; backdrop-filter: blur(36px) saturate(130%); } }
+@keyframes agent-menu-pixel { from { clip-path: inset(0 0 100% 0); opacity: 0; } to { clip-path: inset(0); opacity: 1; } }
+@keyframes agent-menu-aqua { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: scale(1); } }
+@keyframes agent-menu-gradient { from { opacity: 0; filter: blur(12px); } to { opacity: 1; filter: blur(0px); } }
+@keyframes agent-menu-skeuomorphic { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes agent-menu-solid { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: scale(1); } }
+
+@media (max-width: 720px) {
+  .agent-thread-content { padding: 16px 28px 20px; }
+  .agent-bubble { max-width: 100%; padding: 8px 12px; font-size: 14px; line-height: 22px; }
+  .agent-message-more { left: calc(100% + 2px); width: 24px; height: 28px; }
+  .agent-message-row[data-role="user"] .agent-message-more { right: calc(100% + 2px); }
+}
+@media (hover: none) { .agent-message-more { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .agent-thread[data-material] .agent-thread-stage::before { animation: none; }
+  .agent-bubble,.agent-message-row,.agent-bubble-shell { transition: opacity 120ms ease; }
+  .agent-message-menu[data-material][data-state] { animation: agent-menu-solid-fade 140ms ease; }
+  @keyframes agent-menu-solid-fade { from { opacity: .4; } to { opacity: 1; } }
+}
+
+/* A pending matrix is deliberately unframed in every material. */
+.agent-thread[data-material] .agent-bubble.agent-bubble-pending { border: 0; padding: 0; background: transparent; box-shadow: none; backdrop-filter: none; text-shadow: none; }
+
+/* Live status of a busy agent (Rare UI AI Status), under the latest message. */
+.agent-live-status-row { margin-top: 8px; padding-inline: 4px; }

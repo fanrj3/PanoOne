@@ -1,0 +1,311 @@
+{
+  "schemaVersion": 1,
+  "createdAtMillis": 1783677226961,
+  "gitCommit": "1f8cc252d5fd",
+  "appVersion": "0.1.0",
+  "environment": {
+    "node": "v25.2.1",
+    "platform": "win32",
+    "arch": "x64",
+    "cpuCount": 28
+  },
+  "reportType": "area-scheduler-throughput-comparison",
+  "benchmarkVersion": "p6.2-v1",
+  "schedulerVersion": "p6.2-adaptive-v2",
+  "mode": "deterministic-mock",
+  "configuration": {
+    "probeCount": 8192,
+    "rounds": 3,
+    "latencyMillis": 2,
+    "conservativeConcurrency": 8,
+    "adaptiveInitialConcurrency": 8,
+    "adaptiveMinConcurrency": 4,
+    "adaptiveMaxConcurrency": 64,
+    "healthyWindowSize": 32,
+    "failureWindowSize": 20,
+    "minimumFailureSamples": 10,
+    "failureRateThreshold": 0.2,
+    "minimumSpeedupRatio": 1.5,
+    "maximumErrorRate": 0.02,
+    "warmupProbeCount": 256
+  },
+  "profiles": [
+    {
+      "id": "healthy",
+      "failureEvery": 0
+    },
+    {
+      "id": "controlled-errors",
+      "failureEvery": 100
+    }
+  ],
+  "limitations": [
+    "Local mocked latency; this is not a live Google/API throughput claim.",
+    "Compare ratios on the same machine and load profile, not absolute requests per second across machines.",
+    "The deterministic failure script validates equal error input; it does not model every production failure burst."
+  ],
+  "benchmarks": [
+    {
+      "name": "area-scheduler-healthy",
+      "type": "area-scheduler",
+      "mode": "deterministic-mock",
+      "profile": "healthy",
+      "probeCount": 8192,
+      "rounds": 3,
+      "simulatedLatencyMillis": 2,
+      "durationMillis": 2322.598,
+      "throughput": {
+        "conservativeRequestsPerSecond": 517.27,
+        "adaptiveRequestsPerSecond": 3527.09,
+        "speedupRatio": 6.819
+      },
+      "conservative": {
+        "mode": "fixed-concurrency",
+        "durationMillis": 15837.11,
+        "requestsPerSecond": 517.27,
+        "completedProbes": 8192,
+        "failureCount": 0,
+        "errorRate": 0,
+        "peakConcurrency": 8,
+        "peakTargetConcurrency": 8,
+        "finalConcurrency": 8,
+        "runs": [
+          {
+            "round": 0,
+            "mode": "fixed-concurrency",
+            "durationMillis": 15815.767,
+            "requestsPerSecond": 517.96,
+            "completedProbes": 8192,
+            "failureCount": 0,
+            "errorRate": 0,
+            "peakConcurrency": 8,
+            "peakTargetConcurrency": 8,
+            "finalConcurrency": 8
+          },
+          {
+            "round": 1,
+            "mode": "fixed-concurrency",
+            "durationMillis": 15837.11,
+            "requestsPerSecond": 517.27,
+            "completedProbes": 8192,
+            "failureCount": 0,
+            "errorRate": 0,
+            "peakConcurrency": 8,
+            "peakTargetConcurrency": 8,
+            "finalConcurrency": 8
+          },
+          {
+            "round": 2,
+            "mode": "fixed-concurrency",
+            "durationMillis": 15853.281,
+            "requestsPerSecond": 516.74,
+            "completedProbes": 8192,
+            "failureCount": 0,
+            "errorRate": 0,
+            "peakConcurrency": 8,
+            "peakTargetConcurrency": 8,
+            "finalConcurrency": 8
+          }
+        ]
+      },
+      "adaptive": {
+        "mode": "adaptive-concurrency",
+        "durationMillis": 2322.598,
+        "requestsPerSecond": 3527.09,
+        "completedProbes": 8192,
+        "failureCount": 0,
+        "errorRate": 0,
+        "peakConcurrency": 64,
+        "peakTargetConcurrency": 64,
+        "finalConcurrency": 64,
+        "runs": [
+          {
+            "round": 0,
+            "mode": "adaptive-concurrency",
+            "durationMillis": 2301.184,
+            "requestsPerSecond": 3559.91,
+            "completedProbes": 8192,
+            "failureCount": 0,
+            "errorRate": 0,
+            "peakConcurrency": 64,
+            "peakTargetConcurrency": 64,
+            "finalConcurrency": 64
+          },
+          {
+            "round": 1,
+            "mode": "adaptive-concurrency",
+            "durationMillis": 2323.187,
+            "requestsPerSecond": 3526.19,
+            "completedProbes": 8192,
+            "failureCount": 0,
+            "errorRate": 0,
+            "peakConcurrency": 64,
+            "peakTargetConcurrency": 64,
+            "finalConcurrency": 64
+          },
+          {
+            "round": 2,
+            "mode": "adaptive-concurrency",
+            "durationMillis": 2322.598,
+            "requestsPerSecond": 3527.09,
+            "completedProbes": 8192,
+            "failureCount": 0,
+            "errorRate": 0,
+            "peakConcurrency": 64,
+            "peakTargetConcurrency": 64,
+            "finalConcurrency": 64
+          }
+        ]
+      },
+      "quality": {
+        "sameCompletedProbeCount": true,
+        "sameFailureCount": true,
+        "conservativeErrorRate": 0,
+        "adaptiveErrorRate": 0,
+        "configuredErrorBudget": 0.02
+      },
+      "thresholds": {
+        "minimumSpeedupRatio": 1.5,
+        "maximumErrorRate": 0.02
+      },
+      "checks": {
+        "sameWork": true,
+        "withinErrorBudget": true,
+        "materiallyFaster": true,
+        "scaledConcurrency": true
+      },
+      "passed": true
+    },
+    {
+      "name": "area-scheduler-controlled-errors",
+      "type": "area-scheduler",
+      "mode": "deterministic-mock",
+      "profile": "controlled-errors",
+      "probeCount": 8192,
+      "rounds": 3,
+      "simulatedLatencyMillis": 2,
+      "durationMillis": 2335.491,
+      "throughput": {
+        "conservativeRequestsPerSecond": 517.07,
+        "adaptiveRequestsPerSecond": 3507.61,
+        "speedupRatio": 6.784
+      },
+      "conservative": {
+        "mode": "fixed-concurrency",
+        "durationMillis": 15843.015,
+        "requestsPerSecond": 517.07,
+        "completedProbes": 8192,
+        "failureCount": 81,
+        "errorRate": 0.009888,
+        "peakConcurrency": 8,
+        "peakTargetConcurrency": 8,
+        "finalConcurrency": 8,
+        "runs": [
+          {
+            "round": 0,
+            "mode": "fixed-concurrency",
+            "durationMillis": 15878.191,
+            "requestsPerSecond": 515.93,
+            "completedProbes": 8192,
+            "failureCount": 81,
+            "errorRate": 0.009888,
+            "peakConcurrency": 8,
+            "peakTargetConcurrency": 8,
+            "finalConcurrency": 8
+          },
+          {
+            "round": 1,
+            "mode": "fixed-concurrency",
+            "durationMillis": 15809.436,
+            "requestsPerSecond": 518.17,
+            "completedProbes": 8192,
+            "failureCount": 81,
+            "errorRate": 0.009888,
+            "peakConcurrency": 8,
+            "peakTargetConcurrency": 8,
+            "finalConcurrency": 8
+          },
+          {
+            "round": 2,
+            "mode": "fixed-concurrency",
+            "durationMillis": 15843.015,
+            "requestsPerSecond": 517.07,
+            "completedProbes": 8192,
+            "failureCount": 81,
+            "errorRate": 0.009888,
+            "peakConcurrency": 8,
+            "peakTargetConcurrency": 8,
+            "finalConcurrency": 8
+          }
+        ]
+      },
+      "adaptive": {
+        "mode": "adaptive-concurrency",
+        "durationMillis": 2335.491,
+        "requestsPerSecond": 3507.61,
+        "completedProbes": 8192,
+        "failureCount": 81,
+        "errorRate": 0.009888,
+        "peakConcurrency": 64,
+        "peakTargetConcurrency": 64,
+        "finalConcurrency": 64,
+        "runs": [
+          {
+            "round": 0,
+            "mode": "adaptive-concurrency",
+            "durationMillis": 2338.954,
+            "requestsPerSecond": 3502.42,
+            "completedProbes": 8192,
+            "failureCount": 81,
+            "errorRate": 0.009888,
+            "peakConcurrency": 64,
+            "peakTargetConcurrency": 64,
+            "finalConcurrency": 64
+          },
+          {
+            "round": 1,
+            "mode": "adaptive-concurrency",
+            "durationMillis": 2330.667,
+            "requestsPerSecond": 3514.87,
+            "completedProbes": 8192,
+            "failureCount": 81,
+            "errorRate": 0.009888,
+            "peakConcurrency": 64,
+            "peakTargetConcurrency": 64,
+            "finalConcurrency": 64
+          },
+          {
+            "round": 2,
+            "mode": "adaptive-concurrency",
+            "durationMillis": 2335.491,
+            "requestsPerSecond": 3507.61,
+            "completedProbes": 8192,
+            "failureCount": 81,
+            "errorRate": 0.009888,
+            "peakConcurrency": 64,
+            "peakTargetConcurrency": 64,
+            "finalConcurrency": 64
+          }
+        ]
+      },
+      "quality": {
+        "sameCompletedProbeCount": true,
+        "sameFailureCount": true,
+        "conservativeErrorRate": 0.009888,
+        "adaptiveErrorRate": 0.009888,
+        "configuredErrorBudget": 0.02
+      },
+      "thresholds": {
+        "minimumSpeedupRatio": 1.5,
+        "maximumErrorRate": 0.02
+      },
+      "checks": {
+        "sameWork": true,
+        "withinErrorBudget": true,
+        "materiallyFaster": true,
+        "scaledConcurrency": true
+      },
+      "passed": true
+    }
+  ]
+}

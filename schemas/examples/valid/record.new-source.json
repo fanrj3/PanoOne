@@ -1,0 +1,6 @@
+{
+  "id": "sensor-0042", "source_id": "sensor-0042", "source": "airquality", "provider": "airquality", "kind": "other",
+  "longitude": 116.397, "latitude": 39.909, "location_source": "geometry",
+  "original_crs": { "code": "BD09MC", "coordinates": [12958160.97, 4825923.77] },
+  "captured_at": 1700000000000, "time_precision": "millisecond", "pm25": 35.2
+}

@@ -1,0 +1,43 @@
+.source-parse-card {
+  min-width: 0;
+}
+
+.source-parse-content {
+  min-width: 0;
+  gap: 8px;
+}
+
+.source-parse-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.source-parse-action {
+  margin-left: auto;
+}
+
+.source-parse-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.source-parse-where {
+  white-space: nowrap;
+}
+
+.source-parse-input {
+  overflow-wrap: anywhere;
+}
+
+.source-parse-more {
+  margin: 8px 0 0;
+  color: var(--muted-foreground);
+}

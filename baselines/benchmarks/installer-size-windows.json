@@ -1,0 +1,107 @@
+{
+  "installer": {
+    "file": "PanoOne_0.6.6_x64-setup.exe",
+    "bytes": 149749302,
+    "compressedBytes": 149696534,
+    "payloadBytes": 516300727,
+    "dictSize": 8388608,
+    "folders": {
+      "panoon-mapillary-runtime": {
+        "files": 5034,
+        "raw": 300191658
+      },
+      "(top level)": {
+        "files": 174,
+        "raw": 194624894
+      },
+      "service-runtime": {
+        "files": 2914,
+        "raw": 22986166
+      },
+      "mcp": {
+        "files": 1197,
+        "raw": 14692402
+      },
+      "docs": {
+        "files": 4,
+        "raw": 31093
+      },
+      "examples": {
+        "files": 1,
+        "raw": 857
+      }
+    }
+  },
+  "calibration": {
+    "recompressed": 149686963,
+    "ratioToInstaller": 0.9999
+  },
+  "frozen": {
+    "asShipped": {
+      "files": 4426,
+      "raw": 300191658,
+      "compressed": 86812103,
+      "seconds": 184.2
+    },
+    "lockOnly": {
+      "files": 1101,
+      "raw": 205273415,
+      "compressed": 66969129,
+      "seconds": 143.2,
+      "droppedRaw": 94918243
+    }
+  },
+  "bundled": {
+    "target": "win32-x64",
+    "cpython": "3.12.16",
+    "packages": 42,
+    "trims": {
+      "none": {
+        "files": 8408,
+        "raw": 324109370,
+        "compressed": 66964596,
+        "seconds": 214.7,
+        "installerEstimate": 129901795,
+        "growth": -0.132538,
+        "growthAgainstLockOnly": -3.5e-05
+      },
+      "pip": {
+        "files": 7451,
+        "raw": 312481707,
+        "compressed": 64722929,
+        "seconds": 209.8,
+        "installerEstimate": 127660128,
+        "growth": -0.147508,
+        "growthAgainstLockOnly": -0.017291
+      },
+      "sources": {
+        "files": 5228,
+        "raw": 268746059,
+        "compressed": 60159212,
+        "seconds": 183.1,
+        "installerEstimate": 123096411,
+        "growth": -0.177983,
+        "growthAgainstLockOnly": -0.052422
+      },
+      "headers": {
+        "files": 8194,
+        "raw": 322854736,
+        "compressed": 66770701,
+        "seconds": 220.5,
+        "installerEstimate": 129707900,
+        "growth": -0.133833,
+        "growthAgainstLockOnly": -0.001527
+      },
+      "pip+sources+headers": {
+        "files": 4498,
+        "raw": 260856231,
+        "compressed": 58290933,
+        "seconds": 177.5,
+        "installerEstimate": 121228132,
+        "growth": -0.190459,
+        "growthAgainstLockOnly": -0.066803
+      }
+    }
+  },
+  "decisionPoint": 0.25
+}

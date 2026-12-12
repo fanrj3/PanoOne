@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "manifestVersion": "p6.5-mocked-area-validation-manifest-v1",
+  "recordType": "area-validation-dataset-manifest",
+  "suiteId": "p6.5-mocked-area-validation",
+  "datasetVersion": "p6.5-mocked-area-validation-v1",
+  "mode": "deterministic-mock",
+  "networkAccess": "forbidden",
+  "datasets": [
+    {
+      "datasetId": "cancelled-partial-harvest",
+      "file": "cancelled-partial-harvest.json",
+      "sha256": "sha256:a3604d537d13dc95a38b6af2d19f7bf7611913819b613cf364997845dd08cd42",
+      "bytes": 7532,
+      "tags": [
+        "cancellation",
+        "partial",
+        "unprocessed"
+      ],
+      "expectedState": "cancelled",
+      "plannedProbes": 16,
+      "checkedProbes": 6,
+      "failedProbes": 2,
+      "uniquePanoIdCount": 2,
+      "coverageRatio": 0.1875,
+      "virtualDurationMillis": 55
+    },
+    {
+      "datasetId": "dense-urban-parity",
+      "file": "dense-urban-parity.json",
+      "sha256": "sha256:9bb796ec60268edbf414de6df0ae69a69966cde7aaccb9b24ec3f93d646e3505",
+      "bytes": 8054,
+      "tags": [
+        "dense",
+        "duplicates",
+        "healthy"
+      ],
+      "expectedState": "completed",
+      "plannedProbes": 9,
+      "checkedProbes": 9,
+      "failedProbes": 0,
+      "uniquePanoIdCount": 7,
+      "coverageRatio": 0.777778,
+      "virtualDurationMillis": 45
+    },
+    {
+      "datasetId": "filtered-sparse-boundary",
+      "file": "filtered-sparse-boundary.json",
+      "sha256": "sha256:b32dd6c166d3e47ce60b8c82da0cb41918a5437334e7b6550655e61764faddb6",
+      "bytes": 8936,
+      "tags": [
+        "filters",
+        "outside-area",
+        "sparse"
+      ],
+      "expectedState": "completed",
+      "plannedProbes": 12,
+      "checkedProbes": 12,
+      "failedProbes": 0,
+      "uniquePanoIdCount": 3,
+      "coverageRatio": 0.333333,
+      "virtualDurationMillis": 47
+    },
+    {
+      "datasetId": "transient-pressure-recovery",
+      "file": "transient-pressure-recovery.json",
+      "sha256": "sha256:18988e4e2378963991e5b41f57b202646b05ed099105408a30a1e75865af6d17",
+      "bytes": 7930,
+      "tags": [
+        "adaptive-pressure",
+        "failures",
+        "recovery"
+      ],
+      "expectedState": "completed",
+      "plannedProbes": 12,
+      "checkedProbes": 12,
+      "failedProbes": 3,
+      "uniquePanoIdCount": 5,
+      "coverageRatio": 0.583333,
+      "virtualDurationMillis": 78
+    }
+  ],
+  "summary": {
+    "datasetCount": 4,
+    "totalPlannedProbes": 49,
+    "totalCheckedProbes": 39,
+    "totalFailedProbes": 5,
+    "totalUniquePanoIds": 17,
+    "states": {
+      "completed": 3,
+      "cancelled": 1
+    }
+  },
+  "limitations": [
+    "Synthetic deterministic probe outcomes; no live Google or third-party request is made.",
+    "Virtual timing validates arithmetic and scheduling inputs, not production network throughput.",
+    "Mock PanoIDs, coordinates, dates, and copyright values are test-only and not real observations."
+  ]
+}

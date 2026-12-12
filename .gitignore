@@ -1,0 +1,61 @@
+# Node
+node_modules/
+
+# Build outputs
+/plugins/
+dist/
+build/
+src-tauri/target/
+src-tauri/binaries/*
+!src-tauri/binaries/.gitkeep
+
+# Tooling / agent scratch
+.agents/
+.codex/
+*.codex-*
+
+# Artifacts from audits, benchmarks, and captures
+ui-audit/
+ui-*.png
+shadcn-ui-main/
+shadcn-ui-sparse/
+shadcn-ui-design-report.md
+area-results/
+benchmark-results/
+.chrome-cdp-profile/
+
+# Logs
+*.log
+vite*.log
+service-runtime/*.log
+
+# Misc temp
+*.tmp
+*.temp
+
+# Linux CLI build scratch
+.linux-*
+
+# Local integration tools and verification artifacts
+.build-tools/
+.integration/
+.panoone-agent-data/
+service-runtime/observability/bin/
+mcp/vendor/runtime-logging/bin/
+.panoon-distributed-inputs/
+.panoon-worker-cache/
+mapillary-runtime/.venv/
+mapillary-runtime/build/
+mapillary-runtime/dist/
+__pycache__/
+
+# BEGIN oh-my-opencode-slim worktrees
+.slim/worktrees/
+.slim/worktrees.json
+# END oh-my-opencode-slim worktrees
+
+# BEGIN local-only secrets and tooling
+.private/
+.opencode/
+src-tauri/.node-runtime/
+# END local-only secrets and tooling

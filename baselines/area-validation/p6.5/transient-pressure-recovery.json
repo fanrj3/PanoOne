@@ -1,0 +1,363 @@
+{
+  "schemaVersion": 1,
+  "datasetVersion": "p6.5-mocked-area-validation-v1",
+  "recordType": "area-validation-dataset",
+  "datasetId": "transient-pressure-recovery",
+  "title": "Transient timeout and HTTP pressure recovery",
+  "description": "Mixed deterministic successes, empty probes, timeout, HTTP 429, and HTTP 5xx outcomes for degraded-run validation.",
+  "tags": [
+    "adaptive-pressure",
+    "failures",
+    "recovery"
+  ],
+  "provenance": {
+    "mode": "deterministic-mock",
+    "source": "hand-authored-synthetic",
+    "networkAccess": "forbidden",
+    "credentialRequirement": "none"
+  },
+  "area": {
+    "coordinateSystem": "WGS84",
+    "boundsCoordinates": [
+      {
+        "lat": 11,
+        "lng": 21.04
+      },
+      {
+        "lat": 11,
+        "lng": 21
+      },
+      {
+        "lat": 11.03,
+        "lng": 21
+      },
+      {
+        "lat": 11.03,
+        "lng": 21.04
+      }
+    ],
+    "rows": 3,
+    "columns": 4,
+    "probeSpacingMeters": 250,
+    "crawlingDistanceMeters": 100
+  },
+  "collection": {
+    "strategyId": "dense-rpc-grid",
+    "concurrency": 4,
+    "requestModel": "one-response-per-checked-probe",
+    "outdoorOnly": true,
+    "filters": {
+      "date": {
+        "from": "2018-01",
+        "to": "2025-12"
+      },
+      "copyright": "Mock Street View",
+      "sampleSize": 0
+    }
+  },
+  "probes": [
+    {
+      "probeId": "r00-c00",
+      "row": 0,
+      "column": 0,
+      "location": {
+        "lat": 11.005,
+        "lng": 21.005
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 10,
+      "observations": [
+        {
+          "panoId": "mock_pressure_a",
+          "location": {
+            "lat": 11.005,
+            "lng": 21.005
+          },
+          "date": {
+            "year": 2024,
+            "month": 1
+          },
+          "copyright": "Mock Street View",
+          "decision": "accepted",
+          "filterReason": null
+        }
+      ]
+    },
+    {
+      "probeId": "r00-c01",
+      "row": 0,
+      "column": 1,
+      "location": {
+        "lat": 11.005,
+        "lng": 21.015
+      },
+      "status": "failed",
+      "failureCategory": "timeout",
+      "latencyMillis": 60,
+      "observations": []
+    },
+    {
+      "probeId": "r00-c02",
+      "row": 0,
+      "column": 2,
+      "location": {
+        "lat": 11.005,
+        "lng": 21.025
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 12,
+      "observations": [
+        {
+          "panoId": "mock_pressure_b",
+          "location": {
+            "lat": 11.005,
+            "lng": 21.025
+          },
+          "date": {
+            "year": 2023,
+            "month": 2
+          },
+          "copyright": "Mock Street View",
+          "decision": "accepted",
+          "filterReason": null
+        }
+      ]
+    },
+    {
+      "probeId": "r00-c03",
+      "row": 0,
+      "column": 3,
+      "location": {
+        "lat": 11.005,
+        "lng": 21.035
+      },
+      "status": "failed",
+      "failureCategory": "http-429",
+      "latencyMillis": 40,
+      "observations": []
+    },
+    {
+      "probeId": "r01-c00",
+      "row": 1,
+      "column": 0,
+      "location": {
+        "lat": 11.015,
+        "lng": 21.005
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 15,
+      "observations": [
+        {
+          "panoId": "mock_pressure_c",
+          "location": {
+            "lat": 11.015,
+            "lng": 21.005
+          },
+          "date": {
+            "year": 2022,
+            "month": 3
+          },
+          "copyright": "Mock Street View",
+          "decision": "accepted",
+          "filterReason": null
+        }
+      ]
+    },
+    {
+      "probeId": "r01-c01",
+      "row": 1,
+      "column": 1,
+      "location": {
+        "lat": 11.015,
+        "lng": 21.015
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 11,
+      "observations": [
+        {
+          "panoId": "mock_pressure_a",
+          "location": {
+            "lat": 11.015,
+            "lng": 21.015
+          },
+          "date": {
+            "year": 2024,
+            "month": 1
+          },
+          "copyright": "Mock Street View",
+          "decision": "accepted",
+          "filterReason": null
+        }
+      ]
+    },
+    {
+      "probeId": "r01-c02",
+      "row": 1,
+      "column": 2,
+      "location": {
+        "lat": 11.015,
+        "lng": 21.025
+      },
+      "status": "failed",
+      "failureCategory": "http-5xx",
+      "latencyMillis": 55,
+      "observations": []
+    },
+    {
+      "probeId": "r01-c03",
+      "row": 1,
+      "column": 3,
+      "location": {
+        "lat": 11.015,
+        "lng": 21.035
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 9,
+      "observations": []
+    },
+    {
+      "probeId": "r02-c00",
+      "row": 2,
+      "column": 0,
+      "location": {
+        "lat": 11.025,
+        "lng": 21.005
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 14,
+      "observations": [
+        {
+          "panoId": "mock_pressure_d",
+          "location": {
+            "lat": 11.025,
+            "lng": 21.005
+          },
+          "date": {
+            "year": 2021,
+            "month": 4
+          },
+          "copyright": "Mock Street View",
+          "decision": "accepted",
+          "filterReason": null
+        }
+      ]
+    },
+    {
+      "probeId": "r02-c01",
+      "row": 2,
+      "column": 1,
+      "location": {
+        "lat": 11.025,
+        "lng": 21.015
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 13,
+      "observations": [
+        {
+          "panoId": "mock_pressure_e",
+          "location": {
+            "lat": 11.025,
+            "lng": 21.015
+          },
+          "date": {
+            "year": 2020,
+            "month": 5
+          },
+          "copyright": "Mock Street View",
+          "decision": "accepted",
+          "filterReason": null
+        }
+      ]
+    },
+    {
+      "probeId": "r02-c02",
+      "row": 2,
+      "column": 2,
+      "location": {
+        "lat": 11.025,
+        "lng": 21.025
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 16,
+      "observations": [
+        {
+          "panoId": "mock_pressure_e",
+          "location": {
+            "lat": 11.025,
+            "lng": 21.025
+          },
+          "date": {
+            "year": 2020,
+            "month": 5
+          },
+          "copyright": "Mock Street View",
+          "decision": "accepted",
+          "filterReason": null
+        }
+      ]
+    },
+    {
+      "probeId": "r02-c03",
+      "row": 2,
+      "column": 3,
+      "location": {
+        "lat": 11.025,
+        "lng": 21.035
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 8,
+      "observations": []
+    }
+  ],
+  "expected": {
+    "state": "completed",
+    "plannedProbes": 12,
+    "checkedProbes": 12,
+    "completedProbes": 9,
+    "failedProbes": 3,
+    "unprocessedProbes": 0,
+    "emptyProbes": 2,
+    "candidateObservations": 7,
+    "acceptedObservations": 7,
+    "filteredObservations": 0,
+    "duplicateObservations": 2,
+    "uniquePanoIdCount": 5,
+    "errorRate": 0.25,
+    "duplicateRatio": 0.285714,
+    "errorsByCategory": {
+      "timeout": 1,
+      "http-429": 1,
+      "http-5xx": 1
+    },
+    "filterReasons": {},
+    "spatialCoverage": {
+      "cellsTotal": 12,
+      "cellsWithAcceptedPanoIds": 7,
+      "coverageRatio": 0.583333
+    },
+    "dateDistribution": {
+      "2020": 1,
+      "2021": 1,
+      "2022": 1,
+      "2023": 1,
+      "2024": 1
+    },
+    "virtualTiming": {
+      "model": "greedy-fixed-concurrency-v1",
+      "requestCount": 12,
+      "totalResponseLatencyMillis": 263,
+      "durationMillis": 78,
+      "requestsPerSecond": 153.85,
+      "uniquePanoIdsPerSecond": 64.1
+    }
+  }
+}

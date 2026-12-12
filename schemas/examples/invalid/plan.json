@@ -1,0 +1,12 @@
+[
+  { "case": "more than four stages", "path": "/stages", "patch": { "stages": ["@meta", "@meta", "@meta", "@meta", "@meta"] } },
+  { "case": "unknown strategy", "path": "/fetch/strategy", "patch": { "fetch": { "strategy": "ftp" } } },
+  { "case": "plugin post-processor on a worker (D10)", "path": "/postprocess/0/where", "patch": { "postprocess": [ { "op": "invoke", "postprocessor": "panoone.gsv-depth:decode", "where": "executor" } ] } },
+  { "case": "multi part with both url and fromVar", "path": "/fetch/parts/0", "patch": { "fetch": { "strategy": "multi", "parts": [ { "name": "a", "url": "https://x", "fromVar": "v" } ] } } },
+  { "case": "single fetch without url or variants", "path": "/fetch", "patch": { "fetch": { "strategy": "single" } } },
+  { "case": "unknown failure category", "path": "/stages/0/failures/0/category", "patch": { "stages": [ { "id": "meta", "request": { "method": "GET", "url": "https://x" }, "response": { "format": "json" }, "failures": [ { "when": "status 5xx", "code": "failed", "category": "flaky", "retryable": true } ] } ] } },
+  { "case": "extract with both pointer and regex", "path": "/stages/0/extract/lat", "patch": { "stages": [ { "id": "meta", "request": { "method": "GET", "url": "https://x" }, "response": { "format": "json" }, "extract": { "lat": { "pointer": "/1", "regex": "x", "type": "number" } } } ] } },
+  { "case": "invalid JSON Pointer", "path": "/stages/0/extract/lat/pointer", "patch": { "stages": [ { "id": "meta", "request": { "method": "GET", "url": "https://x" }, "response": { "format": "json" }, "extract": { "lat": { "pointer": "1/0", "type": "number" } } } ] } },
+  { "case": "failure code with capitals", "path": "/validate/0/fail", "patch": { "validate": [ { "when": "true", "fail": "Failed" } ] } },
+  { "case": "planVersion 2", "path": "/planVersion", "patch": { "planVersion": 2 } }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "name": "fake.echo",
+    "description": "Returns its arguments.",
+    "inputSchema": { "type": "object" }
+  },
+  {
+    "name": "fake.search",
+    "description": "Lists fake records in a region.",
+    "inputSchema": { "type": "object", "properties": { "region": { "type": "object" } }, "required": ["region"] }
+  }
+]

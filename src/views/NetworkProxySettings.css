@@ -1,0 +1,16 @@
+.network-proxy-panel { display: grid; gap: 16px; min-width: 0; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+.network-proxy-controls { display: grid; gap: 12px; min-width: 0; }
+.network-proxy-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, 520px); gap: 8px; }
+.network-proxy-modes [data-slot="toggle-group-item"] { min-width: 0; height: auto; min-height: 38px; white-space: normal; }
+.network-proxy-description { margin: 0; color: var(--muted-foreground); font-size: 12px; line-height: 1.6; }
+.network-proxy-address { width: min(100%, 520px); padding-block: 4px; }
+.network-proxy-status, .network-proxy-route, .network-proxy-results [data-slot="item-content"] { min-width: 0; }
+.network-proxy-route { flex: 1 1 220px; }
+.network-proxy-value { overflow-wrap: anywhere; }
+.network-proxy-feedback { display: grid; min-width: 0; }
+.network-proxy-error { display: flex; align-items: flex-start; gap: 8px; overflow-wrap: anywhere; }
+.network-proxy-error svg { flex-shrink: 0; }
+@media (max-width: 560px) {
+  .network-proxy-modes { width: 100%; }
+  .network-proxy-modes [data-slot="toggle-group-item"] { flex-direction: column; }
+}

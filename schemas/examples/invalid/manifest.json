@@ -1,0 +1,11 @@
+[
+  { "case": "uppercase ID", "path": "/id", "patch": { "id": "PanoOne.Mapillary" } },
+  { "case": "ID without a publisher", "path": "/id", "patch": { "id": "mapillary" } },
+  { "case": "wasm runtime is reserved", "path": "/runtime/type", "patch": { "runtime": { "type": "wasm", "entry": "main.wasm" } } },
+  { "case": "file path escapes the package", "path": "/files", "patch": { "files": { "../outside.py": "0000000000000000000000000000000000000000000000000000000000000000" } } },
+  { "case": "hash is not SHA-256", "path": "/files/src~1main.py", "patch": { "files": { "src/main.py": "abc" } } },
+  { "case": "display name without English", "path": "/displayName", "patch": { "displayName": { "zh-CN": "Mapillary" } } },
+  { "case": "unknown platform", "path": "/platforms", "patch": { "platforms": ["win32-arm64"] } },
+  { "case": "unknown top-level field", "path": "", "patch": { "homepage": "https://example.com" } },
+  { "case": "missing engines", "path": "", "patch": { "engines": null } }
+]

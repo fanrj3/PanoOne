@@ -1,0 +1,255 @@
+/* Scope composition changes to Agent; the official shadcn primitives stay intact. */
+.agent-page { flex: 1; min-height: 0; height: 100%; gap: 0; overflow: hidden; }
+.agent-page-content { min-height: 0; overflow: hidden; }
+.agent-page-content[data-state="active"] { display: flex; flex-direction: column; }
+.agent-page-content[data-state="inactive"] { display: none; }
+.agent-page-content.agent-page-scroll[data-state="active"] { display: block; overflow-y: auto; padding: 8px 24px 32px; }
+.agent-page-scroll > * { width: 100%; max-width: 64rem; margin-inline: auto; }
+.agent-page-navigation { display: flex; flex-shrink: 0; align-items: center; gap: 8px; margin: 12px 24px 8px; }
+.agent-page-tabs { flex-shrink: 0; }
+.agent-chat { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
+.agent-chat-tabs { flex: 1; min-width: 0; min-height: 0; gap: 0; }
+.agent-chat-surface { position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; isolation: isolate; }
+.agent-chat-toolbar { display: flex; flex-shrink: 0; align-items: center; gap: 8px; min-width: 0; min-height: 56px; padding: 8px 16px; }
+.agent-chat-identity { display: flex; flex: 1; align-items: baseline; gap: 8px; min-width: 0; }
+.agent-chat-identity h1 { min-width: 0; margin: 0; font-size: 14px; font-weight: 500; line-height: 22px; letter-spacing: normal; }
+.agent-chat-client { flex-shrink: 0; }
+.agent-chat-panel-tabs { flex-shrink: 0; }
+.agent-chat-panel-tabs [data-slot="tabs-trigger"] {
+  transition-property: background-color, color, box-shadow;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+.agent-chat-surface > [data-slot="tabs-content"][data-state="active"] {
+  animation: agent-panel-reveal 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes agent-panel-reveal {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-chat-panel-tabs [data-slot="tabs-trigger"] { transition-duration: 80ms; }
+  .agent-chat-surface > [data-slot="tabs-content"][data-state="active"] { animation-duration: 80ms; }
+}
+.agent-chat-toolbar-actions { display: flex; flex-shrink: 0; align-items: center; gap: 4px; }
+.agent-chat-conversation { overflow: hidden; }
+.agent-conversation-home { display: flex; height: 100%; min-height: 0; overflow-y: auto; padding: 24px; scrollbar-gutter: stable both-edges; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.agent-conversation-home-content { display: grid; align-content: start; gap: 16px; width: 100%; max-width: 53rem; min-width: 0; margin: clamp(0px, 3vh, 32px) auto auto; }
+.agent-conversation-home-content h2 { margin: 0; }
+.agent-chat-trajectory { display: flex; flex-direction: column; padding: 0 16px 12px; }
+.agent-chat-trajectory[data-state="inactive"] { display: none; }
+.agent-composer-footer { display: flex; align-items: center; min-width: 0; }
+.agent-model-control { min-width: 0; max-width: 100%; }
+.agent-model-control [data-slot="select-trigger"] { max-width: min(24rem, 100%); }
+.agent-model-control [data-slot="select-value"] { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-chat-conversation > [data-slot="empty"] { height: 100%; max-width: 36rem; margin-inline: auto; padding-inline: 24px; border: 0; }
+.agent-chat-detail { padding: 0 24px 16px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.agent-chat-detail > * { max-width: 56rem; margin-inline: auto; }
+.agent-session-list { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 16px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.agent-session-item[data-slot="button"] { justify-content: flex-start; min-width: 0; width: 100%; height: auto; min-height: 52px; padding: 8px 12px; text-align: start; }
+.agent-session-drawer[data-slot="sheet-content"] {
+  top: var(--agent-sessions-top, 0px);
+  left: var(--agent-sessions-left, 0px);
+  right: auto;
+  bottom: auto;
+  width: min(335px, var(--agent-sessions-width, 100vw));
+  max-width: none;
+  height: var(--agent-sessions-height, 100dvh);
+  min-height: 0;
+  overflow: hidden;
+  transform: none;
+  transition: none;
+  /* Clip the shadow at the navigation edge, including during entry and exit. */
+  clip-path: inset(0 -32px 0 0);
+}
+[data-slot="sheet-overlay"]:has(+ [data-agent-sessions]) {
+  inset: auto;
+  top: var(--agent-sessions-top, 0px);
+  left: var(--agent-sessions-left, 0px);
+  width: var(--agent-sessions-width, 100vw);
+  height: var(--agent-sessions-height, 100dvh);
+  /* The official duration utility otherwise interpolates resized geometry. */
+  transition-property: opacity;
+}
+.agent-session-drawer[data-state="open"] { animation: agent-session-reveal 180ms cubic-bezier(0.16, 1, 0.3, 1); }
+.agent-session-drawer[data-state="closed"] { animation: agent-session-dismiss 120ms ease-out; }
+@keyframes agent-session-reveal {
+  from { opacity: 0.5; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0 -32px 0 0); }
+}
+@keyframes agent-session-dismiss {
+  from { opacity: 1; clip-path: inset(0 -32px 0 0); }
+  to { opacity: 0; clip-path: inset(0 100% 0 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .agent-session-drawer[data-state="open"] { animation: agent-session-fade 80ms ease-out; }
+  .agent-session-drawer[data-state="closed"] { animation: agent-session-fade 60ms ease-out reverse; }
+}
+@keyframes agent-session-fade { from { opacity: 0.5; } to { opacity: 1; } }
+.agent-session-row { min-width: 0; }
+.agent-session-row .agent-session-item { padding-inline-end: 36px; }
+.agent-session-delete[data-slot="sidebar-menu-action"] { top: 12px; right: 4px; width: 28px; height: 28px; color: var(--muted-foreground); }
+.agent-session-delete:hover { color: var(--destructive); }
+.agent-session-delete:disabled { opacity: .4; pointer-events: none; }
+/* A running conversation keeps its delete button focusable so the title can say why it waits. */
+.agent-session-delete[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+.agent-session-delete[aria-disabled="true"]:hover { color: var(--muted-foreground); }
+.agent-chat-notices { display: grid; flex: 0 1 auto; gap: 8px; min-height: 0; width: calc(100% - 48px); max-width: 53rem; max-height: min(60%, 32rem); margin: 8px auto; overflow-y: auto; }
+.agent-chat .agent-thread { border-radius: 0; }
+.agent-chat .agent-thread-stage { border-radius: 0; }
+.agent-chat .agent-thread-content { width: 100%; max-width: 56rem; margin-inline: auto; padding: 24px 24px 16px; }
+/* Keep the material on messages; the conversation canvas stays a quiet app surface. */
+.agent-chat .agent-thread[data-material="pixel"] .agent-thread-stage::before { background: none; }
+.agent-chat .agent-composer { position: relative; z-index: 3; width: calc(100% - 48px); max-width: 53rem; margin: 0 auto; padding-block: 8px 20px; }
+@container agent (max-width: 38rem) {
+  .agent-chat-toolbar { flex-wrap: wrap; gap: 4px 8px; padding-inline: 12px; }
+  .agent-chat-panel-tabs { order: 5; width: 100%; margin: 0 0 4px; }
+  .agent-chat-identity { flex-basis: 0; }
+  .agent-chat-client { display: none; }
+}
+@media (max-width: 640px) {
+  .agent-page-navigation { margin-inline: 12px; }
+  .agent-page-content.agent-page-scroll[data-state="active"], .agent-chat-detail { padding-inline: 16px; }
+  .agent-chat .agent-thread-content { padding-inline: 16px; }
+  .agent-chat .agent-composer { width: calc(100% - 32px); padding-bottom: 12px; }
+  .agent-chat-notices { width: calc(100% - 32px); }
+}
+.agent-composer { display: grid; gap: 4px; }
+.agent-composer .agent-composer-group {
+  height: auto;
+  min-height: 40px;
+  align-items: flex-end;
+  background: color-mix(in srgb, var(--primary) 3%, var(--background));
+  /* Textareas match :focus-visible after a pointer click in Chromium too.
+     Override both official rings locally; the inner one caused the seam next
+     to the send button. Keyboard navigation keeps one subtle group indicator. */
+  border-color: var(--input);
+  box-shadow: none;
+  outline: none;
+}
+.agent-composer .agent-composer-group[data-composer-keyboard-focus]:focus-within { box-shadow: inset 0 0 0 1px var(--ring); }
+@media (forced-colors: active) {
+  .agent-composer .agent-composer-group[data-composer-keyboard-focus]:focus-within { outline: 1px solid Highlight; outline-offset: -2px; }
+}
+.agent-composer .agent-composer-input {
+  field-sizing: content;
+  min-width: 0;
+  min-height: 38px;
+  max-height: 220px;
+  padding: 8px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 14px;
+  line-height: 22px;
+  caret-color: var(--primary);
+  /* WebView2's standard thin scrollbar still includes Windows arrow buttons.
+     Skin the textarea's native scroll surface without replacing the control. */
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+  border-color: transparent;
+  box-shadow: none;
+  outline: none;
+}
+.agent-composer .agent-composer-input:placeholder-shown {
+  /* Content sizing also measures the placeholder. Keep an empty narrow
+     composer at one line; user text still grows through the rule above. */
+  field-sizing: fixed;
+  height: 38px;
+  overflow-y: hidden;
+}
+.agent-composer .agent-composer-input::-webkit-scrollbar { width: 4px; }
+.agent-composer .agent-composer-input::-webkit-scrollbar-track { background: transparent; margin-block: 10px; }
+.agent-composer .agent-composer-input::-webkit-scrollbar-thumb { border-radius: 999px; background: color-mix(in srgb, var(--foreground) 25%, transparent); }
+.agent-composer .agent-composer-input::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--foreground) 45%, transparent); }
+.agent-composer .agent-composer-input::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.agent-composer .agent-composer-input::-webkit-scrollbar-corner { background: transparent; }
+@supports not selector(::-webkit-scrollbar) {
+  .agent-composer .agent-composer-input { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--foreground) 30%, transparent) transparent; }
+}
+.agent-composer .agent-composer-actions {
+  flex-shrink: 0;
+  align-self: flex-end;
+  /* The official inline-end addon has a negative optical margin for inputs.
+     A textarea composer needs a complete inset around its action instead. */
+  margin-inline-end: 0;
+  padding: 3px 4px 3px 0;
+}
+.agent-composer .agent-composer-actions > button { margin: 0; }
+.agent-composer .agent-composer-attach { flex-shrink: 0; align-self: center; margin-inline-start: 0; padding: 0 0 0 4px; }
+/* A new conversation has one deliberate opening moment. Reserving the same
+   vertical space keeps the overview and its captured lens aligned throughout. */
+.agent-chat .agent-composer[data-composer-intro] { width: min(460px, calc(100% - 48px)); min-height: 132px; align-content: end; transition: width 580ms cubic-bezier(0.16, 1, 0.3, 1); }
+.agent-chat .agent-composer[data-composer-intro="collapsed"] { width: min(300px, calc(100% - 48px)); }
+.agent-composer[data-composer-intro] .agent-composer-group { border-radius: 16px; }
+.agent-composer[data-composer-intro="collapsed"] .agent-composer-group { height: 44px; min-height: 44px; border-radius: 22px; corner-shape: round; align-items: center; }
+.agent-composer[data-composer-intro="collapsed"] .agent-composer-input { height: 42px; min-height: 42px; max-height: 42px; padding: 10px 12px 10px 0; white-space: nowrap; overflow: hidden; }
+.agent-composer-spark { padding: 10px 10px 10px 14px; color: var(--primary); }
+.agent-composer[data-composer-intro="collapsed"] .agent-composer-attach,
+.agent-composer[data-composer-intro="collapsed"] .agent-composer-actions,
+.agent-composer[data-composer-intro="collapsed"] .agent-composer-footer { display: none; }
+.agent-composer[data-composer-intro="expanded"] .agent-composer-group { min-height: 68px; }
+.agent-composer[data-composer-intro="expanded"] .agent-composer-input { min-height: 66px; padding: 10px 12px; }
+.agent-composer[data-composer-intro] .agent-model-control { width: 100%; }
+.agent-composer[data-composer-intro] .agent-model-control > div { flex-wrap: wrap; }
+.agent-composer[data-composer-opening] .agent-composer-group { animation: agent-composer-open 580ms cubic-bezier(0.16, 1, 0.3, 1); }
+@property --agent-composer-edge-angle { syntax: '<angle>'; inherits: false; initial-value: -60deg; }
+.agent-composer[data-composer-opening] .agent-composer-group::after {
+  content: ''; position: absolute; inset: -1px; z-index: 4; pointer-events: none; padding: 1px; border-radius: inherit;
+  background: conic-gradient(from var(--agent-composer-edge-angle), transparent 0deg 280deg, color-mix(in srgb, var(--primary) 40%, var(--foreground)) 325deg, transparent 360deg);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude;
+  animation: agent-composer-edge 900ms ease-out both;
+}
+@keyframes agent-composer-open { 0% { transform: scale(.97); } 16% { transform: scale(.97); } 72% { transform: scale(1.012); } 100% { transform: scale(1); } }
+@keyframes agent-composer-edge { 0% { --agent-composer-edge-angle: -60deg; opacity: 0; } 45% { opacity: .75; } 100% { --agent-composer-edge-angle: 300deg; opacity: 0; } }
+@supports (corner-shape: superellipse(1.25)) { .agent-composer[data-composer-intro="expanded"] .agent-composer-group { corner-shape: superellipse(1.25); } }
+@media (prefers-reduced-motion: reduce) {
+  .agent-chat .agent-composer[data-composer-intro] { transition-duration: 80ms; }
+  .agent-composer[data-composer-opening] .agent-composer-group { animation: none; }
+  .agent-composer[data-composer-opening] .agent-composer-group::after { animation: agent-composer-edge-fade 600ms ease-out both; }
+}
+@keyframes agent-composer-edge-fade { 0%, 100% { opacity: 0; } 50% { opacity: .3; } }
+.agent-draft-attachments { display: flex; flex-wrap: wrap; gap: 6px; max-height: 160px; overflow-y: auto; scrollbar-width: thin; }
+.agent-draft-attachment { flex: 1 1 210px; max-width: 100%; padding: 6px 8px; }
+.agent-message-attachments { position: relative; z-index: 1; display: grid; gap: 8px; padding-block: 4px; }
+.agent-message-attachments + .agent-message-text { margin-top: 4px; }
+.agent-task-completion-marker { display: flex; align-items: center; gap: 6px; margin-block: 16px 4px; font-size: 12px; color: var(--muted-foreground); }
+.agent-composer-input::selection { background: var(--primary); color: var(--primary-foreground); }
+
+.agent-process-body { margin-inline-start: 8px; border-inline-start: 1px solid var(--border); padding: 4px 0 4px 12px; }
+.agent-process-body .agent-process-records[data-slot="item-group"] { gap: 4px; }
+.agent-process-records > [data-slot="item"],
+.agent-process-records > [data-slot="collapsible"] > [data-slot="item"] { padding-block: 6px; }
+.agent-process-records > [data-slot="collapsible"] > [data-slot="collapsible-content"] {
+  margin-inline-start: 12px;
+  border-inline-start: 1px solid var(--border);
+  padding-inline-start: 12px;
+}
+.agent-process-records .agent-process-state { padding-block: 3px; }
+.agent-process-records .agent-process-state [data-slot="item-content"] { gap: 2px; }
+.agent-process-thought [data-slot="item-title"] { font-size: 12px; }
+.agent-process-thought-preview { max-width: 75ch; }
+
+/* Requested running-state shimmer: paint only a short label, without blur or
+   a JavaScript animation loop. Static text remains the default/fallback. */
+.agent-running-text { color: inherit; }
+@supports (background-clip: text) {
+  .agent-running-text[data-motion-active] {
+    color: transparent;
+    background-image: linear-gradient(100deg, var(--muted-foreground) 38%, var(--foreground) 47%, var(--primary) 50%, var(--foreground) 53%, var(--muted-foreground) 62%);
+    background-size: 250% 100%;
+    background-clip: text;
+    animation: agent-running-sweep 2.4s linear infinite;
+  }
+}
+@keyframes agent-running-sweep {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .agent-running-text[data-motion-active] { color: inherit; background: none; animation: none; }
+}
+
+@media (max-height: 700px) {
+  .agent-composer .agent-composer-input { max-height: 180px; }
+}
+.agent-model-control [data-slot="model-picker"] { max-width: min(24rem, 100%); }

@@ -1,0 +1,12 @@
+html[data-app-close-open] [data-slot="alert-dialog-overlay"] { z-index: 90; }
+.desktop-close-dialog[data-app-close-dialog] { z-index: 91; width: min(24rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.desktop-close-progress { display: grid; gap: 12px; min-width: 0; padding-block: 2px; }
+.desktop-close-stage { display: flex; align-items: center; gap: 8px; color: var(--foreground); font-size: .875rem; line-height: 1.5; }
+.desktop-close-stage svg { flex: none; }
+.desktop-close-measure { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; color: var(--muted-foreground); font-size: .75rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.desktop-close-error { color: var(--destructive); font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
+.desktop-close-error-detail { margin-top: 4px; color: var(--muted-foreground); font-family: var(--app-font-mono); font-size: .75rem; line-height: 1.5; white-space: pre-wrap; }
+@media (prefers-reduced-motion: reduce) {
+  .desktop-close-dialog[data-app-close-dialog], html[data-app-close-open] [data-slot="alert-dialog-overlay"], .desktop-close-dialog [data-slot="progress-indicator"] { animation: none !important; transition: none !important; }
+  .desktop-close-dialog .animate-spin { animation: none; }
+}

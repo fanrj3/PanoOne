@@ -1,0 +1,11 @@
+{
+  "format": "panoone-flow",
+  "schemaVersion": 3,
+  "name": "Panoramas, 500 at random",
+  "sources": ["mapillary", "gsv"],
+  "requires": { "plugins": { "panoone.ops-core": "^1.0.0" } },
+  "steps": [
+    { "name": "filter_image_type", "image_type": "panorama" },
+    { "name": "random_sample", "mode": "count", "count": 500, "plugin": "panoone.ops-core" }
+  ]
+}

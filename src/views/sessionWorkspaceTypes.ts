@@ -1,0 +1,47 @@
+import type { MetadataProvider } from "../models/metadataSession";
+import type { AreaProbeDensity } from "../models/areaJobSnapshot";
+
+export type MetadataProgress = {
+  operationId?: string;
+  jobId?: string;
+  executionId?: string;
+  revision?: number;
+  state?: string;
+  stage?: string;
+  completed?: number;
+  total?: number;
+  images?: number;
+  points?: [number, number][];
+  etaSeconds?: number | null;
+  rate?: number | null;
+  step?: string;
+  stepIndex?: number;
+  stepTotal?: number;
+  phase?: string;
+  errorCount?: number;
+  journalCheckProgress?: { checkedBytes: number; totalBytes: number | null } | null;
+  queue?: { position?: number | null; length?: number } | null;
+  planning?: { stage?: string; processedCandidates?: number; totalCandidates?: number;
+    resourceEstimate?: { estimatedPoints: number; estimatedMemoryBytes: number; memoryBudgetBytes: number } } | null;
+  scheduler?: { inFlight?: number; stopReason?: string } | null;
+  lastProgressAtMillis?: number | null;
+  controllerLastResponseAtMillis?: number;
+  lastReceivedAtMillis?: number;
+  pollingError?: string;
+  recentErrors?: string[];
+  probeDensity?: AreaProbeDensity | null;
+  recovery?: { consecutiveFailures: number; nextRetryAtMillis?: number; lastError?: string } | null;
+};
+export type ProjectLoadState = { path: string; name: string; startedAt: number };
+export type RangeMode = "map-rectangle" | "map-polygon" | "bounds" | "polygon-coordinates";
+export type SessionRangeMode = RangeMode | "batch";
+export type ImportPanelState = {
+  paths: string[];
+  kind: string;
+  columns: string[];
+  sample: Record<string, string>;
+  map: Record<string, string>;
+  provider: MetadataProvider;
+  parentDir: string;
+  name: string;
+};

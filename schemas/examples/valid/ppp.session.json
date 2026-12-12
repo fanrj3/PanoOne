@@ -1,0 +1,23 @@
+[
+  { "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "1.0", "kernelVersion": "0.7.0",
+    "permissions": { "network": { "mode": "gateway", "hosts": ["graph.mapillary.com"] } }, "locale": "zh-CN",
+    "paths": { "scratch": "/tmp/s", "cache": "/tmp/c", "data": "/tmp/d" }, "config": {} } },
+  { "jsonrpc": "2.0", "id": 1, "result": { "protocolVersion": "1.0", "contributions": {} } },
+  { "jsonrpc": "2.0", "method": "initialized" },
+  { "jsonrpc": "2.0", "id": 2, "method": "source.discover", "params": { "namespace": "mapillary",
+    "region": { "type": "Polygon", "coordinates": [[[13.40, 52.52], [13.41, 52.52], [13.41, 52.53], [13.40, 52.52]]] },
+    "settings": {}, "resume": { "cursor": null }, "taskId": "t-1" } },
+  { "jsonrpc": "2.0", "method": "$/progress", "params": { "token": 2, "value": { "stage": "tiles", "done": 3, "total": 12, "unit": "tile" } } },
+  { "jsonrpc": "2.0", "method": "records.emit", "params": { "taskId": "t-1", "batch": 1, "cursor": "z14/8800/5373",
+    "records": [ { "id": "498763468214164", "provider": "mapillary", "longitude": 13.4005, "latitude": 52.5201 } ] } },
+  { "jsonrpc": "2.0", "method": "records.ack", "params": { "taskId": "t-1", "batch": 1 } },
+  { "jsonrpc": "2.0", "id": "k-7", "method": "kernel.checkpoint.put", "params": { "taskId": "t-1", "key": "cursor", "value": "z14/8800/5373" } },
+  { "jsonrpc": "2.0", "id": "k-7", "result": null },
+  { "jsonrpc": "2.0", "method": "kernel.log", "params": { "level": "info", "event": "discover.tile_done", "fields": { "tile": "14/8800/5373" } } },
+  { "jsonrpc": "2.0", "method": "$/cancelRequest", "params": { "id": 2 } },
+  { "jsonrpc": "2.0", "id": 2, "error": { "code": -32800, "message": "Cancelled", "data": { "category": "cancelled", "retryable": false } } },
+  { "jsonrpc": "2.0", "id": 3, "method": "source.parseIds", "params": { "namespace": "gsv", "text": "AF1QipN\nCAoSLEFGMVFpcE" } },
+  { "jsonrpc": "2.0", "id": 4, "method": "source.checkCredential", "params": { "credentialId": "accessToken" } },
+  { "jsonrpc": "2.0", "id": 5, "method": "shutdown" },
+  { "jsonrpc": "2.0", "method": "exit" }
+]

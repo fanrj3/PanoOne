@@ -1,0 +1,11 @@
+{
+  "format": "panoone-workflow",
+  "schemaVersion": 1,
+  "name": "GSV panoramas from an ID list",
+  "parameters": [],
+  "source": { "namespace": "gsv", "plugin": "panoone.gsv", "version": "^1.0.0", "mode": "ids", "settings": {} },
+  "input": { "files": ["ids.txt"] },
+  "flow": "flow.json",
+  "acquisition": { "assets": [ { "kind": "image/equirect" }, { "kind": "depth/gsv" } ], "execution": "controller", "settings": {} },
+  "requires": { "plugins": { "panoone.gsv": "^1.0.0", "panoone.gsv-depth": "^1.0.0" } }
+}

@@ -1,0 +1,505 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:panoone:schema:fetch-plan-1",
+  "title": "PanoOne fetch plan template, planVersion 1 (draft)",
+  "description": "Returned by source.resolve, one per asset kind, and executed by the transfer engine. Design: docs/architecture/all-in-plugin.md section 8.3 and Appendix G. Expressions and templates are strings here; their syntax is checked by the plan evaluator, not by this schema. The 64-variable and 64 KiB limits are checked by the kernel.",
+  "type": "object",
+  "required": ["planVersion", "asset", "stages", "fetch"],
+  "additionalProperties": false,
+  "properties": {
+    "planVersion": { "const": 1 },
+    "asset": {
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "properties": { "kind": { "$ref": "#/$defs/assetKind" } }
+    },
+    "stages": { "type": "array", "maxItems": 4, "items": { "$ref": "#/$defs/stage" } },
+    "fetch": { "$ref": "#/$defs/fetch" },
+    "credentials": {
+      "description": "Credential IDs substituted as {secret.<id>} in headers.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/name" }
+    },
+    "postprocess": { "type": "array", "items": { "$ref": "#/$defs/postprocessStep" } },
+    "validate": {
+      "description": "Checked after output.vars and before fetching.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["when", "fail"],
+        "additionalProperties": false,
+        "properties": {
+          "when": { "$ref": "#/$defs/expr" },
+          "fail": { "$ref": "#/$defs/code" },
+          "message": { "$ref": "#/$defs/template" }
+        }
+      }
+    },
+    "output": {
+      "type": "object",
+      "required": ["template"],
+      "additionalProperties": false,
+      "properties": {
+        "template": { "$ref": "#/$defs/expr" },
+        "vars": { "$ref": "#/$defs/exprMap" },
+        "prefix": { "$ref": "#/$defs/template" },
+        "prefixWhen": { "const": "templateHasNoPath" }
+      }
+    },
+    "manifest": {
+      "description": "Extra download_manifest.csv columns. Failure rows use only the failure map.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "success": { "$ref": "#/$defs/exprMap" },
+        "failure": { "$ref": "#/$defs/exprMap" }
+      }
+    },
+    "existing": {
+      "description": "How existing outputs are recognised. Indexed output mode always uses the index.",
+      "oneOf": [
+        { "enum": ["index", "candidates"] },
+        {
+          "type": "object",
+          "required": ["rendered"],
+          "additionalProperties": false,
+          "properties": {
+            "rendered": {
+              "type": "object",
+              "required": ["sizeCheck"],
+              "additionalProperties": false,
+              "properties": { "sizeCheck": { "$ref": "#/$defs/expr" } }
+            }
+          }
+        }
+      ]
+    },
+    "expiry": {
+      "type": "object",
+      "required": ["statuses", "refresh"],
+      "additionalProperties": false,
+      "properties": {
+        "statuses": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/httpStatus" } },
+        "refresh": { "type": "boolean" },
+        "maxRefreshes": { "type": "integer", "minimum": 0 },
+        "noCredential": { "$ref": "#/$defs/failObject" },
+        "afterRefresh": { "$ref": "#/$defs/failObject" }
+      }
+    },
+    "verify": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minBytes": { "type": "integer", "minimum": 0 },
+        "contentType": {
+          "anyOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "expr": { "description": "An expression in the plan language (section 8.3.2).", "type": "string", "minLength": 1, "maxLength": 4096 },
+    "template": { "description": "Text with {record.*}, {settings.*}, {var.*} and other placeholders.", "type": "string", "maxLength": 4096 },
+    "exprMap": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "additionalProperties": { "$ref": "#/$defs/expr" }
+    },
+    "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$" },
+    "assetKind": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(/[a-z0-9-]+)?$" },
+    "code": { "description": "A plugin failure code, written as the manifest status.", "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+    "category": {
+      "description": "Kernel failure category (section 8.6).",
+      "enum": [
+        "network", "timeout", "proxy", "auth", "forbidden", "rate_limited", "not_found", "expired",
+        "invalid_data", "storage", "plugin_error", "plugin_disabled", "cancelled", "unsupported"
+      ]
+    },
+    "httpStatus": { "type": "integer", "minimum": 100, "maximum": 599 },
+    "statusClass": { "type": "string", "pattern": "^([1-5]xx|[1-5][0-9]{2}|network)$" },
+    "failObject": {
+      "type": "object",
+      "required": ["fail"],
+      "additionalProperties": false,
+      "properties": {
+        "fail": { "$ref": "#/$defs/code" },
+        "message": { "$ref": "#/$defs/template" }
+      }
+    },
+    "failure": { "anyOf": [{ "$ref": "#/$defs/code" }, { "$ref": "#/$defs/failObject" }] },
+    "condition": {
+      "description": "\"status 4xx [except n, ...]\", \"status 5xx\", \"status n\", \"parse\", or an expression.",
+      "type": "string",
+      "minLength": 1
+    },
+    "intOrKey": {
+      "description": "An integer, or a settings.* or kernel.* key.",
+      "anyOf": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "string", "pattern": "^(settings|kernel)\\.[A-Za-z_][A-Za-z0-9_]*$" }
+      ]
+    },
+    "pointer": { "description": "A JSON Pointer (RFC 6901).", "type": "string", "pattern": "^(/([^~]|~[01])*)*$" },
+    "stage": {
+      "type": "object",
+      "required": ["id", "request", "response"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/name" },
+        "when": { "$ref": "#/$defs/expr" },
+        "concurrency": {
+          "type": "object",
+          "required": ["scope", "limit"],
+          "additionalProperties": false,
+          "properties": {
+            "scope": { "enum": ["task", "executor"] },
+            "limit": { "$ref": "#/$defs/intOrKey" }
+          }
+        },
+        "request": {
+          "type": "object",
+          "required": ["method", "url"],
+          "additionalProperties": false,
+          "properties": {
+            "method": { "enum": ["GET", "POST"] },
+            "url": { "$ref": "#/$defs/template" },
+            "headers": { "type": "object", "additionalProperties": { "$ref": "#/$defs/template" } },
+            "headerChoices": {
+              "type": "object",
+              "additionalProperties": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+            },
+            "body": { "$ref": "#/$defs/template" }
+          }
+        },
+        "response": {
+          "type": "object",
+          "required": ["format"],
+          "additionalProperties": false,
+          "properties": {
+            "format": { "enum": ["json", "text", "bytes"] },
+            "minBytes": {
+              "description": "Checked on the raw body, before skipBytes.",
+              "type": "object",
+              "required": ["value", "failure"],
+              "additionalProperties": false,
+              "properties": {
+                "value": { "type": "integer", "minimum": 0 },
+                "failure": { "$ref": "#/$defs/failure" }
+              }
+            },
+            "skipBytes": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "extract": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/name" },
+          "additionalProperties": {
+            "type": "object",
+            "required": ["type"],
+            "oneOf": [{ "required": ["pointer"] }, { "required": ["regex"] }],
+            "additionalProperties": false,
+            "properties": {
+              "pointer": { "$ref": "#/$defs/pointer" },
+              "regex": { "type": "string", "minLength": 1 },
+              "type": { "enum": ["number", "integer", "string", "boolean", "array", "object"] },
+              "default": true,
+              "optional": { "type": "boolean" },
+              "failure": { "$ref": "#/$defs/failure" }
+            }
+          }
+        },
+        "select": {
+          "type": "object",
+          "required": ["var", "from", "item", "pick"],
+          "additionalProperties": false,
+          "properties": {
+            "var": { "$ref": "#/$defs/name" },
+            "from": { "$ref": "#/$defs/pointer" },
+            "item": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": { "$ref": "#/$defs/name" },
+              "additionalProperties": { "anyOf": [{ "$ref": "#/$defs/pointer" }, { "const": "$index" }] }
+            },
+            "filter": { "$ref": "#/$defs/expr" },
+            "orderBy": { "type": "array", "items": { "$ref": "#/$defs/expr" } },
+            "pick": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": ["index", "missing"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "when": { "$ref": "#/$defs/expr" },
+                      "index": { "$ref": "#/$defs/expr" },
+                      "missing": { "$ref": "#/$defs/failObject" }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": ["first"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "when": { "$ref": "#/$defs/expr" },
+                      "first": { "$ref": "#/$defs/expr" }
+                    }
+                  }
+                ]
+              }
+            },
+            "else": { "anyOf": [{ "enum": ["first", "last"] }, { "$ref": "#/$defs/failObject" }] },
+            "empty": { "$ref": "#/$defs/failObject" }
+          }
+        },
+        "derive": { "$ref": "#/$defs/exprMap" },
+        "failures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["when", "code", "category", "retryable"],
+            "additionalProperties": false,
+            "properties": {
+              "when": { "$ref": "#/$defs/condition" },
+              "code": { "$ref": "#/$defs/code" },
+              "message": { "$ref": "#/$defs/template" },
+              "category": { "$ref": "#/$defs/category" },
+              "retryable": { "type": "boolean" }
+            }
+          }
+        },
+        "retries": {
+          "type": "object",
+          "required": ["attempts", "backoffMs", "exhausted"],
+          "additionalProperties": false,
+          "properties": {
+            "attempts": { "$ref": "#/$defs/intOrKey" },
+            "backoffMs": { "type": "integer", "minimum": 0 },
+            "exhausted": { "$ref": "#/$defs/failure" }
+          }
+        }
+      }
+    },
+    "fetchRetries": {
+      "type": "object",
+      "required": ["attempts", "backoffMs"],
+      "additionalProperties": false,
+      "properties": {
+        "attempts": { "$ref": "#/$defs/intOrKey" },
+        "backoffMs": { "type": "integer", "minimum": 0 },
+        "retryOn": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/statusClass" } },
+        "retryDecodeErrors": { "type": "boolean" },
+        "failures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["when", "fail"],
+            "additionalProperties": false,
+            "properties": {
+              "when": { "$ref": "#/$defs/condition" },
+              "fail": { "$ref": "#/$defs/code" },
+              "message": { "$ref": "#/$defs/template" }
+            }
+          }
+        },
+        "exhausted": { "$ref": "#/$defs/failObject" }
+      }
+    },
+    "fetch": {
+      "type": "object",
+      "required": ["strategy"],
+      "properties": { "strategy": { "enum": ["single", "tiles", "multi", "plugin"] } },
+      "oneOf": [
+        { "$ref": "#/$defs/fetchSingle" },
+        { "$ref": "#/$defs/fetchTiles" },
+        { "$ref": "#/$defs/fetchMulti" },
+        { "$ref": "#/$defs/fetchPlugin" }
+      ]
+    },
+    "fetchSingle": {
+      "type": "object",
+      "additionalProperties": false,
+      "anyOf": [{ "required": ["url"] }, { "required": ["variants", "choose"] }],
+      "properties": {
+        "strategy": { "const": "single" },
+        "url": { "$ref": "#/$defs/template" },
+        "headers": { "type": "object", "additionalProperties": { "$ref": "#/$defs/template" } },
+        "variants": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "url"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,32}$" },
+              "url": { "$ref": "#/$defs/template" },
+              "width": { "$ref": "#/$defs/expr" },
+              "height": { "$ref": "#/$defs/expr" }
+            }
+          }
+        },
+        "choose": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["fixed"],
+                "additionalProperties": false,
+                "properties": { "when": { "$ref": "#/$defs/expr" }, "fixed": { "$ref": "#/$defs/expr" } }
+              },
+              {
+                "type": "object",
+                "required": ["largest"],
+                "additionalProperties": false,
+                "properties": { "when": { "$ref": "#/$defs/expr" }, "largest": { "const": true } }
+              },
+              {
+                "type": "object",
+                "required": ["firstCovering"],
+                "additionalProperties": false,
+                "properties": {
+                  "when": { "$ref": "#/$defs/expr" },
+                  "firstCovering": {
+                    "type": "object",
+                    "required": ["width", "height"],
+                    "additionalProperties": false,
+                    "properties": { "width": { "$ref": "#/$defs/expr" }, "height": { "$ref": "#/$defs/expr" } }
+                  },
+                  "tooSmall": { "$ref": "#/$defs/failObject" }
+                }
+              }
+            ]
+          }
+        },
+        "unavailable": { "$ref": "#/$defs/failObject" },
+        "unavailableFixed": { "$ref": "#/$defs/failObject" },
+        "noCovering": { "$ref": "#/$defs/failObject" },
+        "needsSize": {
+          "type": "object",
+          "required": ["width", "height"],
+          "additionalProperties": false,
+          "properties": { "width": { "$ref": "#/$defs/failObject" }, "height": { "$ref": "#/$defs/failObject" } }
+        },
+        "retries": { "$ref": "#/$defs/fetchRetries" }
+      }
+    },
+    "fetchTiles": {
+      "type": "object",
+      "required": ["urlTemplate", "tileWidth", "tileHeight", "cols", "rows", "missingTile"],
+      "additionalProperties": false,
+      "properties": {
+        "strategy": { "const": "tiles" },
+        "urlTemplate": { "$ref": "#/$defs/template" },
+        "tileWidth": { "type": "integer", "minimum": 1 },
+        "tileHeight": { "type": "integer", "minimum": 1 },
+        "cols": { "$ref": "#/$defs/expr" },
+        "rows": { "$ref": "#/$defs/expr" },
+        "crop": {
+          "type": "object",
+          "required": ["width", "height"],
+          "additionalProperties": false,
+          "properties": { "width": { "$ref": "#/$defs/expr" }, "height": { "$ref": "#/$defs/expr" } }
+        },
+        "missingTile": { "enum": ["fail", "blank"] },
+        "concurrency": { "$ref": "#/$defs/intOrKey" },
+        "retries": { "$ref": "#/$defs/fetchRetries" }
+      }
+    },
+    "fetchMulti": {
+      "type": "object",
+      "required": ["parts"],
+      "additionalProperties": false,
+      "properties": {
+        "strategy": { "const": "multi" },
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "oneOf": [{ "required": ["url"] }, { "required": ["fromVar"] }],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "pattern": "^[A-Za-z0-9_.-]{1,64}$" },
+              "url": { "$ref": "#/$defs/template" },
+              "fromVar": { "$ref": "#/$defs/name" },
+              "contentType": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "retries": { "$ref": "#/$defs/fetchRetries" }
+      }
+    },
+    "fetchPlugin": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "strategy": { "const": "plugin" } }
+    },
+    "postprocessStep": {
+      "type": "object",
+      "required": ["op"],
+      "properties": { "op": { "enum": ["resize", "encode", "embed", "checksum", "invoke"] } },
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["op", "mode", "width", "height"],
+          "additionalProperties": false,
+          "properties": {
+            "op": { "const": "resize" },
+            "mode": { "enum": ["within", "panorama"] },
+            "width": { "$ref": "#/$defs/expr" },
+            "height": { "$ref": "#/$defs/expr" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["op", "format"],
+          "additionalProperties": false,
+          "properties": {
+            "op": { "const": "encode" },
+            "format": { "enum": ["jpeg", "png"] },
+            "quality": { "$ref": "#/$defs/expr" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["op", "profile", "sourceId", "creator"],
+          "additionalProperties": false,
+          "properties": {
+            "op": { "const": "embed" },
+            "profile": { "const": "gpano-exif" },
+            "sourceId": { "$ref": "#/$defs/template" },
+            "creator": { "type": "string" },
+            "imageNumber": { "type": "integer", "minimum": 0 },
+            "options": { "$ref": "#/$defs/expr" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["op"],
+          "additionalProperties": false,
+          "properties": { "op": { "const": "checksum" } }
+        },
+        {
+          "type": "object",
+          "required": ["op", "postprocessor", "where"],
+          "additionalProperties": false,
+          "properties": {
+            "op": { "const": "invoke" },
+            "postprocessor": { "type": "string", "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9.-]*:[A-Za-z][A-Za-z0-9_-]*$" },
+            "where": { "const": "controller" }
+          }
+        }
+      ]
+    }
+  }
+}

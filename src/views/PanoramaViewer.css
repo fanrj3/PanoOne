@@ -1,0 +1,121 @@
+.viewer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+}
+
+.viewer-head > div:first-child,
+.viewer-canvas-wrap,
+.viewer-canvas {
+  min-width: 0;
+}
+
+/* The full path wraps; the global code rule would cut it to one line. */
+.viewer-head code {
+  overflow: visible;
+  font-family: var(--app-font-mono);
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.viewer-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.viewer-canvas-wrap {
+  position: relative;
+  min-height: 0;
+  background: #101510;
+}
+
+.viewer-canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.viewer-canvas:active {
+  cursor: grabbing;
+}
+
+.viewer-canvas:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.viewer-canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.viewer-state {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.viewer-state > [data-slot="alert"] {
+  max-width: min(36rem, calc(100% - 2rem));
+}
+
+.viewer-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.viewer-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+}
+
+.viewer-meta [data-slot="badge"] {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Plain text rather than a one-line Badge, so the whole instruction stays readable. */
+.viewer-hint {
+  flex: 1 1 16rem;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+@media (max-width: 560px) {
+  .viewer-head {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .viewer-actions {
+    justify-content: flex-start;
+  }
+
+  .viewer-canvas {
+    min-height: 260px;
+  }
+
+  .viewer-meta {
+    padding: 9px 12px;
+  }
+}

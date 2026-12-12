@@ -1,0 +1,34 @@
+.agent-chat-notices[data-agent-notices] { margin-block: 0; gap: 0; }
+.agent-chat-notices[data-agent-notices] > [data-slot="alert"], .agent-permission-request { margin-block: 8px; }
+.agent-permission-presence {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+  transition: grid-template-rows 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 160ms ease-out, transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@starting-style {
+  .agent-permission-presence { grid-template-rows: 0fr; opacity: 0; transform: translateY(6px); }
+}
+.agent-permission-presence[data-exiting] { grid-template-rows: 0fr; opacity: 0; transform: translateY(0); transition-duration: 180ms, 120ms, 180ms; pointer-events: none; }
+.agent-permission-clip { min-height: 0; overflow: hidden; }
+.agent-chat-notices[data-agent-notices] { overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.agent-permission-request [data-slot="alert-description"] { display: grid; min-width: 0; gap: 8px; color: var(--foreground); }
+.agent-permission-request [data-slot="alert-description"] p { margin: 0; }
+.agent-permission-reason { display: grid; gap: 3px; max-width: 75ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+.agent-permission-reason > .text-xs, .agent-permission-description, .agent-permission-tool > span, .agent-permission-parameters dt { color: var(--muted-foreground); }
+.agent-permission-tool { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 12px; overflow-wrap: anywhere; }
+.agent-permission-tool code { color: var(--foreground); }
+.agent-permission-description { font-size: 12px; max-width: 75ch; overflow-wrap: anywhere; }
+/* The padding leaves room for the inset keyboard focus ring (data-scroll-region). */
+.agent-permission-command { display: block; max-height: 96px; width: 100%; overflow: auto; padding: 4px 6px; border-radius: var(--radius-sm); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+.agent-permission-parameters { display: grid; gap: 4px; width: 100%; font-size: 12px; }
+.agent-permission-parameters > div { display: grid; grid-template-columns: minmax(44px, max-content) minmax(0, 1fr); gap: 12px; }
+.agent-permission-parameters dd { margin: 0; overflow-wrap: anywhere; user-select: text; }
+.agent-permission-json { max-height: 160px; overflow: auto; padding: 4px 6px; border-radius: var(--radius-sm); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; color: var(--foreground); user-select: text; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.agent-permission-error { display: block; max-height: 80px; overflow: auto; overflow-wrap: anywhere; font-size: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .agent-permission-presence { transform: none; transition: opacity 80ms ease-out; }
+  .agent-permission-presence[data-exiting] { grid-template-rows: 1fr; transform: none; transition-duration: 80ms; }
+  @starting-style { .agent-permission-presence { grid-template-rows: 1fr; transform: none; } }
+}

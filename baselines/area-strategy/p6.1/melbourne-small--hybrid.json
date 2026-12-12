@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "reportType": "area-strategy-parity",
+  "strategyContractVersion": "p6.1",
+  "createdAtMillis": 1793025439617,
+  "gitCommit": "c87c2d6",
+  "appVersion": "0.4.5-beta.2",
+  "environment": {
+    "node": "v25.2.1",
+    "platform": "win32",
+    "arch": "x64",
+    "cpuCount": 28
+  },
+  "area": {
+    "id": "melbourne-small",
+    "label": "Melbourne development sample",
+    "boundsCoordinates": [
+      {
+        "lat": -37.8136,
+        "lng": 145.0406
+      },
+      {
+        "lat": -37.8136,
+        "lng": 145
+      },
+      {
+        "lat": -37.84,
+        "lng": 145
+      },
+      {
+        "lat": -37.84,
+        "lng": 145.0406
+      }
+    ],
+    "areaKm2": 10.49,
+    "crawlingDistanceMeters": 463,
+    "baselineSpecVersion": 1,
+    "sizeClass": "small",
+    "region": {
+      "countryCode": "AU",
+      "locality": "Melbourne",
+      "timezone": "Australia/Melbourne"
+    }
+  },
+  "service": {
+    "version": "0.4.5-beta.2",
+    "buildId": "local-direct-c87c2d6",
+    "strategyVersion": "p2.2",
+    "runnerVersion": "p6.1",
+    "mode": "deterministic-mock"
+  },
+  "strategies": [
+    {
+      "strategyId": "hybrid",
+      "state": "completed",
+      "durationMillis": 82,
+      "probes": {
+        "planned": 8436,
+        "dispatched": 8436,
+        "checked": 8436,
+        "skipped": 0,
+        "failed": 0
+      },
+      "panoids": {
+        "unique": 15,
+        "successResults": 8233,
+        "duplicateObservations": 8218,
+        "duplicateRatio": 0.998178
+      },
+      "errorsByCategory": {},
+      "throughput": {
+        "requestsPerSecond": 2743.9,
+        "panoidsPerSecond": 182.93
+      },
+      "spatialCoverage": {
+        "cellsTotal": 100,
+        "cellsWithPanoids": 13,
+        "coverageRatio": 0.13,
+        "columns": 10,
+        "rows": 10
+      },
+      "dateDistribution": {
+        "unknown": 15
+      },
+      "execution": {
+        "runnerVersion": "p6.1",
+        "mode": "deterministic-mock",
+        "probeLimit": null,
+        "concurrency": 128,
+        "executionStrategy": "recommended-hybrid-geophoto",
+        "schedulerVersion": "p6.2-adaptive-v2",
+        "schedulerMode": "adaptive-concurrency",
+        "schedulerConcurrency": {
+          "initial": 32,
+          "min": 4,
+          "max": 128
+        },
+        "requestCount": 225,
+        "requestsByKind": {
+          "coverage": 225,
+          "geophoto": 0,
+          "rpc": 0,
+          "metadata": 0
+        },
+        "observationMetrics": {
+          "candidateObservations": 8436,
+          "acceptedObservations": 8233,
+          "duplicateObservations": 8218,
+          "filteredObservations": 203,
+          "probesWithCandidates": 8436,
+          "failedProbes": 0
+        }
+      }
+    }
+  ],
+  "comparisons": [],
+  "summary": {
+    "fastestStrategyId": "hybrid",
+    "densestStrategyId": "hybrid",
+    "recommendedNextAction": "Run another strategy case for the same area before interpreting parity."
+  }
+}

@@ -1,0 +1,73 @@
+.runtime-diagnostics-panel { display: grid; gap: 20px; padding: 20px; min-width: 0; }
+/* A failed window: an opaque page of its own (the start window is transparent), with a drag strip and close button. */
+.runtime-failure-screen { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: auto; background: var(--background); color: var(--foreground); }
+/* Above the fixed diagnostics button, which would otherwise cover the close button in the small progress window. */
+.runtime-failure-titlebar { position: relative; z-index: 41; display: flex; flex: none; justify-content: flex-end; height: 38px; }
+.runtime-failure-body { display: grid; gap: 16px; align-content: start; width: min(560px, 100%); margin: 0 auto; padding: 48px 24px 72px; }
+.runtime-failure-body h1 { margin: 0; color: var(--foreground); font-size: 24px; font-weight: 650; line-height: 1.25; }
+.runtime-failure-body p { margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.5; }
+.runtime-failure-details .details-trigger[data-slot="button"] { margin-left: -8px; }
+/* The detached progress window is only about 94px tall: the drag strip lies over the top of the page,
+   and Reload comes right after the title so it stays in view; the hint follows and scrolls. */
+@media (max-height: 240px) {
+  .runtime-failure-titlebar { position: absolute; inset: 0 0 auto 0; }
+  .runtime-failure-body { gap: 6px; padding: 6px 52px 40px 12px; }
+  .runtime-failure-body h1 { order: -2; font-size: 14px; }
+  .runtime-failure-body .control-row { order: -1; }
+  .runtime-failure-body p { font-size: 12px; line-height: 1.4; }
+}
+.runtime-failure-message { margin: 8px 0 0; padding: 10px 12px; max-height: 240px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--muted); color: var(--foreground); font-family: var(--app-font-mono); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.runtime-diagnostics-panel h3, .runtime-diagnostics-panel h4, .runtime-diagnostics-panel p { margin: 0; }
+.runtime-diagnostics-panel h3 { font-size: 14px; font-weight: 600; }
+.runtime-diagnostics-intro { padding: 0; }
+.runtime-diagnostics-content, .runtime-diagnostics-status, .runtime-log-history, .runtime-diagnostics-history { display: grid; gap: 16px; min-width: 0; }
+.runtime-diagnostics-privacy, .runtime-diagnostics-hint { color: var(--muted-foreground); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.runtime-status-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.runtime-diagnostics-panel dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px 16px; margin: 0; font-size: 13px; line-height: 1.5; }
+.runtime-diagnostics-panel dt { color: var(--muted-foreground); overflow-wrap: anywhere; }
+.runtime-diagnostics-panel dd { min-width: 0; margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+/* The cleanup dialog is portaled outside the panel; its record IDs wrap the same way. */
+.runtime-diagnostics-panel code, .runtime-cleanup-ids code { overflow-wrap: anywhere; white-space: normal; }
+/* Room for the inset focus ring; the negative margin keeps the text in line with the title. */
+.runtime-cleanup-ids { width: calc(100% + 12px); margin-inline: -6px; padding: 4px 6px; border-radius: 6px; }
+.runtime-storage-summary { padding-top: 16px; border-top: 1px solid var(--border); }
+.runtime-storage-details { min-width: 0; }
+.runtime-storage-details [data-slot="collapsible-content"] dl { padding: 12px 0 0; }
+.runtime-diagnostics-disclosure { min-width: 0; padding-top: 16px; border-top: 1px solid var(--border); }
+.runtime-disclosure-trigger { width: 100%; height: auto; min-height: 32px; justify-content: space-between; white-space: normal; text-align: left; }
+.runtime-diagnostics-disclosure > [data-slot="collapsible-content"] { padding-top: 16px; }
+.runtime-diagnostics-panel [data-slot="collapsible-trigger"] svg { transition: transform 150ms ease-out; }
+.runtime-diagnostics-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; min-width: 0; }
+.runtime-diagnostics-list > li { min-width: 0; }
+.runtime-diagnostics-list [data-slot="item-content"], .runtime-diagnostics-list [data-slot="field"], .runtime-diagnostics-list [data-slot="field-content"] { min-width: 0; }
+.runtime-diagnostics-list [data-slot="field-label"] { overflow-wrap: anywhere; }
+.runtime-report-id { overflow-wrap: anywhere; }
+.runtime-report-badges, .runtime-report-actions, .runtime-diagnostics-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.runtime-report-badges [data-slot="badge"], .runtime-diagnostics-panel [data-slot="button"] { max-width: 100%; height: auto; min-height: 32px; white-space: normal; }
+.runtime-diagnostics-panel [data-slot="badge"] { white-space: normal; font-size: 12px; }
+.runtime-diagnostics-panel form { display: grid; gap: 16px; min-width: 0; }
+.runtime-diagnostics-panel [role="alert"], .runtime-diagnostics-feedback { overflow-wrap: anywhere; }
+.runtime-diagnostics-feedback { max-inline-size: 72ch; font-size: 13px; line-height: 1.5; color: var(--foreground); }
+/* Receipt regions stay rendered so they can announce; empty, they take no room. */
+.runtime-diagnostics-feedback:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.runtime-settings-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.runtime-settings-fields > [data-slot="field"]:first-child { grid-column: 1 / -1; }
+.runtime-diagnostics-access { position: fixed; right: 8px; bottom: 5px; z-index: 40; }
+.runtime-diagnostics-load-error { position: fixed; right: 8px; bottom: 32px; z-index: 40; max-width: min(460px, 94vw); margin: 0; padding: 12px; overflow-wrap: anywhere; }
+.runtime-diagnostics-dialog[data-slot="dialog-content"] { display: flex; flex-direction: column; width: min(760px, calc(100vw - 32px)); max-width: none; height: min(720px, calc(100dvh - 32px)); max-height: calc(100dvh - 32px); min-width: 0; gap: 0; overflow: hidden; padding: 0; }
+.runtime-diagnostics-dialog-header { flex: none; min-width: 0; gap: 10px; padding: 20px 48px 20px 20px; border-bottom: 1px solid var(--border); }
+.runtime-diagnostics-dialog-header [data-slot="dialog-description"] { line-height: 1.6; overflow-wrap: anywhere; }
+.runtime-diagnostics-scroll { flex: 1; min-height: 0; min-width: 0; width: 100%; }
+.runtime-diagnostics-scroll [data-slot="scroll-area-viewport"] { overscroll-behavior: contain; }
+/* Radix's internal display:table wrapper otherwise expands for long run IDs. */
+.runtime-diagnostics-scroll [data-slot="scroll-area-viewport"] > div { display: block !important; min-width: 0; width: 100%; }
+.runtime-report-details { min-width: 0; }
+.runtime-report-details pre { max-height: 360px; overflow: auto; padding: 4px 6px; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 1.5; }
+@media (max-width: 480px) {
+  .runtime-diagnostics-panel { padding: 16px; }
+  .runtime-diagnostics-dialog-header { padding: 16px 44px 16px 16px; }
+  .runtime-diagnostics-panel dl { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .runtime-diagnostics-panel dd + dt { margin-top: 8px; }
+  .runtime-settings-fields { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .runtime-diagnostics-panel [data-slot="collapsible-trigger"] svg { transition: none; } }

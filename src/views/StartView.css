@@ -1,0 +1,238 @@
+.start-surface {
+  /* Media-specific ink and scrim: keep the supplied earth's original colors
+     independent from the light/dark theme used by the project controls. */
+  --start-scene-background: #030c18;
+  --start-scene-foreground: #f7f7f7;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--start-scene-background);
+}
+
+.start-earth-background {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.start-earth-poster, .start-earth-video, .start-earth-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.start-earth-video { opacity: 0; }
+.start-earth-canvas { image-rendering: pixelated; }
+.start-earth-canvas:not([data-ready="true"]) { opacity: 0; }
+
+/* A dark scrim preserves the video's blue/green colors. The upper region
+   supports transparent white branding; the lower earth keeps more light. */
+.start-earth-background::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom,
+    rgba(3, 12, 24, 0.60) 0%,
+    rgba(3, 12, 24, 0.62) 48%,
+    rgba(3, 12, 24, 0.20) 100%);
+}
+
+.start-screen {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  scrollbar-gutter: stable;
+}
+
+/* Keep the media node alive while the loading Card replaces entry actions. */
+.start-screen[data-busy="true"] { visibility: hidden; }
+
+/* Left-anchored entry in the sky above the horizon: one reading path,
+   brand -> actions -> recent, with tight groups and generous separation. */
+.start-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 40px;
+  width: 100%;
+  max-width: 760px;
+  min-height: 100%;
+  padding: clamp(64px, 20vh, 144px) 64px 48px;
+}
+
+.start-entry { display: grid; justify-items: start; gap: 24px; min-width: 0; text-align: start; }
+.start-brand { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; max-width: 100%; min-width: 0; color: var(--start-scene-foreground); }
+.start-logo { width: 40px; height: 40px; object-fit: contain; }
+.start-brand-mark { margin: 0; color: var(--start-scene-foreground); font-size: 40px; font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; text-wrap: balance; }
+.start-brand-version { border-color: color-mix(in srgb, var(--start-scene-foreground) 32%, transparent); background: color-mix(in srgb, var(--start-scene-background) 32%, transparent); color: color-mix(in srgb, var(--start-scene-foreground) 84%, transparent); font-variant-numeric: tabular-nums; }
+.start-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.start-actions > [data-slot="button"] { min-width: 0; max-width: 100%; min-height: 2.5rem; height: auto; padding-inline: 16px; white-space: normal; }
+/* The quieter guide entry sits on the earth scene, so it takes the scene ink until hovered. */
+.start-guide-entry:not(:hover, :focus-visible) { color: var(--start-scene-foreground); }
+
+/* First-download offer: same width as the recent list, opaque so it stays
+   legible over the earth background. */
+.start-first-download { width: min(100%, 520px); min-width: 0; container-type: inline-size; container-name: start-first-download; }
+.start-first-download [data-slot="item-content"] { min-width: 0; }
+/* The Item primitive clamps descriptions to two lines; this one ends with where the sample project goes, so it shows in full. */
+.start-first-download [data-slot="item-description"] { display: block; overflow: visible; -webkit-line-clamp: unset; line-clamp: none; }
+.start-first-download-actions { margin-inline-start: auto; }
+
+.start-recent { display: grid; justify-items: start; width: min(100%, 520px); min-width: 0; container-type: inline-size; container-name: start-recent; }
+.start-section-heading { display: flex; justify-content: flex-start; min-width: 0; margin: 0; }
+.start-recent-toggle { max-width: 100%; height: auto; min-height: 2rem; white-space: normal; }
+.start-recent-content { width: 100%; overflow: hidden; }
+.start-recent-content[data-state="open"] { animation: start-recent-expand 200ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.start-recent-content[data-state="closed"] { animation: start-recent-collapse 140ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.start-recent-content > .start-recent-scroll { margin-top: 12px; }
+@keyframes start-recent-expand {
+  from { height: 0; opacity: 0; }
+  to { height: var(--radix-collapsible-content-height); opacity: 1; }
+}
+@keyframes start-recent-collapse {
+  from { height: var(--radix-collapsible-content-height); opacity: 1; }
+  to { height: 0; opacity: 0; }
+}
+@keyframes start-recent-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes start-recent-fade-out { from { opacity: 1; } to { opacity: 0; } }
+.start-recent-count, .start-recent-time { font-size: 12px; font-variant-numeric: tabular-nums; }
+.start-recent-count { min-width: 20px; }
+.start-recent-time { white-space: nowrap; }
+.start-recent-list { gap: 8px; }
+.start-recent-scroll {
+  /* Keep the established compact viewport for empty and single histories.
+     Two or more entries use the two-row viewport so the second project stays
+     fully visible before the user can scroll. */
+  height: 108px;
+  min-width: 0;
+}
+.start-recent-scroll[data-recent-count]:not([data-recent-count="0"]):not([data-recent-count="1"]) { height: min(216px, 40vh); }
+.start-recent-scroll [data-slot="scroll-area-viewport"] { scroll-padding-block: 4px; }
+.start-recent-scroll [data-slot="scroll-area-viewport"] > div { min-width: 0; }
+.start-recent-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; min-width: 0; }
+.start-recent-item [data-slot="item-content"] { min-width: 0; }
+.start-recent-title-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 12px; min-width: 0; }
+.start-recent-item [data-slot="item-title"], .start-recent-path { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.start-recent-actions { flex-shrink: 0; gap: 8px; }
+.start-recent-empty { min-height: 108px; }
+.start-path-tooltip { overflow-wrap: anywhere; }
+.start-project-error { min-width: 0; }
+.start-error-path { overflow-wrap: anywhere; }
+.start-error-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.start-screen ::selection { background: var(--primary); color: var(--primary-foreground); }
+
+.start-busy-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgb(3 12 24 / 18%);
+}
+
+.start-busy-card { width: 100%; max-width: 360px; }
+.start-busy-project { display: grid; gap: 4px; min-width: 0; }
+.start-busy-project-name, .start-busy-project-path { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The path is the one place that says where the project is being created or opened: wrap it instead of cutting it. */
+.start-busy-project-path { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.start-busy-project-name { width: fit-content; max-width: 100%; }
+html[data-start-project-transition] .start-busy-card { animation: none; }
+
+html[data-window="start"]::view-transition { pointer-events: none; }
+html[data-window="start"]::view-transition-group(start-project-name),
+html[data-window="start"]::view-transition-group(start-project-path) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+html[data-window="start"]::view-transition-old(root) { animation: none; opacity: 0; }
+html[data-window="start"]::view-transition-new(root) { animation: none; }
+html[data-window="start"]::view-transition-old(start-project-name),
+html[data-window="start"]::view-transition-new(start-project-name),
+html[data-window="start"]::view-transition-old(start-project-path),
+html[data-window="start"]::view-transition-new(start-project-path) {
+  height: 100%;
+  width: 100%;
+  object-fit: none;
+  object-position: left top;
+  overflow: clip;
+  mix-blend-mode: normal;
+  animation-duration: 220ms;
+}
+html[data-window="start"]::view-transition-old(start-project-name),
+html[data-window="start"]::view-transition-old(start-project-path) { animation: none; opacity: 0; }
+html[data-window="start"]::view-transition-new(start-project-name),
+html[data-window="start"]::view-transition-new(start-project-path) { animation: none; opacity: 1; }
+html[data-window="start"] {
+  --start-window-radius: 32px;
+  --start-panel-radius: 16px;
+  --start-panel-inset: 12px;
+  --start-inner-radius: max(4px, calc(var(--start-panel-radius) - var(--start-panel-inset)));
+  --start-action-radius: 8px;
+  --start-corner-control: 32px;
+  --start-corner-inset: calc(var(--start-window-radius) - var(--start-corner-control) / 2);
+}
+.start-window-shell { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: var(--start-window-radius); background: transparent; }
+/* Portaled modal backdrops share the transparent native window's outline. */
+html[data-window="start"] :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]) { border-radius: var(--start-window-radius); overflow: hidden; }
+.start-busy-card, .start-recent-item, .start-recent-empty, .start-project-error, .start-first-download { border-radius: var(--start-panel-radius); }
+.start-recent-item, .start-first-download { padding: var(--start-panel-inset); }
+.start-first-download-actions button { border-radius: var(--start-inner-radius); }
+.start-recent-actions button { border-radius: var(--start-inner-radius); }
+.start-actions > [data-slot="button"], .start-recent-toggle { border-radius: var(--start-action-radius); }
+/* Window controls are circles concentric with the window corner: a 32px circle
+   at a 16px inset shares the 32px corner's center. */
+.start-window-close,
+html[data-window="start"] .runtime-diagnostics-access { width: var(--start-corner-control); height: var(--start-corner-control); border-radius: 9999px; }
+html[data-window="start"] .runtime-diagnostics-access { right: var(--start-corner-inset); bottom: var(--start-corner-inset); }
+html[data-window="start"] .runtime-diagnostics-load-error { right: var(--start-corner-inset); bottom: calc(var(--start-corner-inset) + var(--start-corner-control) + 8px); border-radius: var(--start-panel-radius); }
+@supports (corner-shape: superellipse(1.25)) {
+  html[data-window="start"] :where(*) { corner-shape: superellipse(1.25); }
+  html[data-window="start"] :where(.rounded-full, .rounded-4xl, [data-slot="badge"], .start-window-close, .runtime-diagnostics-access) { corner-shape: round; }
+}
+.start-window-content { width: 100%; height: 100%; }
+.start-drag-region { position: absolute; inset: 0 64px auto 0; z-index: 55; height: 40px; cursor: grab; }
+.start-window-close { position: absolute; top: var(--start-corner-inset); right: var(--start-corner-inset); z-index: 60; }
+
+.start-project-error, .start-busy-card { animation: start-status-feedback 140ms cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes start-status-feedback { from { opacity: 0.65; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .start-project-error, .start-busy-card { animation-duration: 60ms; }
+  .start-recent-content[data-state="open"] { animation: start-recent-fade-in 80ms ease-out both; }
+  .start-recent-content[data-state="closed"] { animation: start-recent-fade-out 60ms ease-out both; }
+}
+
+@media (max-width: 640px) {
+  .start-hero { padding: 56px 24px 32px; }
+  .start-brand-mark { font-size: 32px; }
+  .start-logo { width: 32px; height: 32px; }
+  .start-recent-item { gap: 8px; }
+  .start-recent-title-row { gap: 8px; }
+}
+
+@media (max-width: 440px) {
+  .start-entry, .start-actions { width: 100%; }
+  .start-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .start-recent-title-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+
+@container start-first-download (max-width: 360px) {
+  .start-first-download-actions { flex-basis: 100%; justify-content: flex-end; }
+}
+
+@container start-recent (max-width: 360px) {
+  .start-recent-item { grid-template-columns: auto minmax(0, 1fr); }
+  .start-recent-actions { grid-column: 1 / -1; justify-self: end; }
+}

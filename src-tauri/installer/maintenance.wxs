@@ -1,0 +1,28 @@
+<?if $(sys.BUILDARCH)="x64"?>
+  <?define MaintenanceTarget="x86_64-pc-windows-msvc"?>
+<?elseif $(sys.BUILDARCH)="arm64"?>
+  <?define MaintenanceTarget="aarch64-pc-windows-msvc"?>
+<?else?>
+  <?define MaintenanceTarget="i686-pc-windows-msvc"?>
+<?endif?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="PanoonMaintenanceComponent" Guid="32A54A67-9369-4647-923E-21755DDB5A1D">
+        <RegistryValue Root="HKCU" Key="Software\panoon\PanoOne" Name="RuntimeMaintenance" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
+    <Binary Id="PanoonMaintenanceBinary" SourceFile="$(sys.SOURCEFILEDIR)..\binaries\panoon-maintenance-$(var.MaintenanceTarget).exe" />
+    <CustomAction Id="PanoonRequireRollback" Error="PanoOn installation maintenance requires Windows Installer rollback to be enabled." />
+    <CustomAction Id="PanoonPrepareMaintenance" BinaryKey="PanoonMaintenanceBinary" ExeCommand='--install-dir "[INSTALLDIR]." prepare' Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="PanoonFinishMaintenance" BinaryKey="PanoonMaintenanceBinary" ExeCommand='--install-dir "[INSTALLDIR]." finish' Execute="commit" Impersonate="no" Return="check" />
+    <CustomAction Id="PanoonRollbackMaintenance" BinaryKey="PanoonMaintenanceBinary" ExeCommand='--install-dir "[INSTALLDIR]." finish' Execute="rollback" Impersonate="no" Return="check" />
+    <InstallExecuteSequence>
+      <Custom Action="PanoonRequireRollback" After="InstallInitialize">RollbackDisabled AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="PanoonRollbackMaintenance" After="PanoonRequireRollback">NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="PanoonPrepareMaintenance" After="PanoonRollbackMaintenance">NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="PanoonFinishMaintenance" After="PanoonPrepareMaintenance">NOT UPGRADINGPRODUCTCODE</Custom>
+      <InstallExecute After="PanoonFinishMaintenance" />
+    </InstallExecuteSequence>
+  </Fragment>
+</Wix>

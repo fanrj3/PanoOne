@@ -1,0 +1,8 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "PanoOne Dev",
+  "identifier": "com.panoone.dev034",
+  "build": {
+    "beforeBuildCommand": "npm run build"
+  }
+}

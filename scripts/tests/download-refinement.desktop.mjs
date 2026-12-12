@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import {readFile, writeFile} from 'node:fs/promises';
+import path from 'node:path';
+import {chromium} from 'playwright-core';
+
+const output=path.resolve(process.argv[2]);
+const info=JSON.parse(await readFile(path.join(output,'preview.json'),'utf8'));
+const browser=await chromium.connectOverCDP(`http://127.0.0.1:${info.port}`);
+const checks={}, errors=[];
+const page=browser.contexts()[0].pages().find(p=>p.url()==='http://tauri.localhost/');
+page.on('pageerror',error=>errors.push(String(error)));
+async function shot(name){await page.screenshot({path:path.join(output,name),animations:'disabled'});}
+async function mode(value){await page.locator('#download-mode').click();await page.getByRole('option',{name:value,exact:true}).click();}
+async function firstError(field,button){
+  await button.click();
+  await page.locator(`#download-${field}-error`).waitFor();
+  await page.waitForFunction(id=>document.activeElement?.id===id,`download-${field}`);
+  assert.equal(await page.locator(`#download-${field}`).getAttribute('aria-invalid'),'true');
+  assert.equal(await page.getByRole('dialog').count(),0);
+}
+try {
+  await page.evaluate(()=>window.__TAURI_INTERNALS__.invoke('show_main_window'));
+  await page.evaluate(()=>{window.downloadAcceptanceClicks=[];document.addEventListener('click',event=>{const button=event.target.closest?.('button');if(button)window.downloadAcceptanceClicks.push({time:Date.now(),id:button.id,text:button.textContent.trim()});},true);});
+  if (await page.getByRole('dialog').count()) await page.getByRole('button',{name:'关闭弹窗',exact:true}).click();
+  await page.locator('[data-slot="sidebar-menu-button"]').filter({hasText:/^影像下载$/}).click();
+  await page.locator('#download-mode').waitFor();
+  await page.locator('#metadata-input-version').click();
+  await page.getByRole('option',{name:/Mapillary 规格验收/}).last().click();
+  await page.waitForFunction(()=>!document.querySelector('.session-download-form')?.disabled);
+  await page.setViewportSize({width:1280,height:820});
+  await mode('单机');
+  await page.locator('.workspace').evaluate(e=>e.scrollTop=0);
+  const start=page.getByRole('button',{name:'开始下载',exact:true});
+  const cta=await start.boundingBox();assert(cta&&cta.y+cta.height<820,JSON.stringify(cta));
+  checks.primaryVisibleInitially=cta;
+  assert.equal(await page.locator('.session-download-map .leaflet-container').count(),0);
+  const summary=page.getByRole('list',{name:'启动前核对'});
+  assert.match(await summary.innerText(),/Mapillary 规格验收.*原始元信息/);
+  assert.match(await summary.innerText(),/2048.*实际像素.*不再缩放/);
+  assert.match(await summary.innerText(),/downloads.*开始后确定/);
+  checks.accurateInputSpecificationAndDirectory=true;
+  await shot('01-standalone.png');
+
+  await mode('主控');
+  await page.getByRole('textbox',{name:'配对码',exact:true}).waitFor();
+  const connection=page.locator('.session-download-connection');
+  const width=await connection.evaluate(e=>e.getBoundingClientRect().width);assert(width>600);
+  assert.equal(await page.getByRole('textbox',{name:'配对码',exact:true}).count(),1);
+  assert.equal(await page.locator('#download-controller-join').getAttribute('readonly'),'');
+  assert.match(await summary.innerText(),/并发由各 Worker/);
+  assert.equal(await page.locator('#download-workerConcurrency').count(),0);
+  checks.fullWidthControllerAndCorrectConcurrency={width};
+  await page.locator('#download-nodeCount').fill('0');
+  await firstError('nodeCount',start);
+  assert.equal(await page.locator('#download-nodeCount').inputValue(),'0');
+  await page.locator('#download-nodeCount').fill('2');
+  if (await page.locator('#download-controllerPairingCode').isDisabled()) {
+    const controllerPort=Number(await page.locator('#download-controller-port').inputValue());
+    await page.evaluate(controllerPort=>window.__TAURI_INTERNALS__.invoke('stop_controller_node',{controllerPort}),controllerPort);
+    await page.waitForFunction(()=>!document.querySelector('#download-controllerPairingCode')?.disabled);
+    checks.controllerRunningLocksCredentials=true;
+  }
+  await page.locator('#download-controllerPairingCode').fill('x');
+  await firstError('controllerPairingCode',start);
+  await page.locator('#download-controllerPairingCode').fill('qa-safe-code');
+  await shot('02-controller.png');
+  checks.controllerFirstClickErrors=true;
+
+  await mode('工作节点');
+  const manual=page.getByRole('button',{name:'手动配置与连接选项',exact:true});
+  if (!await page.locator('#download-controllerUrl').isVisible()) await manual.click();
+  await page.locator('#download-controllerUrl').fill('');
+  await page.locator('#download-pairingCode').fill('');
+  await manual.click();
+  await page.locator('#download-joinCommand').fill('not-a-command');
+  await firstError('joinCommand',page.getByRole('button',{name:'解析指令',exact:true}));
+  await page.locator('#download-joinCommand').fill('');
+  await firstError('controllerUrl',start);
+  await page.locator('#download-controllerUrl').fill(info.fixtureBaseURL);
+  await page.locator('#download-pairingCode').fill('x');
+  await firstError('pairingCode',start);
+  await page.locator('#download-pairingCode').fill('qa-safe-code');
+  await page.locator('#download-workerConcurrency').fill('0');
+  await firstError('workerConcurrency',page.getByRole('button',{name:'启动本机 Worker 加入',exact:true}));
+  await page.locator('#download-workerConcurrency').fill('4');
+  await page.locator('#download-remote-output').fill('D:/synthetic-output-only');
+  assert.match(await summary.innerText(),/保存到远端主控.*127\.0\.0\.1.*D:\/synthetic-output-only/s);
+  await shot('03-worker-errors.png');checks.workerFirstClickErrorsAndRemoteOwnership=true;
+  await mode('单机');await mode('工作节点');
+  assert.equal(await page.locator('#download-controllerUrl').inputValue(),info.fixtureBaseURL);
+  assert.equal(await page.locator('#download-remote-output').inputValue(),'D:/synthetic-output-only');
+  checks.modeSwitchPreservesValues=true;
+  await mode('单机');
+  const mapToggle=page.getByRole('button',{name:'在地图检查输入点位',exact:true});
+  await mapToggle.focus();await page.keyboard.press('Enter');
+  await page.getByRole('button',{name:'放大地图',exact:true}).waitFor();
+  await shot('04-map.png');await mapToggle.click();checks.keyboardDisclosureAndLocalizedMap=true;
+  await page.setViewportSize({width:900,height:600});
+  assert.equal(await page.locator('body').evaluate(e=>e.scrollWidth<=innerWidth),true);
+  await page.locator('#download-mode').scrollIntoViewIfNeeded();await shot('05-width-900.png');
+  await page.setViewportSize({width:1280,height:820});await page.evaluate(()=>document.documentElement.style.zoom='2');
+  assert.equal(await page.locator('body').evaluate(e=>e.scrollWidth<=innerWidth),true);
+  await start.scrollIntoViewIfNeeded();await shot('06-css-zoom-200.png');
+  await page.evaluate(()=>document.documentElement.style.zoom='');checks.narrowAndCssZoomNoBodyOverflow=true;
+
+  await page.locator('#metadata-input-version').click();
+  await page.getByRole('option',{name:/Google 本机下载验收/}).last().click();
+  await page.waitForFunction(()=>!document.querySelector('.session-download-form')?.disabled);
+  await page.locator('#download-name').fill('本机测试 · 部分失败与重试');
+  await fetch(`${info.controlURL}?mode=mixed&delayMs=350&reset=1`);
+  await start.click();
+  await page.locator('.download-runtime').waitFor({timeout:30000});
+  assert.equal(await page.locator('.session-external-card .download-runtime').count(),0);
+  assert.equal(await page.locator('.download-runtime').count(),1);
+  assert.equal(await page.locator('#download-name').isDisabled(),true);
+  await shot('07-running.png');checks.visibleMainFlowRuntimeAndBusy=true;
+  const retry=page.getByRole('button',{name:'重试全部失败项',exact:true});
+  await retry.waitFor({timeout:120000});
+  await page.waitForFunction(()=>[...document.querySelectorAll('button')].find(button=>button.textContent.trim()==='重试全部失败项')?.disabled===false);
+  const result=page.locator('.download-result-card');
+  assert.match(await result.innerText(),/失败 6/);
+  await shot('08-partial-failure.png');
+  await fetch(`${info.controlURL}?mode=success&delayMs=200`);
+  await retry.click();
+  await page.waitForFunction(()=>document.querySelector('.download-result-card')?.textContent?.includes('没有失败项'),{},{timeout:120000});
+  assert.equal(await page.locator('.download-runtime').count(),1);
+  assert.equal(await page.locator('.session-external-card .download-runtime').count(),0);
+  await shot('09-retry-complete.png');checks.realLocalDownloadAndRetry=true;
+  const server=await fetch(info.stateURL).then(r=>r.json());
+  assert(server.counters['/tile:503']>0);assert(server.counters['/tile:200']>0);
+  checks.localServerCounters=server.counters;
+  checks.visibleSavedTaskRows=await page.locator('.session-step').count();
+  assert.deepEqual(errors,[]);
+  await page.locator('.workspace').evaluate(e=>e.scrollTop=0);await shot('10-final-desktop.png');
+  await writeFile(path.join(output,'verification.json'),JSON.stringify({passed:true,checks,errors,exe:info.executable,pid:info.pid,port:info.port},null,2));
+  console.log(JSON.stringify({passed:true,checks}));
+} catch(error) {
+  await shot('failure.png').catch(()=>{});
+  await writeFile(path.join(output,'failure.html'),await page.content());
+  await writeFile(path.join(output,'verification.json'),JSON.stringify({passed:false,error:String(error),checks,errors,focus:await page.evaluate(()=>document.activeElement?.outerHTML),clicks:await page.evaluate(()=>window.downloadAcceptanceClicks)},null,2));
+  throw error;
+} finally {await browser.close();}

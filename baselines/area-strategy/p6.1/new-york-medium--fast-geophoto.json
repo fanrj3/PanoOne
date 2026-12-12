@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "reportType": "area-strategy-parity",
+  "strategyContractVersion": "p6.1",
+  "createdAtMillis": 1793025439617,
+  "gitCommit": "c87c2d6",
+  "appVersion": "0.4.5-beta.2",
+  "environment": {
+    "node": "v25.2.1",
+    "platform": "win32",
+    "arch": "x64",
+    "cpuCount": 28
+  },
+  "area": {
+    "id": "new-york-medium",
+    "label": "New York medium dense-grid sample",
+    "boundsCoordinates": [
+      {
+        "lat": 40.775,
+        "lng": -73.885
+      },
+      {
+        "lat": 40.775,
+        "lng": -73.975
+      },
+      {
+        "lat": 40.7,
+        "lng": -73.975
+      },
+      {
+        "lat": 40.7,
+        "lng": -73.885
+      }
+    ],
+    "areaKm2": 63.38,
+    "crawlingDistanceMeters": 463,
+    "baselineSpecVersion": 1,
+    "sizeClass": "medium",
+    "region": {
+      "countryCode": "US",
+      "locality": "New York City",
+      "timezone": "America/New_York"
+    }
+  },
+  "service": {
+    "version": "0.4.5-beta.2",
+    "buildId": "local-direct-c87c2d6",
+    "strategyVersion": "p2.2",
+    "runnerVersion": "p6.1",
+    "mode": "deterministic-mock"
+  },
+  "strategies": [
+    {
+      "strategyId": "fast-geophoto",
+      "state": "completed",
+      "durationMillis": 362,
+      "probes": {
+        "planned": 50290,
+        "dispatched": 50290,
+        "checked": 50290,
+        "skipped": 0,
+        "failed": 0
+      },
+      "panoids": {
+        "unique": 72,
+        "successResults": 48464,
+        "duplicateObservations": 48392,
+        "duplicateRatio": 0.998514
+      },
+      "errorsByCategory": {},
+      "throughput": {
+        "requestsPerSecond": 3580.11,
+        "panoidsPerSecond": 198.9
+      },
+      "spatialCoverage": {
+        "cellsTotal": 100,
+        "cellsWithPanoids": 59,
+        "coverageRatio": 0.59,
+        "columns": 10,
+        "rows": 10
+      },
+      "dateDistribution": {
+        "unknown": 72
+      },
+      "execution": {
+        "runnerVersion": "p6.1",
+        "mode": "deterministic-mock",
+        "probeLimit": null,
+        "concurrency": 128,
+        "executionStrategy": "fast-geophoto",
+        "schedulerVersion": "p6.2-adaptive-v2",
+        "schedulerMode": "adaptive-concurrency",
+        "schedulerConcurrency": {
+          "initial": 32,
+          "min": 4,
+          "max": 128
+        },
+        "requestCount": 1296,
+        "requestsByKind": {
+          "coverage": 1296,
+          "geophoto": 0,
+          "rpc": 0,
+          "metadata": 0
+        },
+        "observationMetrics": {
+          "candidateObservations": 50290,
+          "acceptedObservations": 48464,
+          "duplicateObservations": 48392,
+          "filteredObservations": 1826,
+          "probesWithCandidates": 50290,
+          "failedProbes": 0
+        }
+      }
+    }
+  ],
+  "comparisons": [],
+  "summary": {
+    "fastestStrategyId": "fast-geophoto",
+    "densestStrategyId": "fast-geophoto",
+    "recommendedNextAction": "Run another strategy case for the same area before interpreting parity."
+  }
+}

@@ -1,0 +1,11 @@
+[
+  { "case": "notification with an id", "path": "", "value": { "jsonrpc": "2.0", "id": 9, "method": "records.emit", "params": { "taskId": "t", "batch": 1, "records": [], "cursor": null } } },
+  { "case": "request without an id", "path": "", "value": { "jsonrpc": "2.0", "method": "source.lookup", "params": { "namespace": "gsv", "ids": [] } } },
+  { "case": "records.emit without a cursor", "path": "/params", "value": { "jsonrpc": "2.0", "method": "records.emit", "params": { "taskId": "t", "batch": 1, "records": [] } } },
+  { "case": "initialize without paths", "path": "/params", "value": { "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "1.0", "kernelVersion": "0.7.0", "permissions": {}, "locale": "en", "config": {} } } },
+  { "case": "unknown method", "path": "/method", "value": { "jsonrpc": "2.0", "id": 1, "method": "source.download", "params": {} } },
+  { "case": "JSON-RPC 1.0", "path": "/jsonrpc", "value": { "jsonrpc": "1.0", "id": 1, "result": null } },
+  { "case": "error without a category", "path": "/error/data", "value": { "jsonrpc": "2.0", "id": 1, "error": { "code": -32000, "message": "x", "data": { "code": "no_streetview" } } } },
+  { "case": "parseIds with both text and files", "path": "/params", "value": { "jsonrpc": "2.0", "id": 1, "method": "source.parseIds", "params": { "namespace": "gsv", "text": "a", "files": ["b.txt"] } } },
+  { "case": "refresh key without a namespace", "path": "/params/keys/0", "value": { "jsonrpc": "2.0", "id": 1, "method": "source.refresh", "params": { "namespace": "mapillary", "keys": ["498763468214164"] } } }
+]

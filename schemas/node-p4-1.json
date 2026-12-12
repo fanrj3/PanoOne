@@ -1,0 +1,492 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:panoone:schema:node-p4-1",
+  "title": "PanoOne Node protocol p4.0 messages",
+  "description": "Message bodies from Appendix I of docs/architecture/all-in-plugin.md. Validate each body against its named definition.",
+  "$ref": "#/$defs/registerRequest",
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "proof": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "pairingStart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nodeId",
+        "spake2Message"
+      ],
+      "properties": {
+        "nodeId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "spake2Message": {
+          "$ref": "#/$defs/proof"
+        }
+      }
+    },
+    "pairingChallenge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pairingId",
+        "spake2Message"
+      ],
+      "properties": {
+        "pairingId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "spake2Message": {
+          "$ref": "#/$defs/proof"
+        }
+      }
+    },
+    "pairingConfirm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pairingId",
+        "confirmation"
+      ],
+      "properties": {
+        "pairingId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "confirmation": {
+          "$ref": "#/$defs/proof"
+        }
+      }
+    },
+    "pairingResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "confirmation",
+        "nodeCredential"
+      ],
+      "properties": {
+        "confirmation": {
+          "$ref": "#/$defs/proof"
+        },
+        "nodeCredential": {
+          "$ref": "#/$defs/proof"
+        }
+      }
+    },
+    "discoveryRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "nonce"
+      ],
+      "properties": {
+        "version": {
+          "const": 4
+        },
+        "nonce": {
+          "$ref": "#/$defs/proof"
+        }
+      }
+    },
+    "discoveryReply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "controllerId",
+        "name",
+        "port"
+      ],
+      "properties": {
+        "controllerId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      }
+    },
+    "rendezvousId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{22}$"
+    },
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "auto",
+            "direct",
+            "manual"
+          ]
+        },
+        "proxy": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "registerRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nodeId",
+        "nodeName",
+        "protocolVersion",
+        "kernelVersion",
+        "strategies",
+        "postprocessors",
+        "encoders",
+        "network",
+        "concurrency"
+      ],
+      "properties": {
+        "nodeId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "nodeName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "protocolVersion": {
+          "const": "p4.0"
+        },
+        "kernelVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "strategies": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "single",
+              "tiles",
+              "multi"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "postprocessors": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "resize",
+              "encode",
+              "embed",
+              "checksum"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "encoders": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "jpeg",
+              "png"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "network": {
+          "$ref": "#/$defs/network"
+        },
+        "concurrency": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "registerResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "compatible",
+        "controllerId",
+        "leaseSeconds",
+        "endpoints"
+      ],
+      "properties": {
+        "compatible": {
+          "type": "boolean"
+        },
+        "controllerId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "leaseSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "endpoints": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "heartbeat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "activeLeases",
+        "stats"
+      ],
+      "properties": {
+        "activeLeases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/identifier"
+          },
+          "uniqueItems": true
+        },
+        "stats": {
+          "type": "object"
+        }
+      }
+    },
+    "heartbeatResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "directives"
+      ],
+      "properties": {
+        "directives": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "pause",
+              "resume",
+              "drain",
+              "stop"
+            ]
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "leave": {
+      "type": "object",
+      "additionalProperties": false
+    },
+    "leaseRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capacity"
+      ],
+      "properties": {
+        "capacity": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "leaseResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "jobId",
+        "groupId",
+        "leaseId",
+        "templates",
+        "settings",
+        "inputUrl"
+      ],
+      "properties": {
+        "jobId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "groupId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "leaseId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "templates": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]*(/[a-z0-9-]+)?$"
+          },
+          "additionalProperties": {
+            "$ref": "urn:panoone:schema:fetch-plan-1"
+          }
+        },
+        "settings": {
+          "type": "object"
+        },
+        "inputUrl": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sharedSecrets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "value"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/identifier"
+              },
+              "value": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "taskStart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "leaseId"
+      ],
+      "properties": {
+        "leaseId": {
+          "$ref": "#/$defs/identifier"
+        }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "sha256",
+        "size"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "category"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "taskResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "leaseId",
+        "outcome",
+        "vars",
+        "manifestRow",
+        "artifacts"
+      ],
+      "properties": {
+        "leaseId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "outcome": {
+          "enum": [
+            "success",
+            "failed",
+            "expired"
+          ]
+        },
+        "failure": {
+          "$ref": "#/$defs/failure"
+        },
+        "vars": {
+          "type": "object"
+        },
+        "manifestRow": {
+          "type": "object"
+        },
+        "outputFilename": {
+          "type": "string",
+          "minLength": 1
+        },
+        "noCredentialManifest": {
+          "type": "object"
+        },
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/artifact"
+          },
+          "uniqueItems": true
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "success"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "failure"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "failure"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

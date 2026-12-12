@@ -1,0 +1,31 @@
+[[permission]]
+identifier = "allow-application-commands"
+description = "允许应用窗口执行现有业务命令"
+commands.allow = [
+  "get_mapillary_credential_status", "save_mapillary_token", "metadata_request", "metadata_progress", "cancel_metadata",
+  "read_user_settings", "write_user_settings", "open_user_settings",
+  "stage_project_workspace", "take_project_workspace", "parse_panoids", "ensure_workspace", "default_workspace_root",
+  "desktop_flow_connect", "desktop_flow_reply", "desktop_flow_disconnect",
+  "preflight_download", "inspect_download_config", "start_download", "resume_download", "retry_failed", "get_job_snapshot", "cancel_job", "set_download_paused",
+  "sync_download_progress", "dismiss_progress_overlay", "show_main_window", "get_launch_selection", "reveal_start_window", "configure_start_window",
+  "reset_start_window", "get_app_version", "get_mcp_integration_status", "agent_request", "agent_import_attachment", "check_service_status", "ensure_local_service", "stop_local_service",
+  "kernel_request", "get_app_close_state", "confirm_app_close", "cancel_app_close",
+  "begin_runtime_maintenance", "runtime_maintenance_status", "end_runtime_maintenance", "open_external_url",
+  "get_distributed_jobs", "cancel_distributed_job", "get_distributed_workers", "get_distributed_job",
+  "create_session_distributed_download", "resolve_network_proxy", "check_network_connections", "cancel_session_distributed_download",
+  "set_distributed_worker_paused", "set_distributed_job_paused", "get_node_runtime_status", "set_local_controller_sharing", "get_local_controller_pairing", "start_controller_node", "stop_controller_node",
+  "measure_controller_channel", "pair_lan_controller", "start_worker_node", "stop_worker_node", "validate_worker_storage_path",
+  "plan_gsv_collection", "start_area_metadata_job", "list_area_metadata_jobs", "get_area_metadata_job", "update_area_metadata_job",
+  "move_area_metadata_job", "resume_area_metadata_job", "cancel_area_metadata_job", "load_area_metadata_result",
+  "save_area_metadata_result", "download_area_metadata", "open_path", "read_text_file", "list_project_directory", "list_project_directory_page",
+  "get_image_projection", "write_text_file", "verify_output", "browse_dataset_manifest", "export_dataset_selection",
+  "export_area_selection", "export_area_retry_candidates", "read_preview_image"
+]
+
+[[permission]]
+identifier = "allow-diagnostics-commands"
+description = "允许应用窗口记录日志并管理诊断文件"
+commands.allow = [
+  "export_diagnostics_bundle", "open_diagnostics_folder", "append_frontend_log_events", "get_logging_status",
+  "list_diagnostics_reports", "get_diagnostics_report", "save_diagnostics_report", "update_logging_settings", "clear_diagnostics_history"
+]

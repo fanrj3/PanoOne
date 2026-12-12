@@ -1,0 +1,191 @@
+{
+  "manifestVersion": 1,
+  "id": "test.fake-source",
+  "displayName": {
+    "en": "Fake source",
+    "zh-CN": "模拟数据源",
+    "ja": "フェイクソース",
+    "es": "Fuente simulada"
+  },
+  "description": {
+    "en": "A synthetic source for the kernel contract tests (design §20.3).",
+    "zh-CN": "用于内核契约测试的合成数据源（设计 §20.3）。",
+    "ja": "カーネル契約テスト用の合成ソースです（設計 §20.3）。",
+    "es": "Una fuente sintética para las pruebas de contrato del núcleo (diseño §20.3)."
+  },
+  "version": "0.1.0",
+  "publisher": "test",
+  "license": "LicenseRef-PanoOne",
+  "engines": {
+    "panoone": ">=0.7.0-0 <2.0.0",
+    "pluginApi": "~0.1.0"
+  },
+  "platforms": [
+    "any"
+  ],
+  "runtime": {
+    "type": "node",
+    "entry": "main.mjs"
+  },
+  "activation": [
+    "onSource:fake",
+    "onProject:fake",
+    "onTool:fake.*",
+    "onCommand:fake.*"
+  ],
+  "permissions": {
+    "network": {
+      "mode": "gateway",
+      "hosts": [
+        "api.fake.test",
+        "*.cdn.fake.test"
+      ]
+    },
+    "secrets": {
+      "inject": [
+        "apiKey"
+      ]
+    },
+    "filesystem": "scoped"
+  },
+  "credentials": [
+    {
+      "id": "apiKey",
+      "kind": "apiKey",
+      "env": "FAKE_API_KEY",
+      "label": {
+        "en": "API key",
+        "zh-CN": "API 密钥",
+        "ja": "API キー",
+        "es": "Clave de API"
+      }
+    }
+  ],
+  "contributes": {
+    "sources": [
+      {
+        "namespace": "fake",
+        "capabilities": {
+          "discover": {
+            "region": [
+              "Polygon",
+              "MultiPolygon"
+            ],
+            "resume": "cursor"
+          },
+          "ids": {
+            "lookup": true
+          },
+          "geometry": {
+            "type": "point",
+            "required": false
+          },
+          "assets": [
+            "image"
+          ],
+          "acquire": {
+            "strategies": [
+              "single"
+            ]
+          }
+        },
+        "fields": "schemas/fields.json",
+        "naming": {
+          "default": "{source_id}.jpg"
+        }
+      }
+    ],
+    "importers": [
+      {
+        "id": "fake-csv",
+        "formats": [
+          "csv"
+        ]
+      }
+    ],
+    "exporters": [
+      {
+        "id": "fake-json",
+        "formats": [
+          "json"
+        ]
+      }
+    ],
+    "operations": [
+      {
+        "name": "fake.score"
+      }
+    ],
+    "postprocessors": [
+      {
+        "id": "fake-post"
+      }
+    ],
+    "crs": [
+      {
+        "id": "fake-crs"
+      }
+    ],
+    "mapLayers": [
+      {
+        "id": "fake-layer"
+      }
+    ],
+    "tools": "contributes/tools.json",
+    "prompts": [
+      {
+        "name": "fake.prompt"
+      }
+    ],
+    "resources": [
+      {
+        "uri": "panoone://fake/readme"
+      }
+    ],
+    "skills": [
+      "agent/SKILL.md"
+    ],
+    "settings": "contributes/settings.json",
+    "commands": [
+      {
+        "id": "fake.env"
+      },
+      {
+        "id": "fake.sleep"
+      },
+      {
+        "id": "fake.crash"
+      },
+      {
+        "id": "fake.stdout"
+      },
+      {
+        "id": "fake.kernel"
+      },
+      {
+        "id": "fake.fetch"
+      },
+      {
+        "id": "fake.log"
+      }
+    ],
+    "workflows": [
+      {
+        "id": "fake-workflow"
+      }
+    ],
+    "i18n": "i18n/"
+  },
+  "files": {
+    "agent/SKILL.md": "453ccbd0637775f475aa6afaeaeadb509f341d886f821f35b5c4e274ff8fb3e2",
+    "contributes/settings.json": "3b1d051cc3fe1a2540529cd95a3d8ec972fa5ba1ff6c1904e3f89e65efaa5051",
+    "contributes/tools.json": "618b9cfbd206a167e89378d41d147b8315d2ff8a3a1c877f2135603bb4be6f59",
+    "i18n/en.json": "3be89edd083a0863b83c5096d5ee546bbabcaa55f68ea2c7981255cf78575e27",
+    "i18n/es.json": "06f4ef1f3c6e7a003fad9d3fd2872a1f65b11ac976e0d9ccb34cc26b6ebad0d0",
+    "i18n/ja.json": "1eac500fa4f321e0c4b3df2a9be1b236625b026628d569b118121926d6ab8cf7",
+    "i18n/zh-CN.json": "5ab51e4627b386b062be2209247c68037ebc0d2cc3547f5bfdf13e615d9a2bd9",
+    "main.mjs": "7b20746f49748769698ad8d63f4342e5044e06d970c58866ff20eb5f1a481fba",
+    "records.mjs": "44d9c55f5288f3c442072fa8f89487f5fc71255796c10ed6b81c13644d8c0f6d",
+    "schemas/fields.json": "829d7a1fcbeea78e1c428f3b2e05fd9a7a7c06e775455cd64e49accf97e8697c"
+  }
+}

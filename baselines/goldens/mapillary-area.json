@@ -1,0 +1,1684 @@
+{
+  "scenario": "mapillary-area",
+  "description": "Mapillary area discovery and download for a box across two zoom-14 tiles: a tile retry after 429, a sequence split over two Graph pages, images outside the box or with a computed point outside it, a sequence with nothing inside; then a rerun that reads the discovery cache and finds the images already saved.",
+  "steps": [
+    {
+      "name": "first-run",
+      "exitCode": 0,
+      "summary": [
+        "done state=completed success=4 failed=0 exists=0 no_metadata=0 no_streetview=0"
+      ],
+      "requests": [
+        "GET graph.mapillary.com/images?sequence_ids=seqParisA&fields=id%2Cgeometry%2Ccomputed_geometry%2Ccaptured_at%2Ccompass_angle%2Ccomputed_compass_angle%2Cis_pano%2Ccamera_type%2Cwidth%2Cheight%2Csequence%2Ccreator%2Cthumb_256_url%2Cthumb_1024_url%2Cthumb_2048_url%2Cthumb_original_url&limit=500 -> 200",
+        "GET graph.mapillary.com/images?sequence_ids=seqParisA&fields=id%2Cgeometry%2Ccomputed_geometry%2Ccaptured_at%2Ccompass_angle%2Ccomputed_compass_angle%2Cis_pano%2Ccamera_type%2Cwidth%2Cheight%2Csequence%2Ccreator%2Cthumb_256_url%2Cthumb_1024_url%2Cthumb_2048_url%2Cthumb_original_url&limit=500&after=cursor-2 -> 200",
+        "GET graph.mapillary.com/images?sequence_ids=seqParisB&fields=id%2Cgeometry%2Ccomputed_geometry%2Ccaptured_at%2Ccompass_angle%2Ccomputed_compass_angle%2Cis_pano%2Ccamera_type%2Cwidth%2Cheight%2Csequence%2Ccreator%2Cthumb_256_url%2Cthumb_1024_url%2Cthumb_2048_url%2Cthumb_original_url&limit=500 -> 200",
+        "GET graph.mapillary.com/images?sequence_ids=seqParisC&fields=id%2Cgeometry%2Ccomputed_geometry%2Ccaptured_at%2Ccompass_angle%2Ccomputed_compass_angle%2Cis_pano%2Ccamera_type%2Cwidth%2Cheight%2Csequence%2Ccreator%2Cthumb_256_url%2Cthumb_1024_url%2Cthumb_2048_url%2Cthumb_original_url&limit=500 -> 200",
+        "GET scontent.fixture.invalid/m1/v/t6/3000000000000001-256.jpg?stp=s256&_nc_gid=g2&oh=00_9a85c80000000000&oe=713fb302 -> 200",
+        "GET scontent.fixture.invalid/m1/v/t6/3000000000000002-256.jpg?stp=s256&_nc_gid=g2&oh=00_17c2c10000000000&oe=713fb302 -> 200",
+        "GET scontent.fixture.invalid/m1/v/t6/3000000000000003-256.jpg?stp=s256&_nc_gid=g2&oh=00_8016d60000000000&oe=713fb302 -> 200",
+        "GET scontent.fixture.invalid/m1/v/t6/3000000000000004-256.jpg?stp=s256&_nc_gid=g2&oh=00_b550bd0000000000&oe=713fb302 -> 200",
+        "GET tiles.mapillary.com/maps/vtp/mly1_public/2/14/8296/5636?access_token=MLY%7C0000000000000000%7Cfixture -> 200",
+        "GET tiles.mapillary.com/maps/vtp/mly1_public/2/14/8296/5636?access_token=MLY%7C0000000000000000%7Cfixture -> 429",
+        "GET tiles.mapillary.com/maps/vtp/mly1_public/2/14/8297/5636?access_token=MLY%7C0000000000000000%7Cfixture -> 200"
+      ],
+      "output": {
+        "files": {
+          ".panoon/downloads.lock": {
+            "present": true
+          },
+          ".panoon/downloads.sqlite": {
+            "present": true
+          },
+          ".panoon/tasks/tui-<uuid>.checkpoint.json": {
+            "json": {
+              "config": {
+                "autoWorkers": false,
+                "diagnosticsContext": {},
+                "inlinePanoids": "",
+                "inputPaths": [],
+                "jpegQuality": 85,
+                "mapillary": {
+                  "bbox": [
+                    2.29,
+                    48.855,
+                    2.315,
+                    48.862
+                  ],
+                  "imageSize": "256",
+                  "imageSubdir": "mapillary",
+                  "metadata": null,
+                  "metadataDir": null,
+                  "metadataFile": "<workspace>/output/mapillary/.discovery/aae24f9540a71f5a1d3102c9/images.json"
+                },
+                "metadataRetries": 3,
+                "namingTemplate": "{lat},{lon}_{year}-{month}_{panoid}_d{heading}_z{zoom}.jpg",
+                "outputDir": "<workspace>/output",
+                "overwrite": false,
+                "panoramaMetadata": {
+                  "copyright": true,
+                  "panoId": true,
+                  "software": true,
+                  "xmp360": true
+                },
+                "provider": "mapillary",
+                "requestTimeoutSecs": 10,
+                "resizeHeight": null,
+                "resizeWidth": null,
+                "saveDepthMapMetadata": false,
+                "saveDepthMaps": false,
+                "sourceSizeMode": "manual",
+                "tileRetries": 2,
+                "workers": 2,
+                "zoom": 3
+              },
+              "counts": {
+                "bytesWritten": 19168,
+                "completed": 4,
+                "exists": 0,
+                "failed": 0,
+                "inflight": 0,
+                "noMetadata": 0,
+                "noStreetview": 0,
+                "pending": 0,
+                "revision": 11,
+                "state": "completed",
+                "success": 4,
+                "total": 4,
+                "updatedAtMillis": "<volatile>"
+              },
+              "createdAtMillis": "<volatile>",
+              "indexPath": ".panoon/downloads.sqlite",
+              "inputHash": "<volatile>",
+              "jobId": "tui-<uuid>",
+              "outputs": {
+                "failedListPath": null,
+                "failedRetryPath": null,
+                "manifestPath": "<workspace>/output/download_manifest.csv",
+                "runSummaryPath": "<workspace>/output/download_run_summary.json"
+              },
+              "schemaVersion": 3,
+              "stage": "done",
+              "state": "completed",
+              "taskType": "image-download",
+              "total": 4,
+              "updatedAtMillis": "<volatile>"
+            }
+          },
+          "download_manifest.csv": {
+            "header": [
+              "provider",
+              "source_id",
+              "captured_at",
+              "image_type",
+              "sequence_id",
+              "metadata_path",
+              "schemaVersion",
+              "panoid",
+              "status",
+              "stage",
+              "failure_stage",
+              "failure_category",
+              "lat",
+              "lon",
+              "year",
+              "month",
+              "heading",
+              "width",
+              "height",
+              "zoom",
+              "filename",
+              "depthMapStatus",
+              "depthMapPath",
+              "depthMapWidth",
+              "depthMapHeight",
+              "depthMapError",
+              "error"
+            ],
+            "rows": [
+              {
+                "provider": "mapillary",
+                "source_id": "3000000000000001",
+                "captured_at": "2021-06-15T09:30:00+00:00",
+                "image_type": "panorama",
+                "sequence_id": "seqParisA",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "3000000000000001",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "48.85840000",
+                "lon": "2.29450000",
+                "year": "2021",
+                "month": "06",
+                "heading": "91.2",
+                "width": "256",
+                "height": "128",
+                "zoom": "",
+                "filename": "mapillary/256-0x0-q85/48.85840000,2.29450000_2021-06_3000000000000001_d91_z0.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": ""
+              },
+              {
+                "provider": "mapillary",
+                "source_id": "3000000000000002",
+                "captured_at": "2021-06-15T09:30:00+00:00",
+                "image_type": "panorama",
+                "sequence_id": "seqParisA",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "3000000000000002",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "48.85900000",
+                "lon": "2.29500000",
+                "year": "2021",
+                "month": "06",
+                "heading": "91.2",
+                "width": "256",
+                "height": "128",
+                "zoom": "",
+                "filename": "mapillary/256-0x0-q85/48.85900000,2.29500000_2021-06_3000000000000002_d91_z0.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": ""
+              },
+              {
+                "provider": "mapillary",
+                "source_id": "3000000000000003",
+                "captured_at": "2021-06-15T09:30:00+00:00",
+                "image_type": "perspective",
+                "sequence_id": "seqParisA",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "3000000000000003",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "48.86000000",
+                "lon": "2.29600000",
+                "year": "2021",
+                "month": "06",
+                "heading": "91.2",
+                "width": "256",
+                "height": "192",
+                "zoom": "",
+                "filename": "mapillary/256-0x0-q85/48.86000000,2.29600000_2021-06_3000000000000003_d91_z0.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": ""
+              },
+              {
+                "provider": "mapillary",
+                "source_id": "3000000000000004",
+                "captured_at": "2021-06-15T09:30:00+00:00",
+                "image_type": "panorama",
+                "sequence_id": "seqParisB",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "3000000000000004",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "48.85800000",
+                "lon": "2.31000000",
+                "year": "2021",
+                "month": "06",
+                "heading": "91.2",
+                "width": "256",
+                "height": "128",
+                "zoom": "",
+                "filename": "mapillary/256-0x0-q85/48.85800000,2.31000000_2021-06_3000000000000004_d91_z0.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": ""
+              }
+            ]
+          },
+          "download_run_summary.json": {
+            "json": {
+              "appVersion": "0.6.6",
+              "config": {
+                "autoWorkers": false,
+                "diagnosticsContext": {},
+                "inlinePanoids": "",
+                "inputPaths": [],
+                "jpegQuality": 85,
+                "mapillary": {
+                  "bbox": [
+                    2.29,
+                    48.855,
+                    2.315,
+                    48.862
+                  ],
+                  "imageSize": "256",
+                  "imageSubdir": "mapillary",
+                  "metadata": null,
+                  "metadataDir": null,
+                  "metadataFile": "<workspace>/output/mapillary/.discovery/aae24f9540a71f5a1d3102c9/images.json"
+                },
+                "metadataRetries": 3,
+                "namingTemplate": "{lat},{lon}_{year}-{month}_{panoid}_d{heading}_z{zoom}.jpg",
+                "outputDir": "<workspace>/output",
+                "overwrite": false,
+                "panoramaMetadata": {
+                  "copyright": true,
+                  "panoId": true,
+                  "software": true,
+                  "xmp360": true
+                },
+                "provider": "mapillary",
+                "requestTimeoutSecs": 10,
+                "resizeHeight": null,
+                "resizeWidth": null,
+                "saveDepthMapMetadata": false,
+                "saveDepthMaps": false,
+                "sourceSizeMode": "manual",
+                "tileRetries": 2,
+                "workers": 2,
+                "zoom": 3
+              },
+              "counts": {
+                "bytesWritten": 19168,
+                "completed": 4,
+                "existing": 0,
+                "failed": 0,
+                "noMetadata": 0,
+                "noStreetview": 0,
+                "success": 4,
+                "total": 4,
+                "unfinished": 0
+              },
+              "createdAtMillis": "<volatile>",
+              "finishedAtMillis": "<volatile>",
+              "input": {
+                "inputHash": "<volatile>",
+                "sourceCount": 4
+              },
+              "outputs": {
+                "failedList": null,
+                "failedRetryJson": null,
+                "manifestCsv": "<workspace>/output/download_manifest.csv",
+                "runSummaryJson": "<workspace>/output/download_run_summary.json"
+              },
+              "schemaVersion": 2,
+              "state": "completed",
+              "taskId": "tui-<uuid>",
+              "type": "image-download"
+            }
+          },
+          "failed_panoids.txt": {
+            "lines": []
+          },
+          "failed_retries.json": {
+            "json": []
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/checkpoints.sqlite": {
+            "present": true
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/images.json": {
+            "json": [
+              {
+                "id": "3000000000000001",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.2945,
+                    48.8584
+                  ]
+                },
+                "computed_geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.2945,
+                    48.8584
+                  ]
+                },
+                "captured_at": 1623749400000,
+                "compass_angle": 90.4,
+                "computed_compass_angle": 91.2,
+                "is_pano": true,
+                "camera_type": "spherical",
+                "width": 1600,
+                "height": 800,
+                "sequence": "seqParisA",
+                "creator": {
+                  "id": "100000000000001",
+                  "username": "fixture-user"
+                },
+                "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-256.jpg?stp=s256&_nc_gid=g2&oh=00_9a85c80000000000&oe=713fb302",
+                "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_9c1a0f0000000000&oe=713fb302",
+                "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_b18e130000000000&oe=713fb302",
+                "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_00e1a20000000000&oe=713fb302",
+                "region_match": "inside"
+              },
+              {
+                "id": "3000000000000002",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.295,
+                    48.859
+                  ]
+                },
+                "computed_geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.295,
+                    48.859
+                  ]
+                },
+                "captured_at": 1623749400000,
+                "compass_angle": 90.4,
+                "computed_compass_angle": 91.2,
+                "is_pano": true,
+                "camera_type": "spherical",
+                "width": 1600,
+                "height": 800,
+                "sequence": "seqParisA",
+                "creator": {
+                  "id": "100000000000001",
+                  "username": "fixture-user"
+                },
+                "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-256.jpg?stp=s256&_nc_gid=g2&oh=00_17c2c10000000000&oe=713fb302",
+                "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_c75d5a0000000000&oe=713fb302",
+                "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_3208a20000000000&oe=713fb302",
+                "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_873fe50000000000&oe=713fb302",
+                "region_match": "inside"
+              },
+              {
+                "id": "3000000000000003",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.296,
+                    48.86
+                  ]
+                },
+                "computed_geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.296,
+                    48.86
+                  ]
+                },
+                "captured_at": 1623749400000,
+                "compass_angle": 90.4,
+                "computed_compass_angle": 91.2,
+                "is_pano": false,
+                "camera_type": "perspective",
+                "width": 1200,
+                "height": 900,
+                "sequence": "seqParisA",
+                "creator": {
+                  "id": "100000000000001",
+                  "username": "fixture-user"
+                },
+                "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-256.jpg?stp=s256&_nc_gid=g2&oh=00_8016d60000000000&oe=713fb302",
+                "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_9aa39b0000000000&oe=713fb302",
+                "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_374db50000000000&oe=713fb302",
+                "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_d2b1540000000000&oe=713fb302",
+                "region_match": "inside"
+              },
+              {
+                "id": "3000000000000004",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.31,
+                    48.858
+                  ]
+                },
+                "computed_geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.31,
+                    48.858
+                  ]
+                },
+                "captured_at": 1623749400000,
+                "compass_angle": 90.4,
+                "computed_compass_angle": 91.2,
+                "is_pano": true,
+                "camera_type": "spherical",
+                "width": 1600,
+                "height": 800,
+                "sequence": "seqParisB",
+                "creator": {
+                  "id": "100000000000001",
+                  "username": "fixture-user"
+                },
+                "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-256.jpg?stp=s256&_nc_gid=g2&oh=00_b550bd0000000000&oe=713fb302",
+                "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_55ca230000000000&oe=713fb302",
+                "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_b0a0170000000000&oe=713fb302",
+                "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_91f0e00000000000&oe=713fb302",
+                "region_match": "inside"
+              }
+            ]
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/sequence-670c5e191eabfe4f96405499.json": {
+            "json": [
+              {
+                "id": "3000000000000001",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.2945,
+                    48.8584
+                  ]
+                },
+                "computed_geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.2945,
+                    48.8584
+                  ]
+                },
+                "captured_at": 1623749400000,
+                "compass_angle": 90.4,
+                "computed_compass_angle": 91.2,
+                "is_pano": true,
+                "camera_type": "spherical",
+                "width": 1600,
+                "height": 800,
+                "sequence": "seqParisA",
+                "creator": {
+                  "id": "100000000000001",
+                  "username": "fixture-user"
+                },
+                "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-256.jpg?stp=s256&_nc_gid=g2&oh=00_9a85c80000000000&oe=713fb302",
+                "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_9c1a0f0000000000&oe=713fb302",
+                "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_b18e130000000000&oe=713fb302",
+                "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_00e1a20000000000&oe=713fb302",
+                "region_match": "inside"
+              },
+              {
+                "id": "3000000000000002",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.295,
+                    48.859
+                  ]
+                },
+                "computed_geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.295,
+                    48.859
+                  ]
+                },
+                "captured_at": 1623749400000,
+                "compass_angle": 90.4,
+                "computed_compass_angle": 91.2,
+                "is_pano": true,
+                "camera_type": "spherical",
+                "width": 1600,
+                "height": 800,
+                "sequence": "seqParisA",
+                "creator": {
+                  "id": "100000000000001",
+                  "username": "fixture-user"
+                },
+                "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-256.jpg?stp=s256&_nc_gid=g2&oh=00_17c2c10000000000&oe=713fb302",
+                "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_c75d5a0000000000&oe=713fb302",
+                "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_3208a20000000000&oe=713fb302",
+                "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_873fe50000000000&oe=713fb302",
+                "region_match": "inside"
+              },
+              {
+                "id": "3000000000000003",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.296,
+                    48.86
+                  ]
+                },
+                "computed_geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.296,
+                    48.86
+                  ]
+                },
+                "captured_at": 1623749400000,
+                "compass_angle": 90.4,
+                "computed_compass_angle": 91.2,
+                "is_pano": false,
+                "camera_type": "perspective",
+                "width": 1200,
+                "height": 900,
+                "sequence": "seqParisA",
+                "creator": {
+                  "id": "100000000000001",
+                  "username": "fixture-user"
+                },
+                "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-256.jpg?stp=s256&_nc_gid=g2&oh=00_8016d60000000000&oe=713fb302",
+                "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_9aa39b0000000000&oe=713fb302",
+                "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_374db50000000000&oe=713fb302",
+                "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_d2b1540000000000&oe=713fb302",
+                "region_match": "inside"
+              }
+            ]
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/sequence-670c5e191eabfe4f96405499.partial.json": {
+            "json": {
+              "images": [
+                {
+                  "id": "3000000000000001",
+                  "geometry": {
+                    "type": "Point",
+                    "coordinates": [
+                      2.2945,
+                      48.8584
+                    ]
+                  },
+                  "computed_geometry": {
+                    "type": "Point",
+                    "coordinates": [
+                      2.2945,
+                      48.8584
+                    ]
+                  },
+                  "captured_at": 1623749400000,
+                  "compass_angle": 90.4,
+                  "computed_compass_angle": 91.2,
+                  "is_pano": true,
+                  "camera_type": "spherical",
+                  "width": 1600,
+                  "height": 800,
+                  "sequence": "seqParisA",
+                  "creator": {
+                    "id": "100000000000001",
+                    "username": "fixture-user"
+                  },
+                  "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-256.jpg?stp=s256&_nc_gid=g2&oh=00_9a85c80000000000&oe=713fb302",
+                  "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_9c1a0f0000000000&oe=713fb302",
+                  "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_b18e130000000000&oe=713fb302",
+                  "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_00e1a20000000000&oe=713fb302",
+                  "region_match": "inside"
+                },
+                {
+                  "id": "3000000000000002",
+                  "geometry": {
+                    "type": "Point",
+                    "coordinates": [
+                      2.295,
+                      48.859
+                    ]
+                  },
+                  "computed_geometry": {
+                    "type": "Point",
+                    "coordinates": [
+                      2.295,
+                      48.859
+                    ]
+                  },
+                  "captured_at": 1623749400000,
+                  "compass_angle": 90.4,
+                  "computed_compass_angle": 91.2,
+                  "is_pano": true,
+                  "camera_type": "spherical",
+                  "width": 1600,
+                  "height": 800,
+                  "sequence": "seqParisA",
+                  "creator": {
+                    "id": "100000000000001",
+                    "username": "fixture-user"
+                  },
+                  "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-256.jpg?stp=s256&_nc_gid=g2&oh=00_17c2c10000000000&oe=713fb302",
+                  "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_c75d5a0000000000&oe=713fb302",
+                  "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_3208a20000000000&oe=713fb302",
+                  "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_873fe50000000000&oe=713fb302",
+                  "region_match": "inside"
+                },
+                {
+                  "id": "3000000000000003",
+                  "geometry": {
+                    "type": "Point",
+                    "coordinates": [
+                      2.296,
+                      48.86
+                    ]
+                  },
+                  "computed_geometry": {
+                    "type": "Point",
+                    "coordinates": [
+                      2.296,
+                      48.86
+                    ]
+                  },
+                  "captured_at": 1623749400000,
+                  "compass_angle": 90.4,
+                  "computed_compass_angle": 91.2,
+                  "is_pano": false,
+                  "camera_type": "perspective",
+                  "width": 1200,
+                  "height": 900,
+                  "sequence": "seqParisA",
+                  "creator": {
+                    "id": "100000000000001",
+                    "username": "fixture-user"
+                  },
+                  "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-256.jpg?stp=s256&_nc_gid=g2&oh=00_8016d60000000000&oe=713fb302",
+                  "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_9aa39b0000000000&oe=713fb302",
+                  "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_374db50000000000&oe=713fb302",
+                  "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_d2b1540000000000&oe=713fb302",
+                  "region_match": "inside"
+                }
+              ],
+              "after": null
+            }
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/sequence-dbc0fb2ce4df8a54f0b09841.json": {
+            "json": []
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/sequence-dbc0fb2ce4df8a54f0b09841.partial.json": {
+            "json": {
+              "images": [],
+              "after": null
+            }
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/sequence-e6fe13cc7ad6e9cc5b1997d1.json": {
+            "json": [
+              {
+                "id": "3000000000000004",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.31,
+                    48.858
+                  ]
+                },
+                "computed_geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.31,
+                    48.858
+                  ]
+                },
+                "captured_at": 1623749400000,
+                "compass_angle": 90.4,
+                "computed_compass_angle": 91.2,
+                "is_pano": true,
+                "camera_type": "spherical",
+                "width": 1600,
+                "height": 800,
+                "sequence": "seqParisB",
+                "creator": {
+                  "id": "100000000000001",
+                  "username": "fixture-user"
+                },
+                "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-256.jpg?stp=s256&_nc_gid=g2&oh=00_b550bd0000000000&oe=713fb302",
+                "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_55ca230000000000&oe=713fb302",
+                "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_b0a0170000000000&oe=713fb302",
+                "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_91f0e00000000000&oe=713fb302",
+                "region_match": "inside"
+              }
+            ]
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/sequence-e6fe13cc7ad6e9cc5b1997d1.partial.json": {
+            "json": {
+              "images": [
+                {
+                  "id": "3000000000000004",
+                  "geometry": {
+                    "type": "Point",
+                    "coordinates": [
+                      2.31,
+                      48.858
+                    ]
+                  },
+                  "computed_geometry": {
+                    "type": "Point",
+                    "coordinates": [
+                      2.31,
+                      48.858
+                    ]
+                  },
+                  "captured_at": 1623749400000,
+                  "compass_angle": 90.4,
+                  "computed_compass_angle": 91.2,
+                  "is_pano": true,
+                  "camera_type": "spherical",
+                  "width": 1600,
+                  "height": 800,
+                  "sequence": "seqParisB",
+                  "creator": {
+                    "id": "100000000000001",
+                    "username": "fixture-user"
+                  },
+                  "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-256.jpg?stp=s256&_nc_gid=g2&oh=00_b550bd0000000000&oe=713fb302",
+                  "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_55ca230000000000&oe=713fb302",
+                  "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_b0a0170000000000&oe=713fb302",
+                  "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_91f0e00000000000&oe=713fb302",
+                  "region_match": "inside"
+                }
+              ],
+              "after": null
+            }
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/tile-14-8296-5636.json": {
+            "json": [
+              "seqParisA",
+              "seqParisB",
+              "seqParisC"
+            ]
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/tile-14-8297-5636.json": {
+            "json": [
+              "seqParisB"
+            ]
+          },
+          "mapillary/256-0x0-q85/48.85800000,2.31000000_2021-06_3000000000000004_d91_z0.jpg": {
+            "bytes": 3677,
+            "sha256": "946eda2ce5ac7e483481dbb8869ecc750d0cfb9e816ed83f7e24f72ec0b3b4f9"
+          },
+          "mapillary/256-0x0-q85/48.85840000,2.29450000_2021-06_3000000000000001_d91_z0.jpg": {
+            "bytes": 5256,
+            "sha256": "75c6bbacb96bd05be7fd7c447fb05cca94b19e9bdb73a49d4e9a5671bca874a1"
+          },
+          "mapillary/256-0x0-q85/48.85900000,2.29500000_2021-06_3000000000000002_d91_z0.jpg": {
+            "bytes": 4228,
+            "sha256": "5103a2fc9794ad694f55b028c12c195b6f85c3954592a15187312f220b7c56e6"
+          },
+          "mapillary/256-0x0-q85/48.86000000,2.29600000_2021-06_3000000000000003_d91_z0.jpg": {
+            "bytes": 6007,
+            "sha256": "1438fe3245542eac8e6216dc738abfceaf6ba4e6424fd14bcf6ec2c8c237abe6"
+          }
+        }
+      }
+    },
+    {
+      "name": "rerun-cached",
+      "exitCode": 0,
+      "summary": [
+        "done state=completed success=0 failed=0 exists=4 no_metadata=0 no_streetview=0"
+      ],
+      "requests": [],
+      "output": {
+        "files": {
+          ".panoon/downloads.lock": {
+            "present": true
+          },
+          ".panoon/downloads.sqlite": {
+            "present": true
+          },
+          ".panoon/tasks/tui-<uuid>.checkpoint.json": [
+            {
+              "json": {
+                "config": {
+                  "autoWorkers": false,
+                  "diagnosticsContext": {},
+                  "inlinePanoids": "",
+                  "inputPaths": [],
+                  "jpegQuality": 85,
+                  "mapillary": {
+                    "bbox": [
+                      2.29,
+                      48.855,
+                      2.315,
+                      48.862
+                    ],
+                    "imageSize": "256",
+                    "imageSubdir": "mapillary",
+                    "metadata": null,
+                    "metadataDir": null,
+                    "metadataFile": "<workspace>/output/mapillary/.discovery/aae24f9540a71f5a1d3102c9/images.json"
+                  },
+                  "metadataRetries": 3,
+                  "namingTemplate": "{lat},{lon}_{year}-{month}_{panoid}_d{heading}_z{zoom}.jpg",
+                  "outputDir": "<workspace>/output",
+                  "overwrite": false,
+                  "panoramaMetadata": {
+                    "copyright": true,
+                    "panoId": true,
+                    "software": true,
+                    "xmp360": true
+                  },
+                  "provider": "mapillary",
+                  "requestTimeoutSecs": 10,
+                  "resizeHeight": null,
+                  "resizeWidth": null,
+                  "saveDepthMapMetadata": false,
+                  "saveDepthMaps": false,
+                  "sourceSizeMode": "manual",
+                  "tileRetries": 2,
+                  "workers": 2,
+                  "zoom": 3
+                },
+                "counts": {
+                  "bytesWritten": 0,
+                  "completed": 4,
+                  "exists": 4,
+                  "failed": 0,
+                  "inflight": 0,
+                  "noMetadata": 0,
+                  "noStreetview": 0,
+                  "pending": 0,
+                  "revision": 7,
+                  "state": "completed",
+                  "success": 0,
+                  "total": 4,
+                  "updatedAtMillis": "<volatile>"
+                },
+                "createdAtMillis": "<volatile>",
+                "indexPath": ".panoon/downloads.sqlite",
+                "inputHash": "<volatile>",
+                "jobId": "tui-<uuid>",
+                "outputs": {
+                  "failedListPath": null,
+                  "failedRetryPath": null,
+                  "manifestPath": "<workspace>/output/download_manifest.csv",
+                  "runSummaryPath": "<workspace>/output/download_run_summary.json"
+                },
+                "schemaVersion": 3,
+                "stage": "done",
+                "state": "completed",
+                "taskType": "image-download",
+                "total": 4,
+                "updatedAtMillis": "<volatile>"
+              }
+            },
+            {
+              "json": {
+                "config": {
+                  "autoWorkers": false,
+                  "diagnosticsContext": {},
+                  "inlinePanoids": "",
+                  "inputPaths": [],
+                  "jpegQuality": 85,
+                  "mapillary": {
+                    "bbox": [
+                      2.29,
+                      48.855,
+                      2.315,
+                      48.862
+                    ],
+                    "imageSize": "256",
+                    "imageSubdir": "mapillary",
+                    "metadata": null,
+                    "metadataDir": null,
+                    "metadataFile": "<workspace>/output/mapillary/.discovery/aae24f9540a71f5a1d3102c9/images.json"
+                  },
+                  "metadataRetries": 3,
+                  "namingTemplate": "{lat},{lon}_{year}-{month}_{panoid}_d{heading}_z{zoom}.jpg",
+                  "outputDir": "<workspace>/output",
+                  "overwrite": false,
+                  "panoramaMetadata": {
+                    "copyright": true,
+                    "panoId": true,
+                    "software": true,
+                    "xmp360": true
+                  },
+                  "provider": "mapillary",
+                  "requestTimeoutSecs": 10,
+                  "resizeHeight": null,
+                  "resizeWidth": null,
+                  "saveDepthMapMetadata": false,
+                  "saveDepthMaps": false,
+                  "sourceSizeMode": "manual",
+                  "tileRetries": 2,
+                  "workers": 2,
+                  "zoom": 3
+                },
+                "counts": {
+                  "bytesWritten": 19168,
+                  "completed": 4,
+                  "exists": 0,
+                  "failed": 0,
+                  "inflight": 0,
+                  "noMetadata": 0,
+                  "noStreetview": 0,
+                  "pending": 0,
+                  "revision": 11,
+                  "state": "completed",
+                  "success": 4,
+                  "total": 4,
+                  "updatedAtMillis": "<volatile>"
+                },
+                "createdAtMillis": "<volatile>",
+                "indexPath": ".panoon/downloads.sqlite",
+                "inputHash": "<volatile>",
+                "jobId": "tui-<uuid>",
+                "outputs": {
+                  "failedListPath": null,
+                  "failedRetryPath": null,
+                  "manifestPath": "<workspace>/output/download_manifest.csv",
+                  "runSummaryPath": "<workspace>/output/download_run_summary.json"
+                },
+                "schemaVersion": 3,
+                "stage": "done",
+                "state": "completed",
+                "taskType": "image-download",
+                "total": 4,
+                "updatedAtMillis": "<volatile>"
+              }
+            }
+          ],
+          "download_manifest.csv": {
+            "header": [
+              "provider",
+              "source_id",
+              "captured_at",
+              "image_type",
+              "sequence_id",
+              "metadata_path",
+              "schemaVersion",
+              "panoid",
+              "status",
+              "stage",
+              "failure_stage",
+              "failure_category",
+              "lat",
+              "lon",
+              "year",
+              "month",
+              "heading",
+              "width",
+              "height",
+              "zoom",
+              "filename",
+              "depthMapStatus",
+              "depthMapPath",
+              "depthMapWidth",
+              "depthMapHeight",
+              "depthMapError",
+              "error"
+            ],
+            "rows": [
+              {
+                "provider": "mapillary",
+                "source_id": "3000000000000001",
+                "captured_at": "2021-06-15T09:30:00+00:00",
+                "image_type": "panorama",
+                "sequence_id": "seqParisA",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "3000000000000001",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "48.85840000",
+                "lon": "2.29450000",
+                "year": "2021",
+                "month": "06",
+                "heading": "91.2",
+                "width": "256",
+                "height": "128",
+                "zoom": "",
+                "filename": "mapillary/256-0x0-q85/48.85840000,2.29450000_2021-06_3000000000000001_d91_z0.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": ""
+              },
+              {
+                "provider": "mapillary",
+                "source_id": "3000000000000002",
+                "captured_at": "2021-06-15T09:30:00+00:00",
+                "image_type": "panorama",
+                "sequence_id": "seqParisA",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "3000000000000002",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "48.85900000",
+                "lon": "2.29500000",
+                "year": "2021",
+                "month": "06",
+                "heading": "91.2",
+                "width": "256",
+                "height": "128",
+                "zoom": "",
+                "filename": "mapillary/256-0x0-q85/48.85900000,2.29500000_2021-06_3000000000000002_d91_z0.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": ""
+              },
+              {
+                "provider": "mapillary",
+                "source_id": "3000000000000003",
+                "captured_at": "2021-06-15T09:30:00+00:00",
+                "image_type": "perspective",
+                "sequence_id": "seqParisA",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "3000000000000003",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "48.86000000",
+                "lon": "2.29600000",
+                "year": "2021",
+                "month": "06",
+                "heading": "91.2",
+                "width": "256",
+                "height": "192",
+                "zoom": "",
+                "filename": "mapillary/256-0x0-q85/48.86000000,2.29600000_2021-06_3000000000000003_d91_z0.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": ""
+              },
+              {
+                "provider": "mapillary",
+                "source_id": "3000000000000004",
+                "captured_at": "2021-06-15T09:30:00+00:00",
+                "image_type": "panorama",
+                "sequence_id": "seqParisB",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "3000000000000004",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "48.85800000",
+                "lon": "2.31000000",
+                "year": "2021",
+                "month": "06",
+                "heading": "91.2",
+                "width": "256",
+                "height": "128",
+                "zoom": "",
+                "filename": "mapillary/256-0x0-q85/48.85800000,2.31000000_2021-06_3000000000000004_d91_z0.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": ""
+              }
+            ]
+          },
+          "download_run_summary.json": {
+            "json": {
+              "appVersion": "0.6.6",
+              "config": {
+                "autoWorkers": false,
+                "diagnosticsContext": {},
+                "inlinePanoids": "",
+                "inputPaths": [],
+                "jpegQuality": 85,
+                "mapillary": {
+                  "bbox": [
+                    2.29,
+                    48.855,
+                    2.315,
+                    48.862
+                  ],
+                  "imageSize": "256",
+                  "imageSubdir": "mapillary",
+                  "metadata": null,
+                  "metadataDir": null,
+                  "metadataFile": "<workspace>/output/mapillary/.discovery/aae24f9540a71f5a1d3102c9/images.json"
+                },
+                "metadataRetries": 3,
+                "namingTemplate": "{lat},{lon}_{year}-{month}_{panoid}_d{heading}_z{zoom}.jpg",
+                "outputDir": "<workspace>/output",
+                "overwrite": false,
+                "panoramaMetadata": {
+                  "copyright": true,
+                  "panoId": true,
+                  "software": true,
+                  "xmp360": true
+                },
+                "provider": "mapillary",
+                "requestTimeoutSecs": 10,
+                "resizeHeight": null,
+                "resizeWidth": null,
+                "saveDepthMapMetadata": false,
+                "saveDepthMaps": false,
+                "sourceSizeMode": "manual",
+                "tileRetries": 2,
+                "workers": 2,
+                "zoom": 3
+              },
+              "counts": {
+                "bytesWritten": 0,
+                "completed": 4,
+                "existing": 4,
+                "failed": 0,
+                "noMetadata": 0,
+                "noStreetview": 0,
+                "success": 0,
+                "total": 4,
+                "unfinished": 0
+              },
+              "createdAtMillis": "<volatile>",
+              "finishedAtMillis": "<volatile>",
+              "input": {
+                "inputHash": "<volatile>",
+                "sourceCount": 4
+              },
+              "outputs": {
+                "failedList": null,
+                "failedRetryJson": null,
+                "manifestCsv": "<workspace>/output/download_manifest.csv",
+                "runSummaryJson": "<workspace>/output/download_run_summary.json"
+              },
+              "schemaVersion": 2,
+              "state": "completed",
+              "taskId": "tui-<uuid>",
+              "type": "image-download"
+            }
+          },
+          "failed_panoids.txt": {
+            "lines": []
+          },
+          "failed_retries.json": {
+            "json": []
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/checkpoints.sqlite": {
+            "present": true
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/images.json": {
+            "json": [
+              {
+                "id": "3000000000000001",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.2945,
+                    48.8584
+                  ]
+                },
+                "computed_geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.2945,
+                    48.8584
+                  ]
+                },
+                "captured_at": 1623749400000,
+                "compass_angle": 90.4,
+                "computed_compass_angle": 91.2,
+                "is_pano": true,
+                "camera_type": "spherical",
+                "width": 1600,
+                "height": 800,
+                "sequence": "seqParisA",
+                "creator": {
+                  "id": "100000000000001",
+                  "username": "fixture-user"
+                },
+                "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-256.jpg?stp=s256&_nc_gid=g2&oh=00_9a85c80000000000&oe=713fb302",
+                "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_9c1a0f0000000000&oe=713fb302",
+                "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_b18e130000000000&oe=713fb302",
+                "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_00e1a20000000000&oe=713fb302",
+                "region_match": "inside"
+              },
+              {
+                "id": "3000000000000002",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.295,
+                    48.859
+                  ]
+                },
+                "computed_geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.295,
+                    48.859
+                  ]
+                },
+                "captured_at": 1623749400000,
+                "compass_angle": 90.4,
+                "computed_compass_angle": 91.2,
+                "is_pano": true,
+                "camera_type": "spherical",
+                "width": 1600,
+                "height": 800,
+                "sequence": "seqParisA",
+                "creator": {
+                  "id": "100000000000001",
+                  "username": "fixture-user"
+                },
+                "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-256.jpg?stp=s256&_nc_gid=g2&oh=00_17c2c10000000000&oe=713fb302",
+                "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_c75d5a0000000000&oe=713fb302",
+                "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_3208a20000000000&oe=713fb302",
+                "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_873fe50000000000&oe=713fb302",
+                "region_match": "inside"
+              },
+              {
+                "id": "3000000000000003",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.296,
+                    48.86
+                  ]
+                },
+                "computed_geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.296,
+                    48.86
+                  ]
+                },
+                "captured_at": 1623749400000,
+                "compass_angle": 90.4,
+                "computed_compass_angle": 91.2,
+                "is_pano": false,
+                "camera_type": "perspective",
+                "width": 1200,
+                "height": 900,
+                "sequence": "seqParisA",
+                "creator": {
+                  "id": "100000000000001",
+                  "username": "fixture-user"
+                },
+                "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-256.jpg?stp=s256&_nc_gid=g2&oh=00_8016d60000000000&oe=713fb302",
+                "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_9aa39b0000000000&oe=713fb302",
+                "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_374db50000000000&oe=713fb302",
+                "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_d2b1540000000000&oe=713fb302",
+                "region_match": "inside"
+              },
+              {
+                "id": "3000000000000004",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.31,
+                    48.858
+                  ]
+                },
+                "computed_geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.31,
+                    48.858
+                  ]
+                },
+                "captured_at": 1623749400000,
+                "compass_angle": 90.4,
+                "computed_compass_angle": 91.2,
+                "is_pano": true,
+                "camera_type": "spherical",
+                "width": 1600,
+                "height": 800,
+                "sequence": "seqParisB",
+                "creator": {
+                  "id": "100000000000001",
+                  "username": "fixture-user"
+                },
+                "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-256.jpg?stp=s256&_nc_gid=g2&oh=00_b550bd0000000000&oe=713fb302",
+                "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_55ca230000000000&oe=713fb302",
+                "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_b0a0170000000000&oe=713fb302",
+                "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_91f0e00000000000&oe=713fb302",
+                "region_match": "inside"
+              }
+            ]
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/sequence-670c5e191eabfe4f96405499.json": {
+            "json": [
+              {
+                "id": "3000000000000001",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.2945,
+                    48.8584
+                  ]
+                },
+                "computed_geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.2945,
+                    48.8584
+                  ]
+                },
+                "captured_at": 1623749400000,
+                "compass_angle": 90.4,
+                "computed_compass_angle": 91.2,
+                "is_pano": true,
+                "camera_type": "spherical",
+                "width": 1600,
+                "height": 800,
+                "sequence": "seqParisA",
+                "creator": {
+                  "id": "100000000000001",
+                  "username": "fixture-user"
+                },
+                "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-256.jpg?stp=s256&_nc_gid=g2&oh=00_9a85c80000000000&oe=713fb302",
+                "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_9c1a0f0000000000&oe=713fb302",
+                "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_b18e130000000000&oe=713fb302",
+                "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_00e1a20000000000&oe=713fb302",
+                "region_match": "inside"
+              },
+              {
+                "id": "3000000000000002",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.295,
+                    48.859
+                  ]
+                },
+                "computed_geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.295,
+                    48.859
+                  ]
+                },
+                "captured_at": 1623749400000,
+                "compass_angle": 90.4,
+                "computed_compass_angle": 91.2,
+                "is_pano": true,
+                "camera_type": "spherical",
+                "width": 1600,
+                "height": 800,
+                "sequence": "seqParisA",
+                "creator": {
+                  "id": "100000000000001",
+                  "username": "fixture-user"
+                },
+                "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-256.jpg?stp=s256&_nc_gid=g2&oh=00_17c2c10000000000&oe=713fb302",
+                "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_c75d5a0000000000&oe=713fb302",
+                "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_3208a20000000000&oe=713fb302",
+                "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_873fe50000000000&oe=713fb302",
+                "region_match": "inside"
+              },
+              {
+                "id": "3000000000000003",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.296,
+                    48.86
+                  ]
+                },
+                "computed_geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.296,
+                    48.86
+                  ]
+                },
+                "captured_at": 1623749400000,
+                "compass_angle": 90.4,
+                "computed_compass_angle": 91.2,
+                "is_pano": false,
+                "camera_type": "perspective",
+                "width": 1200,
+                "height": 900,
+                "sequence": "seqParisA",
+                "creator": {
+                  "id": "100000000000001",
+                  "username": "fixture-user"
+                },
+                "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-256.jpg?stp=s256&_nc_gid=g2&oh=00_8016d60000000000&oe=713fb302",
+                "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_9aa39b0000000000&oe=713fb302",
+                "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_374db50000000000&oe=713fb302",
+                "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_d2b1540000000000&oe=713fb302",
+                "region_match": "inside"
+              }
+            ]
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/sequence-670c5e191eabfe4f96405499.partial.json": {
+            "json": {
+              "images": [
+                {
+                  "id": "3000000000000001",
+                  "geometry": {
+                    "type": "Point",
+                    "coordinates": [
+                      2.2945,
+                      48.8584
+                    ]
+                  },
+                  "computed_geometry": {
+                    "type": "Point",
+                    "coordinates": [
+                      2.2945,
+                      48.8584
+                    ]
+                  },
+                  "captured_at": 1623749400000,
+                  "compass_angle": 90.4,
+                  "computed_compass_angle": 91.2,
+                  "is_pano": true,
+                  "camera_type": "spherical",
+                  "width": 1600,
+                  "height": 800,
+                  "sequence": "seqParisA",
+                  "creator": {
+                    "id": "100000000000001",
+                    "username": "fixture-user"
+                  },
+                  "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-256.jpg?stp=s256&_nc_gid=g2&oh=00_9a85c80000000000&oe=713fb302",
+                  "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_9c1a0f0000000000&oe=713fb302",
+                  "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_b18e130000000000&oe=713fb302",
+                  "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000001-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_00e1a20000000000&oe=713fb302",
+                  "region_match": "inside"
+                },
+                {
+                  "id": "3000000000000002",
+                  "geometry": {
+                    "type": "Point",
+                    "coordinates": [
+                      2.295,
+                      48.859
+                    ]
+                  },
+                  "computed_geometry": {
+                    "type": "Point",
+                    "coordinates": [
+                      2.295,
+                      48.859
+                    ]
+                  },
+                  "captured_at": 1623749400000,
+                  "compass_angle": 90.4,
+                  "computed_compass_angle": 91.2,
+                  "is_pano": true,
+                  "camera_type": "spherical",
+                  "width": 1600,
+                  "height": 800,
+                  "sequence": "seqParisA",
+                  "creator": {
+                    "id": "100000000000001",
+                    "username": "fixture-user"
+                  },
+                  "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-256.jpg?stp=s256&_nc_gid=g2&oh=00_17c2c10000000000&oe=713fb302",
+                  "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_c75d5a0000000000&oe=713fb302",
+                  "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_3208a20000000000&oe=713fb302",
+                  "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000002-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_873fe50000000000&oe=713fb302",
+                  "region_match": "inside"
+                },
+                {
+                  "id": "3000000000000003",
+                  "geometry": {
+                    "type": "Point",
+                    "coordinates": [
+                      2.296,
+                      48.86
+                    ]
+                  },
+                  "computed_geometry": {
+                    "type": "Point",
+                    "coordinates": [
+                      2.296,
+                      48.86
+                    ]
+                  },
+                  "captured_at": 1623749400000,
+                  "compass_angle": 90.4,
+                  "computed_compass_angle": 91.2,
+                  "is_pano": false,
+                  "camera_type": "perspective",
+                  "width": 1200,
+                  "height": 900,
+                  "sequence": "seqParisA",
+                  "creator": {
+                    "id": "100000000000001",
+                    "username": "fixture-user"
+                  },
+                  "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-256.jpg?stp=s256&_nc_gid=g2&oh=00_8016d60000000000&oe=713fb302",
+                  "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_9aa39b0000000000&oe=713fb302",
+                  "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_374db50000000000&oe=713fb302",
+                  "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000003-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_d2b1540000000000&oe=713fb302",
+                  "region_match": "inside"
+                }
+              ],
+              "after": null
+            }
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/sequence-dbc0fb2ce4df8a54f0b09841.json": {
+            "json": []
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/sequence-dbc0fb2ce4df8a54f0b09841.partial.json": {
+            "json": {
+              "images": [],
+              "after": null
+            }
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/sequence-e6fe13cc7ad6e9cc5b1997d1.json": {
+            "json": [
+              {
+                "id": "3000000000000004",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.31,
+                    48.858
+                  ]
+                },
+                "computed_geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    2.31,
+                    48.858
+                  ]
+                },
+                "captured_at": 1623749400000,
+                "compass_angle": 90.4,
+                "computed_compass_angle": 91.2,
+                "is_pano": true,
+                "camera_type": "spherical",
+                "width": 1600,
+                "height": 800,
+                "sequence": "seqParisB",
+                "creator": {
+                  "id": "100000000000001",
+                  "username": "fixture-user"
+                },
+                "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-256.jpg?stp=s256&_nc_gid=g2&oh=00_b550bd0000000000&oe=713fb302",
+                "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_55ca230000000000&oe=713fb302",
+                "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_b0a0170000000000&oe=713fb302",
+                "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_91f0e00000000000&oe=713fb302",
+                "region_match": "inside"
+              }
+            ]
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/sequence-e6fe13cc7ad6e9cc5b1997d1.partial.json": {
+            "json": {
+              "images": [
+                {
+                  "id": "3000000000000004",
+                  "geometry": {
+                    "type": "Point",
+                    "coordinates": [
+                      2.31,
+                      48.858
+                    ]
+                  },
+                  "computed_geometry": {
+                    "type": "Point",
+                    "coordinates": [
+                      2.31,
+                      48.858
+                    ]
+                  },
+                  "captured_at": 1623749400000,
+                  "compass_angle": 90.4,
+                  "computed_compass_angle": 91.2,
+                  "is_pano": true,
+                  "camera_type": "spherical",
+                  "width": 1600,
+                  "height": 800,
+                  "sequence": "seqParisB",
+                  "creator": {
+                    "id": "100000000000001",
+                    "username": "fixture-user"
+                  },
+                  "thumb_256_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-256.jpg?stp=s256&_nc_gid=g2&oh=00_b550bd0000000000&oe=713fb302",
+                  "thumb_1024_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-1024.jpg?stp=s1024&_nc_gid=g2&oh=00_55ca230000000000&oe=713fb302",
+                  "thumb_2048_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-2048.jpg?stp=s2048&_nc_gid=g2&oh=00_b0a0170000000000&oe=713fb302",
+                  "thumb_original_url": "https://scontent.fixture.invalid/m1/v/t6/3000000000000004-original.jpg?stp=soriginal&_nc_gid=g2&oh=00_91f0e00000000000&oe=713fb302",
+                  "region_match": "inside"
+                }
+              ],
+              "after": null
+            }
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/tile-14-8296-5636.json": {
+            "json": [
+              "seqParisA",
+              "seqParisB",
+              "seqParisC"
+            ]
+          },
+          "mapillary/.discovery/aae24f9540a71f5a1d3102c9/tile-14-8297-5636.json": {
+            "json": [
+              "seqParisB"
+            ]
+          },
+          "mapillary/256-0x0-q85/48.85800000,2.31000000_2021-06_3000000000000004_d91_z0.jpg": {
+            "bytes": 3677,
+            "sha256": "946eda2ce5ac7e483481dbb8869ecc750d0cfb9e816ed83f7e24f72ec0b3b4f9"
+          },
+          "mapillary/256-0x0-q85/48.85840000,2.29450000_2021-06_3000000000000001_d91_z0.jpg": {
+            "bytes": 5256,
+            "sha256": "75c6bbacb96bd05be7fd7c447fb05cca94b19e9bdb73a49d4e9a5671bca874a1"
+          },
+          "mapillary/256-0x0-q85/48.85900000,2.29500000_2021-06_3000000000000002_d91_z0.jpg": {
+            "bytes": 4228,
+            "sha256": "5103a2fc9794ad694f55b028c12c195b6f85c3954592a15187312f220b7c56e6"
+          },
+          "mapillary/256-0x0-q85/48.86000000,2.29600000_2021-06_3000000000000003_d91_z0.jpg": {
+            "bytes": 6007,
+            "sha256": "1438fe3245542eac8e6216dc738abfceaf6ba4e6424fd14bcf6ec2c8c237abe6"
+          }
+        }
+      }
+    }
+  ],
+  "unmatchedRequests": []
+}

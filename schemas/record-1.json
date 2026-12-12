@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:panoone:schema:record-1",
+  "title": "PanoOne record, schema v1 (draft)",
+  "description": "One item of a dataset as a source plugin emits it and the project stores it. Design: docs/architecture/all-in-plugin.md section 6.2. Source fields stay top-level next to the canonical fields.",
+  "type": "object",
+  "required": ["id"],
+  "anyOf": [
+    { "required": ["source"] },
+    { "required": ["provider"] }
+  ],
+  "properties": {
+    "source": {
+      "description": "Source namespace. Stored by new sources; derived from provider for GSV and Mapillary.",
+      "$ref": "#/$defs/namespace"
+    },
+    "provider": {
+      "description": "Legacy source name: google for GSV, mapillary for Mapillary, equal to source for new sources.",
+      "$ref": "#/$defs/namespace"
+    },
+    "id": { "$ref": "#/$defs/recordId" },
+    "source_id": { "$ref": "#/$defs/recordId" },
+    "key": {
+      "description": "Derived: <source>:<id>.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{0,63}:\\S+$"
+    },
+    "longitude": { "type": ["number", "null"], "minimum": -180, "maximum": 180 },
+    "latitude": { "type": ["number", "null"], "minimum": -90, "maximum": 90 },
+    "location_source": { "type": "string", "minLength": 1 },
+    "original_crs": {
+      "description": "Original coordinates and CRS code when the source is not WGS84, for example BD09MC.",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["code", "coordinates"],
+          "additionalProperties": false,
+          "properties": {
+            "code": { "type": "string", "minLength": 1 },
+            "coordinates": { "type": "array", "minItems": 2, "maxItems": 3, "items": { "type": "number" } }
+          }
+        }
+      ]
+    },
+    "captured_at": {
+      "description": "UTC epoch milliseconds, or null when not known to the day.",
+      "type": ["integer", "null"]
+    },
+    "date": {
+      "description": "GSV stores {year, month, day}. Other sources may carry a raw date value from their input, which is kept as a source field.",
+      "anyOf": [
+        { "type": "null" },
+        { "type": "string" },
+        {
+          "type": "object",
+          "required": ["year", "month", "day"],
+          "additionalProperties": false,
+          "properties": {
+            "year": { "type": ["integer", "null"] },
+            "month": { "type": ["integer", "null"], "minimum": 1, "maximum": 12 },
+            "day": { "type": ["integer", "null"], "minimum": 1, "maximum": 31 }
+          }
+        }
+      ]
+    },
+    "year": { "type": ["integer", "null"] },
+    "month": { "type": ["integer", "null"], "minimum": 1, "maximum": 12 },
+    "day": { "type": ["integer", "null"], "minimum": 1, "maximum": 31 },
+    "time_precision": { "enum": ["year", "month", "day", "millisecond", null] },
+    "heading": { "type": ["number", "null"], "minimum": 0, "maximum": 360 },
+    "is_pano": { "type": ["boolean", "null"] },
+    "image_type": { "type": "string", "minLength": 1 },
+    "kind": {
+      "description": "Derived for GSV and Mapillary from is_pano and image_type; stored for new sources.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "sequence": { "type": "string" },
+    "sequence_id": { "type": "string" },
+    "width": { "type": ["integer", "null"], "minimum": 1 },
+    "height": { "type": ["integer", "null"], "minimum": 1 }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "namespace": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}$" },
+    "recordId": {
+      "description": "Unique within the source, with no whitespace. The source plugin validates its own ID syntax.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^\\S+$"
+    },
+    "stored": {
+      "description": "A record as the data engine stores it in images.json: every canonical field 0.6.6 writes for both sources is present.",
+      "$ref": "#",
+      "required": [
+        "id", "source_id", "provider", "longitude", "latitude", "location_source",
+        "sequence", "sequence_id", "captured_at", "year", "time_precision",
+        "heading", "is_pano", "image_type", "width", "height"
+      ]
+    },
+    "apiView": {
+      "description": "A record as the Kernel API and plugins see it: derived fields added.",
+      "$ref": "#",
+      "required": ["id", "source", "key", "kind"]
+    }
+  }
+}

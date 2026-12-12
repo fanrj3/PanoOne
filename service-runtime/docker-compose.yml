@@ -1,0 +1,31 @@
+services:
+  panoon-service:
+    image: panoon-service:${PANOON_SERVER_VERSION:-0.7.0}
+    build:
+      context: .
+      additional_contexts:
+        sdk: ../sdk
+        plugins: ../plugins
+        schemas: ../schemas
+      args:
+        PANOON_SERVER_VERSION: ${PANOON_SERVER_VERSION:-0.7.0}
+        PANOON_SERVER_BUILD_ID: ${PANOON_SERVER_BUILD_ID:-dev}
+    ports:
+      - "8787:8787"
+    environment:
+      PORT: "8787"
+      PANOON_SERVER_BUILD_ID: ${PANOON_SERVER_BUILD_ID:-dev}
+      PANOON_AREA_JOB_STATE_FILE: /data/area-jobs/queue.json
+      AREA_METADATA_CONCURRENCY: "512"
+      AREA_METADATA_INITIAL_CONCURRENCY: "32"
+      AREA_METADATA_SCHEDULER_MODE: "adaptive-concurrency"
+      AREA_METADATA_FETCH_TIMEOUT_MS: "6000"
+      AREA_METADATA_SEARCH_MODE: "geophoto"
+      AREA_TILE_CHECKPOINT_DIR: /data/area-tile-jobs
+      AREA_TILE_PARTIAL_RESULT_MAX_BYTES: "268435456"
+      NODE_USE_ENV_PROXY: "1"
+    volumes:
+      - panoon-area-data:/data
+
+volumes:
+  panoon-area-data:

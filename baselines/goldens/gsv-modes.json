@@ -1,0 +1,1596 @@
+{
+  "scenario": "gsv-modes",
+  "description": "GSV zoom and size modes and depth maps: zoom 2 stitched from 8 tiles and resized, a panorama whose levels are not multiples of the tile size, automatic zoom selection for a resize target, the source size with no resize, depth previews and descriptions from a valid payload, an undecodable payload and no payload, and depth descriptions alone.",
+  "steps": [
+    {
+      "name": "zoom2-resized",
+      "exitCode": 0,
+      "summary": [
+        "done state=completed success=4 failed=0 exists=0 no_metadata=0 no_streetview=0"
+      ],
+      "requests": [
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeBadDepth0000000&zoom=2&x=0&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeBadDepth0000000&zoom=2&x=0&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeBadDepth0000000&zoom=2&x=1&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeBadDepth0000000&zoom=2&x=1&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeBadDepth0000000&zoom=2&x=2&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeBadDepth0000000&zoom=2&x=2&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeBadDepth0000000&zoom=2&x=3&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeBadDepth0000000&zoom=2&x=3&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeNoDepth00000000&zoom=2&x=0&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeNoDepth00000000&zoom=2&x=0&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeNoDepth00000000&zoom=2&x=1&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeNoDepth00000000&zoom=2&x=1&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeNoDepth00000000&zoom=2&x=2&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeNoDepth00000000&zoom=2&x=2&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeNoDepth00000000&zoom=2&x=3&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeNoDepth00000000&zoom=2&x=3&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=2&x=0&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=2&x=0&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=2&x=1&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=2&x=1&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=2&x=2&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=2&x=2&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=2&x=3&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=2&x=3&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeStandard0000000&zoom=2&x=0&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeStandard0000000&zoom=2&x=0&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeStandard0000000&zoom=2&x=1&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeStandard0000000&zoom=2&x=1&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeStandard0000000&zoom=2&x=2&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeStandard0000000&zoom=2&x=2&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeStandard0000000&zoom=2&x=3&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeStandard0000000&zoom=2&x=3&y=1 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeBadDepth0000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeNoDepth00000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeOdd000000000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeStandard0000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200"
+      ],
+      "output": {
+        "files": {
+          "31.23040000,121.47370000_2021-06_gsvModeBadDepth0000000_d90_z2.jpg": {
+            "bytes": 98017,
+            "sha256": "7243846f78233754bd9447594cc80f8aa39cc2e3a95cfce69d486897e27db1df"
+          },
+          "31.23040000,121.47370000_2021-06_gsvModeNoDepth00000000_d90_z2.jpg": {
+            "bytes": 100682,
+            "sha256": "ec237982c91069389061d13b9830560bbf9ab8a6c64c89ce935186500a64d699"
+          },
+          "31.23040000,121.47370000_2021-06_gsvModeStandard0000000_d90_z2.jpg": {
+            "bytes": 98695,
+            "sha256": "f31e173068aee2c0826d98b6a8c6a6e0c168269f1f589a027c8f0fb5bdf5b816"
+          },
+          "35.65950000,139.70050000_2021-06_gsvModeOdd000000000000_d168_z2.jpg": {
+            "bytes": 119230,
+            "sha256": "c3404d3c69da1be1f615385b4cc0a92d0b6c086667d6796f2296e2de26fa160c"
+          },
+          "download_manifest.csv": {
+            "header": [
+              "provider",
+              "source_id",
+              "captured_at",
+              "image_type",
+              "sequence_id",
+              "metadata_path",
+              "schemaVersion",
+              "panoid",
+              "status",
+              "stage",
+              "failure_stage",
+              "failure_category",
+              "lat",
+              "lon",
+              "year",
+              "month",
+              "heading",
+              "width",
+              "height",
+              "zoom",
+              "filename",
+              "depthMapStatus",
+              "depthMapPath",
+              "depthMapWidth",
+              "depthMapHeight",
+              "depthMapError",
+              "error",
+              "source",
+              "record_key",
+              "asset_kind",
+              "kernel_category"
+            ],
+            "rows": [
+              {
+                "provider": "google",
+                "source_id": "gsvModeBadDepth0000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeBadDepth0000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "31.23040000",
+                "lon": "121.47370000",
+                "year": "2021",
+                "month": "06",
+                "heading": "90",
+                "width": "1024",
+                "height": "512",
+                "zoom": "2",
+                "filename": "31.23040000,121.47370000_2021-06_gsvModeBadDepth0000000_d90_z2.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeBadDepth0000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              },
+              {
+                "provider": "google",
+                "source_id": "gsvModeNoDepth00000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeNoDepth00000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "31.23040000",
+                "lon": "121.47370000",
+                "year": "2021",
+                "month": "06",
+                "heading": "90",
+                "width": "1024",
+                "height": "512",
+                "zoom": "2",
+                "filename": "31.23040000,121.47370000_2021-06_gsvModeNoDepth00000000_d90_z2.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeNoDepth00000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              },
+              {
+                "provider": "google",
+                "source_id": "gsvModeOdd000000000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeOdd000000000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "35.65950000",
+                "lon": "139.70050000",
+                "year": "2021",
+                "month": "06",
+                "heading": "168",
+                "width": "1024",
+                "height": "512",
+                "zoom": "2",
+                "filename": "35.65950000,139.70050000_2021-06_gsvModeOdd000000000000_d168_z2.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeOdd000000000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              },
+              {
+                "provider": "google",
+                "source_id": "gsvModeStandard0000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeStandard0000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "31.23040000",
+                "lon": "121.47370000",
+                "year": "2021",
+                "month": "06",
+                "heading": "90",
+                "width": "1024",
+                "height": "512",
+                "zoom": "2",
+                "filename": "31.23040000,121.47370000_2021-06_gsvModeStandard0000000_d90_z2.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeStandard0000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              }
+            ]
+          },
+          "download_run_summary.json": {
+            "json": {
+              "schemaVersion": 2,
+              "taskId": "<uuid>",
+              "type": "image-download",
+              "state": "completed",
+              "kernelState": "completed",
+              "createdAtMillis": "<volatile>",
+              "finishedAtMillis": "<volatile>",
+              "appVersion": "0.6.6",
+              "input": {
+                "sourceCount": 4,
+                "inputHash": "sha256:9710c63acb60313be3c4b44b8463f3782e66a00c71493cd2665142803f71575a"
+              },
+              "config": {
+                "namespace": "gsv",
+                "assets": [
+                  {
+                    "kind": "image"
+                  }
+                ],
+                "settings": {
+                  "jpegQuality": 85,
+                  "metadataRetries": 2,
+                  "namingTemplate": "{lat},{lon}_{year}-{month}_{panoid}_d{heading}_z{zoom}.jpg",
+                  "panoramaMetadata": {
+                    "copyright": true,
+                    "panoId": true,
+                    "software": true,
+                    "xmp360": true
+                  },
+                  "resizeHeight": 512,
+                  "resizeWidth": 1024,
+                  "sourceSizeMode": "manual",
+                  "tileRetries": 2,
+                  "workers": 2,
+                  "zoom": 2
+                },
+                "outputDir": "<workspace>/output/zoom2",
+                "execution": {
+                  "mode": "local",
+                  "network": {
+                    "mode": "auto",
+                    "url": ""
+                  },
+                  "overwrite": false,
+                  "requestTimeoutSecs": 10,
+                  "maxResponseBytes": 67108864
+                }
+              },
+              "counts": {
+                "total": 4,
+                "completed": 4,
+                "success": 4,
+                "existing": 0,
+                "failed": 0,
+                "noMetadata": 0,
+                "noStreetview": 0,
+                "unfinished": 0,
+                "bytesWritten": 416624
+              },
+              "outputs": {
+                "manifestCsv": "<workspace>/output/zoom2/download_manifest.csv",
+                "runSummaryJson": "<workspace>/output/zoom2/download_run_summary.json",
+                "failedList": null,
+                "failedRetryJson": null
+              }
+            }
+          },
+          "failed_panoids.txt": {
+            "lines": []
+          },
+          "failed_retries.json": {
+            "json": []
+          }
+        }
+      }
+    },
+    {
+      "name": "auto-size",
+      "exitCode": 0,
+      "summary": [
+        "done state=completed success=4 failed=0 exists=0 no_metadata=0 no_streetview=0"
+      ],
+      "requests": [
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeBadDepth0000000&zoom=1&x=0&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeBadDepth0000000&zoom=1&x=1&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeNoDepth00000000&zoom=1&x=0&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeNoDepth00000000&zoom=1&x=1&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=2&x=0&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=2&x=0&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=2&x=1&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=2&x=1&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=2&x=2&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=2&x=2&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=2&x=3&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=2&x=3&y=1 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeStandard0000000&zoom=1&x=0&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeStandard0000000&zoom=1&x=1&y=0 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeBadDepth0000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeNoDepth00000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeOdd000000000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeStandard0000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200"
+      ],
+      "output": {
+        "files": {
+          "31.23040000,121.47370000_2021-06_gsvModeBadDepth0000000_d90_z1.jpg": {
+            "bytes": 66755,
+            "sha256": "b1fd60c33e26748f86dc022bfe8363ea5368f7c82a5c94a381a65aa26bd7ae36"
+          },
+          "31.23040000,121.47370000_2021-06_gsvModeNoDepth00000000_d90_z1.jpg": {
+            "bytes": 63087,
+            "sha256": "b589b619c798130046146a3bb8d92e97a5d703b9d51624a1ee5cdf88562331f1"
+          },
+          "31.23040000,121.47370000_2021-06_gsvModeStandard0000000_d90_z1.jpg": {
+            "bytes": 66522,
+            "sha256": "7277b8d218890ca82867cbf1ede3f146aa0227582dbc96313ef413eeb361ce35"
+          },
+          "35.65950000,139.70050000_2021-06_gsvModeOdd000000000000_d168_z2.jpg": {
+            "bytes": 119230,
+            "sha256": "c3404d3c69da1be1f615385b4cc0a92d0b6c086667d6796f2296e2de26fa160c"
+          },
+          "download_manifest.csv": {
+            "header": [
+              "provider",
+              "source_id",
+              "captured_at",
+              "image_type",
+              "sequence_id",
+              "metadata_path",
+              "schemaVersion",
+              "panoid",
+              "status",
+              "stage",
+              "failure_stage",
+              "failure_category",
+              "lat",
+              "lon",
+              "year",
+              "month",
+              "heading",
+              "width",
+              "height",
+              "zoom",
+              "filename",
+              "depthMapStatus",
+              "depthMapPath",
+              "depthMapWidth",
+              "depthMapHeight",
+              "depthMapError",
+              "error",
+              "source",
+              "record_key",
+              "asset_kind",
+              "kernel_category"
+            ],
+            "rows": [
+              {
+                "provider": "google",
+                "source_id": "gsvModeBadDepth0000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeBadDepth0000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "31.23040000",
+                "lon": "121.47370000",
+                "year": "2021",
+                "month": "06",
+                "heading": "90",
+                "width": "1024",
+                "height": "512",
+                "zoom": "1",
+                "filename": "31.23040000,121.47370000_2021-06_gsvModeBadDepth0000000_d90_z1.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeBadDepth0000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              },
+              {
+                "provider": "google",
+                "source_id": "gsvModeNoDepth00000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeNoDepth00000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "31.23040000",
+                "lon": "121.47370000",
+                "year": "2021",
+                "month": "06",
+                "heading": "90",
+                "width": "1024",
+                "height": "512",
+                "zoom": "1",
+                "filename": "31.23040000,121.47370000_2021-06_gsvModeNoDepth00000000_d90_z1.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeNoDepth00000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              },
+              {
+                "provider": "google",
+                "source_id": "gsvModeOdd000000000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeOdd000000000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "35.65950000",
+                "lon": "139.70050000",
+                "year": "2021",
+                "month": "06",
+                "heading": "168",
+                "width": "1024",
+                "height": "512",
+                "zoom": "2",
+                "filename": "35.65950000,139.70050000_2021-06_gsvModeOdd000000000000_d168_z2.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeOdd000000000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              },
+              {
+                "provider": "google",
+                "source_id": "gsvModeStandard0000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeStandard0000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "31.23040000",
+                "lon": "121.47370000",
+                "year": "2021",
+                "month": "06",
+                "heading": "90",
+                "width": "1024",
+                "height": "512",
+                "zoom": "1",
+                "filename": "31.23040000,121.47370000_2021-06_gsvModeStandard0000000_d90_z1.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeStandard0000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              }
+            ]
+          },
+          "download_run_summary.json": {
+            "json": {
+              "schemaVersion": 2,
+              "taskId": "<uuid>",
+              "type": "image-download",
+              "state": "completed",
+              "kernelState": "completed",
+              "createdAtMillis": "<volatile>",
+              "finishedAtMillis": "<volatile>",
+              "appVersion": "0.6.6",
+              "input": {
+                "sourceCount": 4,
+                "inputHash": "sha256:fc68a0b5d083e3ef51679804f7e8147e2d883f758581b0a280c95dffa6d5a768"
+              },
+              "config": {
+                "namespace": "gsv",
+                "assets": [
+                  {
+                    "kind": "image"
+                  }
+                ],
+                "settings": {
+                  "jpegQuality": 85,
+                  "metadataRetries": 2,
+                  "namingTemplate": "{lat},{lon}_{year}-{month}_{panoid}_d{heading}_z{zoom}.jpg",
+                  "panoramaMetadata": {
+                    "copyright": true,
+                    "panoId": true,
+                    "software": true,
+                    "xmp360": true
+                  },
+                  "resizeHeight": 512,
+                  "resizeWidth": 1024,
+                  "sourceSizeMode": "auto",
+                  "tileRetries": 2,
+                  "workers": 2,
+                  "zoom": 3
+                },
+                "outputDir": "<workspace>/output/auto",
+                "execution": {
+                  "mode": "local",
+                  "network": {
+                    "mode": "auto",
+                    "url": ""
+                  },
+                  "overwrite": false,
+                  "requestTimeoutSecs": 10,
+                  "maxResponseBytes": 67108864
+                }
+              },
+              "counts": {
+                "total": 4,
+                "completed": 4,
+                "success": 4,
+                "existing": 0,
+                "failed": 0,
+                "noMetadata": 0,
+                "noStreetview": 0,
+                "unfinished": 0,
+                "bytesWritten": 315594
+              },
+              "outputs": {
+                "manifestCsv": "<workspace>/output/auto/download_manifest.csv",
+                "runSummaryJson": "<workspace>/output/auto/download_run_summary.json",
+                "failedList": null,
+                "failedRetryJson": null
+              }
+            }
+          },
+          "failed_panoids.txt": {
+            "lines": []
+          },
+          "failed_retries.json": {
+            "json": []
+          }
+        }
+      }
+    },
+    {
+      "name": "source-size",
+      "exitCode": 0,
+      "summary": [
+        "done state=completed success=4 failed=0 exists=0 no_metadata=0 no_streetview=0"
+      ],
+      "requests": [
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeBadDepth0000000&zoom=1&x=0&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeBadDepth0000000&zoom=1&x=1&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeNoDepth00000000&zoom=1&x=0&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeNoDepth00000000&zoom=1&x=1&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=1&x=0&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=1&x=1&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeStandard0000000&zoom=1&x=0&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeStandard0000000&zoom=1&x=1&y=0 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeBadDepth0000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeNoDepth00000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeOdd000000000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeStandard0000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200"
+      ],
+      "output": {
+        "files": {
+          "31.23040000,121.47370000_2021-06_gsvModeBadDepth0000000_d90_z1.jpg": {
+            "bytes": 66755,
+            "sha256": "b1fd60c33e26748f86dc022bfe8363ea5368f7c82a5c94a381a65aa26bd7ae36"
+          },
+          "31.23040000,121.47370000_2021-06_gsvModeNoDepth00000000_d90_z1.jpg": {
+            "bytes": 63087,
+            "sha256": "b589b619c798130046146a3bb8d92e97a5d703b9d51624a1ee5cdf88562331f1"
+          },
+          "31.23040000,121.47370000_2021-06_gsvModeStandard0000000_d90_z1.jpg": {
+            "bytes": 66522,
+            "sha256": "7277b8d218890ca82867cbf1ede3f146aa0227582dbc96313ef413eeb361ce35"
+          },
+          "35.65950000,139.70050000_2021-06_gsvModeOdd000000000000_d168_z1.jpg": {
+            "bytes": 47761,
+            "sha256": "b1fc72b3e27a7e7be8d4c55d9246dff84432850cd7694a579ad92d0ce829421e"
+          },
+          "download_manifest.csv": {
+            "header": [
+              "provider",
+              "source_id",
+              "captured_at",
+              "image_type",
+              "sequence_id",
+              "metadata_path",
+              "schemaVersion",
+              "panoid",
+              "status",
+              "stage",
+              "failure_stage",
+              "failure_category",
+              "lat",
+              "lon",
+              "year",
+              "month",
+              "heading",
+              "width",
+              "height",
+              "zoom",
+              "filename",
+              "depthMapStatus",
+              "depthMapPath",
+              "depthMapWidth",
+              "depthMapHeight",
+              "depthMapError",
+              "error",
+              "source",
+              "record_key",
+              "asset_kind",
+              "kernel_category"
+            ],
+            "rows": [
+              {
+                "provider": "google",
+                "source_id": "gsvModeBadDepth0000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeBadDepth0000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "31.23040000",
+                "lon": "121.47370000",
+                "year": "2021",
+                "month": "06",
+                "heading": "90",
+                "width": "1024",
+                "height": "512",
+                "zoom": "1",
+                "filename": "31.23040000,121.47370000_2021-06_gsvModeBadDepth0000000_d90_z1.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeBadDepth0000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              },
+              {
+                "provider": "google",
+                "source_id": "gsvModeNoDepth00000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeNoDepth00000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "31.23040000",
+                "lon": "121.47370000",
+                "year": "2021",
+                "month": "06",
+                "heading": "90",
+                "width": "1024",
+                "height": "512",
+                "zoom": "1",
+                "filename": "31.23040000,121.47370000_2021-06_gsvModeNoDepth00000000_d90_z1.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeNoDepth00000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              },
+              {
+                "provider": "google",
+                "source_id": "gsvModeOdd000000000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeOdd000000000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "35.65950000",
+                "lon": "139.70050000",
+                "year": "2021",
+                "month": "06",
+                "heading": "168",
+                "width": "832",
+                "height": "416",
+                "zoom": "1",
+                "filename": "35.65950000,139.70050000_2021-06_gsvModeOdd000000000000_d168_z1.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeOdd000000000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              },
+              {
+                "provider": "google",
+                "source_id": "gsvModeStandard0000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeStandard0000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "31.23040000",
+                "lon": "121.47370000",
+                "year": "2021",
+                "month": "06",
+                "heading": "90",
+                "width": "1024",
+                "height": "512",
+                "zoom": "1",
+                "filename": "31.23040000,121.47370000_2021-06_gsvModeStandard0000000_d90_z1.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeStandard0000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              }
+            ]
+          },
+          "download_run_summary.json": {
+            "json": {
+              "schemaVersion": 2,
+              "taskId": "<uuid>",
+              "type": "image-download",
+              "state": "completed",
+              "kernelState": "completed",
+              "createdAtMillis": "<volatile>",
+              "finishedAtMillis": "<volatile>",
+              "appVersion": "0.6.6",
+              "input": {
+                "sourceCount": 4,
+                "inputHash": "sha256:d68ff50f142019804e0888e9483f5a1c886239e88280441b2944fe9d78e0297c"
+              },
+              "config": {
+                "namespace": "gsv",
+                "assets": [
+                  {
+                    "kind": "image"
+                  }
+                ],
+                "settings": {
+                  "jpegQuality": 85,
+                  "metadataRetries": 2,
+                  "namingTemplate": "{lat},{lon}_{year}-{month}_{panoid}_d{heading}_z{zoom}.jpg",
+                  "panoramaMetadata": {
+                    "copyright": true,
+                    "panoId": true,
+                    "software": true,
+                    "xmp360": true
+                  },
+                  "resizeHeight": 0,
+                  "resizeWidth": 0,
+                  "sourceSizeMode": "manual",
+                  "tileRetries": 2,
+                  "workers": 2,
+                  "zoom": 1
+                },
+                "outputDir": "<workspace>/output/source",
+                "execution": {
+                  "mode": "local",
+                  "network": {
+                    "mode": "auto",
+                    "url": ""
+                  },
+                  "overwrite": false,
+                  "requestTimeoutSecs": 10,
+                  "maxResponseBytes": 67108864
+                }
+              },
+              "counts": {
+                "total": 4,
+                "completed": 4,
+                "success": 4,
+                "existing": 0,
+                "failed": 0,
+                "noMetadata": 0,
+                "noStreetview": 0,
+                "unfinished": 0,
+                "bytesWritten": 244125
+              },
+              "outputs": {
+                "manifestCsv": "<workspace>/output/source/download_manifest.csv",
+                "runSummaryJson": "<workspace>/output/source/download_run_summary.json",
+                "failedList": null,
+                "failedRetryJson": null
+              }
+            }
+          },
+          "failed_panoids.txt": {
+            "lines": []
+          },
+          "failed_retries.json": {
+            "json": []
+          }
+        }
+      }
+    },
+    {
+      "name": "depth-maps",
+      "exitCode": 0,
+      "summary": [
+        "done state=completed success=4 failed=0 exists=0 no_metadata=0 no_streetview=0"
+      ],
+      "requests": [
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeBadDepth0000000&zoom=0&x=0&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeNoDepth00000000&zoom=0&x=0&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=0&x=0&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeStandard0000000&zoom=0&x=0&y=0 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeBadDepth0000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeNoDepth00000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeOdd000000000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeStandard0000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200"
+      ],
+      "output": {
+        "files": {
+          "31.23040000,121.47370000_2021-06_gsvModeBadDepth0000000_d90_z0.depthmap.json": {
+            "json": {
+              "schemaVersion": 1,
+              "status": "error",
+              "panoid": "gsvModeBadDepth0000000",
+              "imagePath": "31.23040000,121.47370000_2021-06_gsvModeBadDepth0000000_d90_z0.jpg",
+              "depthMapPath": "",
+              "depthMapWidth": null,
+              "depthMapHeight": null,
+              "generatedAtMillis": "<volatile>",
+              "error": "Google 深度解码失败（exit code: 1）：PanoOn Python exception: index 28773 is out of bounds for axis 0 with size 15"
+            }
+          },
+          "31.23040000,121.47370000_2021-06_gsvModeBadDepth0000000_d90_z0.jpg": {
+            "bytes": 17775,
+            "sha256": "eb9091d31f4440e576d2e0102881b9e6963d328747212473ee8e9c86f17b1178"
+          },
+          "31.23040000,121.47370000_2021-06_gsvModeNoDepth00000000_d90_z0.depthmap.json": {
+            "json": {
+              "schemaVersion": 1,
+              "status": "missing",
+              "panoid": "gsvModeNoDepth00000000",
+              "imagePath": "31.23040000,121.47370000_2021-06_gsvModeNoDepth00000000_d90_z0.jpg",
+              "depthMapPath": "",
+              "depthMapWidth": null,
+              "depthMapHeight": null,
+              "generatedAtMillis": "<volatile>",
+              "error": "Street View metadata did not include a depth map."
+            }
+          },
+          "31.23040000,121.47370000_2021-06_gsvModeNoDepth00000000_d90_z0.jpg": {
+            "bytes": 17731,
+            "sha256": "739da5742a3f2aaba94c41e53b423471edb9d1811e1700d5f4682698bb291f6d"
+          },
+          "31.23040000,121.47370000_2021-06_gsvModeStandard0000000_d90_z0.depthmap.json": {
+            "json": {
+              "schemaVersion": 1,
+              "status": "saved",
+              "panoid": "gsvModeStandard0000000",
+              "imagePath": "31.23040000,121.47370000_2021-06_gsvModeStandard0000000_d90_z0.jpg",
+              "depthMapPath": "31.23040000,121.47370000_2021-06_gsvModeStandard0000000_d90_z0.depthmap.png",
+              "depthMapWidth": 64,
+              "depthMapHeight": 32,
+              "generatedAtMillis": "<volatile>",
+              "error": "",
+              "minimumDistanceMeters": 2.5030149911759816,
+              "maximumDistanceMeters": 825.1562977517449,
+              "validPixels": 1536,
+              "decoder": "streetlevel 0.12.13",
+              "previewEncoding": "linear-min-max-0-254-invalid-255"
+            }
+          },
+          "31.23040000,121.47370000_2021-06_gsvModeStandard0000000_d90_z0.depthmap.png": {
+            "bytes": 316,
+            "sha256": "71c18ad451e6555dfe5bd8a4b212d4f1b3c2e8e2ff44caf07393c44632859105"
+          },
+          "31.23040000,121.47370000_2021-06_gsvModeStandard0000000_d90_z0.jpg": {
+            "bytes": 17167,
+            "sha256": "20605f8696a0c3fb7e779969c902a41cfbc8d64b1a9bc063a4d5afda691aa551"
+          },
+          "35.65950000,139.70050000_2021-06_gsvModeOdd000000000000_d168_z0.depthmap.json": {
+            "json": {
+              "schemaVersion": 1,
+              "status": "saved",
+              "panoid": "gsvModeOdd000000000000",
+              "imagePath": "35.65950000,139.70050000_2021-06_gsvModeOdd000000000000_d168_z0.jpg",
+              "depthMapPath": "35.65950000,139.70050000_2021-06_gsvModeOdd000000000000_d168_z0.depthmap.png",
+              "depthMapWidth": 32,
+              "depthMapHeight": 16,
+              "generatedAtMillis": "<volatile>",
+              "error": "",
+              "minimumDistanceMeters": 2.5120964309407783,
+              "maximumDistanceMeters": 395.94408560698497,
+              "validPixels": 384,
+              "decoder": "streetlevel 0.12.13",
+              "previewEncoding": "linear-min-max-0-254-invalid-255"
+            }
+          },
+          "35.65950000,139.70050000_2021-06_gsvModeOdd000000000000_d168_z0.depthmap.png": {
+            "bytes": 190,
+            "sha256": "44a68fa445a4ff43d89b7378575ea0b0fa27b070c395669d8bb109ec4cfb1707"
+          },
+          "35.65950000,139.70050000_2021-06_gsvModeOdd000000000000_d168_z0.jpg": {
+            "bytes": 11175,
+            "sha256": "992437f3d2afc7583fed28cfa31fc61fd1cc8ddab6c1d233595f6d2f0b9cd452"
+          },
+          "download_manifest.csv": {
+            "header": [
+              "provider",
+              "source_id",
+              "captured_at",
+              "image_type",
+              "sequence_id",
+              "metadata_path",
+              "schemaVersion",
+              "panoid",
+              "status",
+              "stage",
+              "failure_stage",
+              "failure_category",
+              "lat",
+              "lon",
+              "year",
+              "month",
+              "heading",
+              "width",
+              "height",
+              "zoom",
+              "filename",
+              "depthMapStatus",
+              "depthMapPath",
+              "depthMapWidth",
+              "depthMapHeight",
+              "depthMapError",
+              "error",
+              "source",
+              "record_key",
+              "asset_kind",
+              "kernel_category"
+            ],
+            "rows": [
+              {
+                "provider": "google",
+                "source_id": "gsvModeBadDepth0000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeBadDepth0000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "31.23040000",
+                "lon": "121.47370000",
+                "year": "2021",
+                "month": "06",
+                "heading": "90",
+                "width": "512",
+                "height": "256",
+                "zoom": "0",
+                "filename": "31.23040000,121.47370000_2021-06_gsvModeBadDepth0000000_d90_z0.jpg",
+                "depthMapStatus": "error",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "Google 深度解码失败（exit code: 1）：PanoOn Python exception: index 28773 is out of bounds for axis 0 with size 15",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeBadDepth0000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              },
+              {
+                "provider": "google",
+                "source_id": "gsvModeNoDepth00000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeNoDepth00000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "31.23040000",
+                "lon": "121.47370000",
+                "year": "2021",
+                "month": "06",
+                "heading": "90",
+                "width": "512",
+                "height": "256",
+                "zoom": "0",
+                "filename": "31.23040000,121.47370000_2021-06_gsvModeNoDepth00000000_d90_z0.jpg",
+                "depthMapStatus": "missing",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "Street View metadata did not include a depth map.",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeNoDepth00000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              },
+              {
+                "provider": "google",
+                "source_id": "gsvModeOdd000000000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeOdd000000000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "35.65950000",
+                "lon": "139.70050000",
+                "year": "2021",
+                "month": "06",
+                "heading": "168",
+                "width": "416",
+                "height": "208",
+                "zoom": "0",
+                "filename": "35.65950000,139.70050000_2021-06_gsvModeOdd000000000000_d168_z0.jpg",
+                "depthMapStatus": "saved",
+                "depthMapPath": "35.65950000,139.70050000_2021-06_gsvModeOdd000000000000_d168_z0.depthmap.png",
+                "depthMapWidth": "32",
+                "depthMapHeight": "16",
+                "depthMapError": "",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeOdd000000000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              },
+              {
+                "provider": "google",
+                "source_id": "gsvModeStandard0000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeStandard0000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "31.23040000",
+                "lon": "121.47370000",
+                "year": "2021",
+                "month": "06",
+                "heading": "90",
+                "width": "512",
+                "height": "256",
+                "zoom": "0",
+                "filename": "31.23040000,121.47370000_2021-06_gsvModeStandard0000000_d90_z0.jpg",
+                "depthMapStatus": "saved",
+                "depthMapPath": "31.23040000,121.47370000_2021-06_gsvModeStandard0000000_d90_z0.depthmap.png",
+                "depthMapWidth": "64",
+                "depthMapHeight": "32",
+                "depthMapError": "",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeStandard0000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              }
+            ]
+          },
+          "download_run_summary.json": {
+            "json": {
+              "schemaVersion": 2,
+              "taskId": "<uuid>",
+              "type": "image-download",
+              "state": "completed",
+              "kernelState": "completed",
+              "createdAtMillis": "<volatile>",
+              "finishedAtMillis": "<volatile>",
+              "appVersion": "0.6.6",
+              "input": {
+                "sourceCount": 4,
+                "inputHash": "sha256:f777bed935c67f922595b0df9d53df887474c7f6d861c9a9652a56c6a5621e77"
+              },
+              "config": {
+                "namespace": "gsv",
+                "assets": [
+                  {
+                    "kind": "image"
+                  },
+                  {
+                    "kind": "depth/gsv"
+                  }
+                ],
+                "settings": {
+                  "jpegQuality": 85,
+                  "metadataRetries": 2,
+                  "namingTemplate": "{lat},{lon}_{year}-{month}_{panoid}_d{heading}_z{zoom}.jpg",
+                  "panoramaMetadata": {
+                    "copyright": true,
+                    "panoId": true,
+                    "software": true,
+                    "xmp360": true
+                  },
+                  "resizeHeight": 0,
+                  "resizeWidth": 0,
+                  "saveDepthMapMetadata": true,
+                  "saveDepthMaps": true,
+                  "sourceSizeMode": "manual",
+                  "tileRetries": 2,
+                  "workers": 2,
+                  "zoom": 0
+                },
+                "outputDir": "<workspace>/output/depth",
+                "execution": {
+                  "mode": "local",
+                  "network": {
+                    "mode": "auto",
+                    "url": ""
+                  },
+                  "overwrite": false,
+                  "requestTimeoutSecs": 10,
+                  "maxResponseBytes": 67108864
+                }
+              },
+              "counts": {
+                "total": 4,
+                "completed": 4,
+                "success": 4,
+                "existing": 0,
+                "failed": 0,
+                "noMetadata": 0,
+                "noStreetview": 0,
+                "unfinished": 0,
+                "bytesWritten": 63848
+              },
+              "outputs": {
+                "manifestCsv": "<workspace>/output/depth/download_manifest.csv",
+                "runSummaryJson": "<workspace>/output/depth/download_run_summary.json",
+                "failedList": null,
+                "failedRetryJson": null
+              }
+            }
+          },
+          "failed_panoids.txt": {
+            "lines": []
+          },
+          "failed_retries.json": {
+            "json": []
+          }
+        }
+      }
+    },
+    {
+      "name": "depth-metadata-only",
+      "exitCode": 0,
+      "summary": [
+        "done state=completed success=4 failed=0 exists=0 no_metadata=0 no_streetview=0"
+      ],
+      "requests": [
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeBadDepth0000000&zoom=0&x=0&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeNoDepth00000000&zoom=0&x=0&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeOdd000000000000&zoom=0&x=0&y=0 -> 200",
+        "GET streetviewpixels-pa.googleapis.com/v1/tile?cb_client=maps_sv.tactile&panoid=gsvModeStandard0000000&zoom=0&x=0&y=0 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeBadDepth0000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeNoDepth00000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeOdd000000000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200",
+        "GET www.google.com/maps/photometa/v1?authuser=0&hl=en&gl=us&pb=!1m4!1smaps_sv.tactile!11m2!2m1!1b1!2m2!1sen!2sus!3m3!1m2!1e2!2sgsvModeStandard0000000!4m57!1e1!1e2!1e3!1e4!1e5!1e6!1e8!1e12!2m1!1e1!4m1!1i48!5m1!1e1!5m1!1e2!6m1!1e1!6m1!1e2!9m36!1m3!1e2!2b1!3e2!1m3!1e2!2b0!3e3!1m3!1e3!2b1!3e2!1m3!1e3!2b0!3e3!1m3!1e8!2b0!3e3!1m3!1e1!2b0!3e3!1m3!1e4!2b0!3e3!1m3!1e10!2b1!3e2!1m3!1e10!2b0!3e3 -> 200"
+      ],
+      "output": {
+        "files": {
+          "31.23040000,121.47370000_2021-06_gsvModeBadDepth0000000_d90_z0.depthmap.json": {
+            "json": {
+              "schemaVersion": 1,
+              "status": "error",
+              "panoid": "gsvModeBadDepth0000000",
+              "imagePath": "31.23040000,121.47370000_2021-06_gsvModeBadDepth0000000_d90_z0.jpg",
+              "depthMapPath": "",
+              "depthMapWidth": null,
+              "depthMapHeight": null,
+              "generatedAtMillis": "<volatile>",
+              "error": "Google 深度解码失败（exit code: 1）：PanoOn Python exception: index 28773 is out of bounds for axis 0 with size 15"
+            }
+          },
+          "31.23040000,121.47370000_2021-06_gsvModeBadDepth0000000_d90_z0.jpg": {
+            "bytes": 17775,
+            "sha256": "eb9091d31f4440e576d2e0102881b9e6963d328747212473ee8e9c86f17b1178"
+          },
+          "31.23040000,121.47370000_2021-06_gsvModeNoDepth00000000_d90_z0.depthmap.json": {
+            "json": {
+              "schemaVersion": 1,
+              "status": "missing",
+              "panoid": "gsvModeNoDepth00000000",
+              "imagePath": "31.23040000,121.47370000_2021-06_gsvModeNoDepth00000000_d90_z0.jpg",
+              "depthMapPath": "",
+              "depthMapWidth": null,
+              "depthMapHeight": null,
+              "generatedAtMillis": "<volatile>",
+              "error": "Street View metadata did not include a depth map."
+            }
+          },
+          "31.23040000,121.47370000_2021-06_gsvModeNoDepth00000000_d90_z0.jpg": {
+            "bytes": 17731,
+            "sha256": "739da5742a3f2aaba94c41e53b423471edb9d1811e1700d5f4682698bb291f6d"
+          },
+          "31.23040000,121.47370000_2021-06_gsvModeStandard0000000_d90_z0.depthmap.json": {
+            "json": {
+              "schemaVersion": 1,
+              "status": "available",
+              "panoid": "gsvModeStandard0000000",
+              "imagePath": "31.23040000,121.47370000_2021-06_gsvModeStandard0000000_d90_z0.jpg",
+              "depthMapPath": "",
+              "depthMapWidth": 64,
+              "depthMapHeight": 32,
+              "generatedAtMillis": "<volatile>",
+              "error": "",
+              "minimumDistanceMeters": 2.5030149911759816,
+              "maximumDistanceMeters": 825.1562977517449,
+              "validPixels": 1536,
+              "decoder": "streetlevel 0.12.13",
+              "previewEncoding": "linear-min-max-0-254-invalid-255"
+            }
+          },
+          "31.23040000,121.47370000_2021-06_gsvModeStandard0000000_d90_z0.jpg": {
+            "bytes": 17167,
+            "sha256": "20605f8696a0c3fb7e779969c902a41cfbc8d64b1a9bc063a4d5afda691aa551"
+          },
+          "35.65950000,139.70050000_2021-06_gsvModeOdd000000000000_d168_z0.depthmap.json": {
+            "json": {
+              "schemaVersion": 1,
+              "status": "available",
+              "panoid": "gsvModeOdd000000000000",
+              "imagePath": "35.65950000,139.70050000_2021-06_gsvModeOdd000000000000_d168_z0.jpg",
+              "depthMapPath": "",
+              "depthMapWidth": 32,
+              "depthMapHeight": 16,
+              "generatedAtMillis": "<volatile>",
+              "error": "",
+              "minimumDistanceMeters": 2.5120964309407783,
+              "maximumDistanceMeters": 395.94408560698497,
+              "validPixels": 384,
+              "decoder": "streetlevel 0.12.13",
+              "previewEncoding": "linear-min-max-0-254-invalid-255"
+            }
+          },
+          "35.65950000,139.70050000_2021-06_gsvModeOdd000000000000_d168_z0.jpg": {
+            "bytes": 11175,
+            "sha256": "992437f3d2afc7583fed28cfa31fc61fd1cc8ddab6c1d233595f6d2f0b9cd452"
+          },
+          "download_manifest.csv": {
+            "header": [
+              "provider",
+              "source_id",
+              "captured_at",
+              "image_type",
+              "sequence_id",
+              "metadata_path",
+              "schemaVersion",
+              "panoid",
+              "status",
+              "stage",
+              "failure_stage",
+              "failure_category",
+              "lat",
+              "lon",
+              "year",
+              "month",
+              "heading",
+              "width",
+              "height",
+              "zoom",
+              "filename",
+              "depthMapStatus",
+              "depthMapPath",
+              "depthMapWidth",
+              "depthMapHeight",
+              "depthMapError",
+              "error",
+              "source",
+              "record_key",
+              "asset_kind",
+              "kernel_category"
+            ],
+            "rows": [
+              {
+                "provider": "google",
+                "source_id": "gsvModeBadDepth0000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeBadDepth0000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "31.23040000",
+                "lon": "121.47370000",
+                "year": "2021",
+                "month": "06",
+                "heading": "90",
+                "width": "512",
+                "height": "256",
+                "zoom": "0",
+                "filename": "31.23040000,121.47370000_2021-06_gsvModeBadDepth0000000_d90_z0.jpg",
+                "depthMapStatus": "error",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "Google 深度解码失败（exit code: 1）：PanoOn Python exception: index 28773 is out of bounds for axis 0 with size 15",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeBadDepth0000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              },
+              {
+                "provider": "google",
+                "source_id": "gsvModeNoDepth00000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeNoDepth00000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "31.23040000",
+                "lon": "121.47370000",
+                "year": "2021",
+                "month": "06",
+                "heading": "90",
+                "width": "512",
+                "height": "256",
+                "zoom": "0",
+                "filename": "31.23040000,121.47370000_2021-06_gsvModeNoDepth00000000_d90_z0.jpg",
+                "depthMapStatus": "missing",
+                "depthMapPath": "",
+                "depthMapWidth": "",
+                "depthMapHeight": "",
+                "depthMapError": "Street View metadata did not include a depth map.",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeNoDepth00000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              },
+              {
+                "provider": "google",
+                "source_id": "gsvModeOdd000000000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeOdd000000000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "35.65950000",
+                "lon": "139.70050000",
+                "year": "2021",
+                "month": "06",
+                "heading": "168",
+                "width": "416",
+                "height": "208",
+                "zoom": "0",
+                "filename": "35.65950000,139.70050000_2021-06_gsvModeOdd000000000000_d168_z0.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "32",
+                "depthMapHeight": "16",
+                "depthMapError": "",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeOdd000000000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              },
+              {
+                "provider": "google",
+                "source_id": "gsvModeStandard0000000",
+                "captured_at": "",
+                "image_type": "panorama",
+                "sequence_id": "",
+                "metadata_path": "",
+                "schemaVersion": "1",
+                "panoid": "gsvModeStandard0000000",
+                "status": "success",
+                "stage": "done",
+                "failure_stage": "",
+                "failure_category": "",
+                "lat": "31.23040000",
+                "lon": "121.47370000",
+                "year": "2021",
+                "month": "06",
+                "heading": "90",
+                "width": "512",
+                "height": "256",
+                "zoom": "0",
+                "filename": "31.23040000,121.47370000_2021-06_gsvModeStandard0000000_d90_z0.jpg",
+                "depthMapStatus": "disabled",
+                "depthMapPath": "",
+                "depthMapWidth": "64",
+                "depthMapHeight": "32",
+                "depthMapError": "",
+                "error": "",
+                "source": "gsv",
+                "record_key": "gsv:gsvModeStandard0000000",
+                "asset_kind": "image/equirect",
+                "kernel_category": ""
+              }
+            ]
+          },
+          "download_run_summary.json": {
+            "json": {
+              "schemaVersion": 2,
+              "taskId": "<uuid>",
+              "type": "image-download",
+              "state": "completed",
+              "kernelState": "completed",
+              "createdAtMillis": "<volatile>",
+              "finishedAtMillis": "<volatile>",
+              "appVersion": "0.6.6",
+              "input": {
+                "sourceCount": 4,
+                "inputHash": "sha256:bd142437461c3c174afca69a2dc8e0d28b530648beb14864fab8f147e6fec4e7"
+              },
+              "config": {
+                "namespace": "gsv",
+                "assets": [
+                  {
+                    "kind": "image"
+                  },
+                  {
+                    "kind": "depth/gsv"
+                  }
+                ],
+                "settings": {
+                  "jpegQuality": 85,
+                  "metadataRetries": 2,
+                  "namingTemplate": "{lat},{lon}_{year}-{month}_{panoid}_d{heading}_z{zoom}.jpg",
+                  "panoramaMetadata": {
+                    "copyright": true,
+                    "panoId": true,
+                    "software": true,
+                    "xmp360": true
+                  },
+                  "resizeHeight": 0,
+                  "resizeWidth": 0,
+                  "saveDepthMapMetadata": true,
+                  "saveDepthMaps": false,
+                  "sourceSizeMode": "manual",
+                  "tileRetries": 2,
+                  "workers": 2,
+                  "zoom": 0
+                },
+                "outputDir": "<workspace>/output/depth-metadata",
+                "execution": {
+                  "mode": "local",
+                  "network": {
+                    "mode": "auto",
+                    "url": ""
+                  },
+                  "overwrite": false,
+                  "requestTimeoutSecs": 10,
+                  "maxResponseBytes": 67108864
+                }
+              },
+              "counts": {
+                "total": 4,
+                "completed": 4,
+                "success": 4,
+                "existing": 0,
+                "failed": 0,
+                "noMetadata": 0,
+                "noStreetview": 0,
+                "unfinished": 0,
+                "bytesWritten": 63848
+              },
+              "outputs": {
+                "manifestCsv": "<workspace>/output/depth-metadata/download_manifest.csv",
+                "runSummaryJson": "<workspace>/output/depth-metadata/download_run_summary.json",
+                "failedList": null,
+                "failedRetryJson": null
+              }
+            }
+          },
+          "failed_panoids.txt": {
+            "lines": []
+          },
+          "failed_retries.json": {
+            "json": []
+          }
+        }
+      }
+    }
+  ],
+  "unmatchedRequests": []
+}

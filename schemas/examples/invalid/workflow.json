@@ -1,0 +1,6 @@
+[
+  { "case": "region mode without a region", "path": "", "base": "workflow.mapillary-region.json", "patch": { "region": null } },
+  { "case": "ids mode without input", "path": "", "base": "workflow.gsv-ids-file.json", "patch": { "input": null } },
+  { "case": "unknown execution mode", "path": "/acquisition/execution", "base": "workflow.mapillary-region.json", "patch": { "acquisition": { "assets": [ { "kind": "image" } ], "execution": "worker", "settings": {} } } },
+  { "case": "parameter of unknown type", "path": "/parameters/0/type", "base": "workflow.mapillary-region.json", "patch": { "parameters": [ { "name": "region", "type": "date", "required": true, "label": { "en": "Region" } } ] } }
+]

@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://panoon.local/schema/runtime-event-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "eventId", "timestamp", "monotonicMs", "sequence", "level", "component", "event", "message", "hostId", "runId", "processInstanceId", "producerId", "pid", "parentProcessInstanceId", "context", "data", "error", "contentLimits"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "eventId": {"$ref": "#/$defs/uuid"},
+    "timestamp": {"type": "string", "format": "date-time"},
+    "monotonicMs": {"type": "number", "minimum": 0},
+    "sequence": {"type": "integer", "minimum": 1},
+    "writerSequence": {"type": "integer", "minimum": 1},
+    "level": {"enum": ["debug", "info", "warn", "error", "fatal"]},
+    "component": {"enum": ["frontend", "desktop", "web", "cli", "worker", "controller", "area-execution", "metadata", "terminal", "mcp", "maintenance"]},
+    "event": {"type": "string", "pattern": "^[a-z][a-z0-9_.]+$", "maxLength": 100},
+    "message": {"type": "string", "maxLength": 16384},
+    "hostId": {"$ref": "#/$defs/uuid"},
+    "runId": {"$ref": "#/$defs/uuid"},
+    "processInstanceId": {"$ref": "#/$defs/uuid"},
+    "producerId": {"$ref": "#/$defs/uuid"},
+    "pid": {"type": "integer", "minimum": 1},
+    "parentProcessInstanceId": {"anyOf": [{"$ref": "#/$defs/uuid"}, {"type": "null"}]},
+    "context": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "originRunId": {"$ref": "#/$defs/uuid"}, "traceId": {"$ref": "#/$defs/uuid"},
+        "operationId": {"$ref": "#/$defs/id"}, "parentOperationId": {"$ref": "#/$defs/id"},
+        "requestId": {"$ref": "#/$defs/uuid"}, "collectionRequestId": {"$ref": "#/$defs/id"},
+        "sessionId": {"$ref": "#/$defs/id"}, "batchId": {"$ref": "#/$defs/id"},
+        "jobId": {"$ref": "#/$defs/id"}, "executionId": {"$ref": "#/$defs/id"},
+        "taskId": {"$ref": "#/$defs/id"}, "workerId": {"$ref": "#/$defs/id"}, "windowId": {"$ref": "#/$defs/id"}
+      }
+    },
+    "data": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "version": {}, "buildId": {}, "os": {}, "arch": {}, "runtimeVersion": {},
+        "configuration": {}, "configurationSource": {}, "action": {}, "stage": {},
+        "outcome": {}, "reason": {}, "durationMs": {}, "provider": {}, "method": {},
+        "endpointName": {}, "attempt": {}, "timeoutMs": {}, "statusCode": {},
+        "bytesRead": {}, "bytesWritten": {}, "networkRoute": {}, "count": {},
+        "successCount": {}, "failedCount": {}, "total": {}, "completed": {},
+        "pathHint": {}, "fileKind": {}, "exitCode": {}, "signal": {}, "childPid": {},
+        "childProcessInstanceId": {}, "errorCount": {}, "lastPersistedSequence": {},
+        "unconfirmedSequence": {}, "stackUnavailableReason": {}, "summary": {},
+        "geometryType": {}, "probeCount": {}, "recordCount": {}, "dependencyVersions": {},
+        "requestDiagnostics": {}, "leaseId": {}, "reportId": {}, "revision": {},
+        "incidentId": {}, "source": {}, "from": {}, "to": {}, "windowMs": {},
+        "minimumDurationMs": {}, "maximumDurationMs": {}, "lastStatus": {}, "capacityBytes": {}
+      }
+    },
+    "error": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/error"}]},
+    "contentLimits": {
+      "type": "object", "additionalProperties": false,
+      "required": ["truncated", "fields"],
+      "properties": {
+        "truncated": {"type": "boolean"}, "fields": {"type": "array", "items": {"type": "string"}},
+        "originalBytes": {"type": "integer", "minimum": 0}, "retainedBytes": {"type": "integer", "minimum": 0}
+      }
+    }
+  },
+  "allOf": [{"if": {"properties": {"level": {"enum": ["error", "fatal"]}}}, "then": {"properties": {"error": {"$ref": "#/$defs/error"}}}}],
+  "$defs": {
+    "uuid": {"type": "string", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"},
+    "id": {"type": "string", "minLength": 1, "maxLength": 256},
+    "error": {
+      "type": "object", "additionalProperties": false,
+      "required": ["errorId", "incidentId", "name", "code", "message", "stack", "causes", "origin", "retryable", "details"],
+      "properties": {
+        "errorId": {"$ref": "#/$defs/uuid"}, "incidentId": {"$ref": "#/$defs/uuid"},
+        "name": {"type": "string", "maxLength": 256}, "code": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,127}$", "maxLength": 128},
+        "message": {"type": "string", "maxLength": 16384}, "stack": {"type": ["string", "null"], "maxLength": 65536},
+        "causes": {"type": "array", "maxItems": 128, "items": {"type": "object"}},
+        "origin": {"type": "string", "maxLength": 256}, "retryable": {"type": "boolean"}, "details": {"type": "object"}
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+*.sh text eol=lf
+*.mjs text eol=lf
+*.cjs text eol=lf
+# The Tauri CLI and the MCP build rewrite these files with LF endings. Checking
+# them out with LF too keeps a Windows build from leaving them modified.
+src-tauri/Cargo.toml text eol=lf
+src-tauri/gen/schemas/*.json text eol=lf
+mcp/integration.json text eol=lf
+# 扩展示例的 SHA256 对应原始文件字节。
+examples/metadata-operations/capture-year/** -text
+# Plugin packages are verified by the SHA-256 of their bytes (design §7.1).
+scripts/fixtures/plugins/fake-source/** -text
+scripts/fixtures/plugins/fake-source-py/** -text
+scripts/fixtures/plugins/nonconforming/** -text
+plugins/** -text

@@ -1,0 +1,122 @@
+// Documented Esri color facts, mapped by original PanoOne theme code.
+// Source/license metadata is retained with the unchanged raw role values.
+import { readFileSync } from "node:fs";
+import { contrast, mix, readable, rgb } from "./everforest.mjs";
+
+export { contrast };
+export const palette = JSON.parse(readFileSync(new URL("../../src/themes/calcite-palette.json", import.meta.url), "utf8"));
+
+// Match the official dark Input/Textarea's input/30 over an opaque parent.
+// Round toward the text endpoint's worst case so an 8-bit compositor's rounding
+// cannot turn a just-passing opaque check into a failing rendered placeholder.
+export function compositeSurface(overlay, background, opacity, dark) {
+  const front = rgb(overlay), back = rgb(background);
+  return `#${back.map((channel, index) => {
+    const value = channel + (front[index] - channel) * opacity;
+    return (dark ? Math.ceil(value) : Math.floor(value)).toString(16).padStart(2, "0");
+  }).join("")}`;
+}
+
+export function semanticTheme(variant) {
+  const c = variant.colors;
+  const endpoint = variant.dark ? "#ffffff" : "#000000";
+  const inverseEndpoint = variant.dark ? "#000000" : "#ffffff";
+  // Blue is reserved for interaction; status surfaces remain neutral. Map-data
+  // colors are owned by the map and never derive from these UI surface roles.
+  const accent = mix(c["surface-4"], c.brand, variant.dark ? 0.14 : 0.08);
+  const surfaces = [c["surface-1"], c["surface-2"], c["surface-3"], c["surface-4"], accent];
+  const input = readable(c["border-input"], surfaces, 3, endpoint);
+  const inputSurfaces = variant.dark ? [c["surface-1"], c["surface-2"]]
+    .map(surface => compositeSurface(input, surface, 0.3, true)) : [];
+  const text = (seed) => readable(seed, surfaces, 4.5, endpoint);
+  const inverse = (background) => readable(c["text-inverse"], [background], 4.5, inverseEndpoint);
+  const foreground = text(c["text-1"]);
+  const primary = text(c.brand);
+  const destructive = text(c["status-danger"]);
+  const ring = readable(c.brand, surfaces, 3, endpoint);
+  const tokens = {
+    "outer-background": c["surface-1"],
+    background: c["surface-1"],
+    foreground,
+    card: c["surface-2"],
+    "card-foreground": foreground,
+    popover: c["surface-2"],
+    "popover-foreground": foreground,
+    primary,
+    "primary-foreground": inverse(primary),
+    secondary: c["surface-3"],
+    "secondary-foreground": foreground,
+    muted: c["surface-3"],
+    "muted-foreground": readable(c["text-3"], [...surfaces, ...inputSurfaces], 4.5, endpoint),
+    accent,
+    "accent-foreground": primary,
+    destructive,
+    "destructive-foreground": inverse(destructive),
+    "destructive-bg": c["surface-3"],
+    success: text(c["status-success"]),
+    "success-bg": c["surface-3"],
+    warning: text(c["status-warning"]),
+    "warning-bg": c["surface-3"],
+    info: text(c["status-info"]),
+    "info-bg": c["surface-3"],
+    link: text(c["text-link"]),
+    border: c["border-1"],
+    input,
+    ring,
+    sidebar: c["surface-3"],
+    "sidebar-foreground": foreground,
+    "sidebar-primary": primary,
+    "sidebar-primary-foreground": inverse(primary),
+    "sidebar-accent": accent,
+    "sidebar-accent-foreground": primary,
+    "sidebar-border": c["border-1"],
+    "sidebar-ring": ring,
+    "chart-1": c.brand,
+    "chart-2": c["status-info"],
+    "chart-3": c["status-success"],
+    "chart-4": c["status-warning"],
+    "chart-5": c["status-danger"],
+    overlay: "rgb(0 0 0 / 0.56)",
+    shadow: variant.dark ? "rgb(0 0 0 / 0.24)" : "rgb(0 0 0 / 0.10)",
+  };
+
+  const pairs = [];
+  const declaredSurfaces = ["outer-background", "background", "card", "popover", "sidebar", "secondary", "muted", "accent", "success-bg", "warning-bg", "info-bg", "destructive-bg"];
+  for (const name of ["foreground", "muted-foreground", "primary", "destructive", "success", "warning", "info", "link"]) {
+    for (const surface of declaredSurfaces) pairs.push({ foreground: name, background: surface, minimum: 4.5 });
+  }
+  for (const [front, back] of [["card-foreground", "card"], ["popover-foreground", "popover"], ["primary-foreground", "primary"], ["secondary-foreground", "secondary"], ["accent-foreground", "accent"], ["destructive-foreground", "destructive"], ["sidebar-foreground", "sidebar"], ["sidebar-primary-foreground", "sidebar-primary"], ["sidebar-accent-foreground", "sidebar-accent"]]) {
+    pairs.push({ foreground: front, background: back, minimum: 4.5 });
+  }
+  for (const name of ["input", "ring", "sidebar-ring"]) {
+    for (const surface of declaredSurfaces) pairs.push({ foreground: name, background: surface, minimum: 3 });
+  }
+  if (variant.dark) for (const background of ["background", "card"]) {
+    for (const foreground of ["foreground", "muted-foreground"]) {
+      pairs.push({ foreground, background, overlay: "input", opacity: 0.3, minimum: 4.5 });
+    }
+  }
+  return { tokens, pairs };
+}
+
+export function generatedCss() {
+  const blocks = [
+    "/* Generated by node scripts/theme/generate-calcite.mjs. Do not hand edit.",
+    " * Documented Calcite color roles/values: COPYRIGHT © 2025 Esri.",
+    " * https://developers.arcgis.com/calcite-design-system/foundations/colors/",
+    " * Retrieved 2026-11-06. Upstream material: Esri Master License Agreement.",
+    " * Source/license details: calcite-palette.json and README.md.",
+    " * No Calcite runtime copied. Semantic adapters are original PanoOne code.",
+    " * Text/control adjustments include opaque and dark input/30 contrast pairs. */",
+    "",
+  ];
+  for (const [name, variant] of Object.entries(palette.variants)) {
+    const selectors = [`:root[data-palette="calcite"][data-theme="${name}"]`];
+    if (name === palette.default) selectors.unshift(":root");
+    blocks.push(`${selectors.join(",\n")} {`, `  color-scheme: ${name};`);
+    for (const [key, value] of Object.entries(variant.colors)) blocks.push(`  --calcite-color-${key}: ${value};`);
+    for (const [key, value] of Object.entries(semanticTheme(variant).tokens)) blocks.push(`  --${key}: ${value};`);
+    blocks.push("}", "");
+  }
+  return blocks.join("\n");
+}

@@ -1,0 +1,480 @@
+.session-shell { display: flex; align-items: flex-start; gap: 20px; width: 100%; min-width: 0; }
+.session-shell > .session-workspace { flex: 1 1 auto; min-width: 0; margin: 0; }
+.session-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; width: 100%; min-width: 0; margin: 0 auto; padding: 8px 0 0; container-type: inline-size; }
+.session-workspace[hidden], .session-workspace [hidden] { display: none !important; }
+.session-workspace .session-card { width: 100%; min-width: 0; }
+.session-disabled-fieldset { width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
+.session-card-region { min-width: 0; }
+/* The run card with its preview or result right below it (and the tour's spotlight around both). */
+.session-run-group { display: grid; gap: 20px; }
+.session-run-group > .download-runtime { padding-bottom: 0; }
+.session-external-ways { gap: 4px; }
+/* Download page: the setup beside the run and its history once both fit, else one column. Two columns start where each
+   still holds the two execution choices side by side (14rem each): 64rem, 896px at the 14px root, while the default
+   1280px window gives 1014px. Each column is a size container, so the form's and the run card's narrow-width rules
+   follow their column rather than the page. */
+.session-download-columns { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.session-download-column { display: grid; gap: 20px; min-width: 0; align-content: start; container-type: inline-size; }
+.session-download-column:empty { display: none; }
+@container (min-width: 64rem) { .session-download-columns[data-split="true"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+.session-card-header { padding-bottom: 0; }
+.session-card-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.session-card-content { display: grid; gap: 16px; }
+.session-workspace label { display: grid; gap: 7px; min-width: 0; font-size: 13px; }
+.session-workspace [data-slot="select-trigger"], .session-workspace [data-slot="textarea"] { width: 100%; min-width: 0; }
+.session-workspace [data-slot="textarea"] { min-height: 100px; font-family: var(--app-font-mono); resize: vertical; }
+.session-workspace input[type="checkbox"] { width: 16px; height: 16px; }
+.session-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.session-bounds { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.session-range-mode { max-width: 440px; }
+.session-actions, .session-path, .session-heading, .session-statistics { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+/* Capture-date heatmap under the batch statistics; the grid fits its columns to the card. */
+.session-capture-activity { margin-top: 4px; }
+.session-heading { justify-content: space-between; }
+.session-heading h2 { overflow-wrap: anywhere; }
+.session-path { flex-wrap: nowrap; }
+.session-path input { flex: 1; min-width: 0; }
+.session-actions [data-slot="select-trigger"] { width: auto; max-width: 100%; }
+.session-description { margin: 0; color: var(--muted-foreground); font-size: 12px; line-height: 1.8; }
+.session-path-text { margin: 0; overflow-wrap: anywhere; font-size: 12px; color: var(--muted-foreground); }
+.session-error { white-space: pre-wrap; overflow-wrap: anywhere; padding: 14px; }
+/* While the page scrolls, the progress sticks 8 px below the page header instead of under it (src/lib/workspaceHeader.ts). */
+.session-progress { position: sticky; top: calc(var(--workspace-header-offset, 0px) + 8px); z-index: 28; display: grid; gap: 10px; padding: 15px; }
+.session-progress [data-slot="progress"] { width: 100%; height: 10px; }
+.session-map { width: min(100%, 72vh); min-width: 0; height: auto; aspect-ratio: 1; margin-inline: auto; border-radius: var(--corner-panel); border: 1px solid var(--border); z-index: 0; }
+/* Leaflet dragging writes inline outline:none; retain this interaction indicator. */
+.session-map[data-focused="true"] { outline: 2px solid var(--ring) !important; outline-offset: 2px; }
+.session-map-center { background: #ffffff; border: 3px solid #0f766e; border-radius: 50%; cursor: move; }
+.session-map-vertex { background: #ffffff; border: 2px solid #b86a35; border-radius: 50%; box-shadow: 0 1px 5px #0004; }
+.session-map-corner { background: #b86a35; border: 2px solid #ffffff; border-radius: 4px; box-shadow: 0 1px 6px #0007; cursor: grab; }
+.session-map-corner:active { cursor: grabbing; }
+.session-step { display: grid; min-width: 0; gap: 12px; }
+.session-steps { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; gap: 12px; }
+.session-table { overflow: auto; max-height: 370px; }
+.session-unsupported { color: var(--muted-foreground); font-size: 12px; }
+.session-external > .view-panel { padding: 10px 0 0; }
+.session-empty { text-align: center; padding: 30px 16px; color: var(--muted-foreground); }
+.session-card-title svg { flex: 0 0 auto; }
+.session-heading .session-actions { justify-content: flex-end; }
+.session-path-text { color: var(--muted-foreground); font-family: var(--app-font-mono); font-size: 12px; }
+.session-description { line-height: 1.65; }
+.flow-file-panel { display: grid; gap: 12px; margin: 12px 0 15px; }
+.flow-file-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.flow-file-heading > div { display: grid; gap: 5px; }
+.flow-file-heading strong { font-size: 13px; }
+.flow-file-heading small { max-width: 640px; color: var(--muted-foreground); font-size: 12px; line-height: 1.5; }
+.flow-file-fields { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); gap: 10px; }
+.flow-file-fields label { display: grid; gap: 5px; font-size: 13px; }
+.flow-file-fields [data-slot="textarea"] { width: 100%; min-height: 62px; resize: vertical; font-size: 12px; }
+@container (max-width: 640px) {
+  .session-bounds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .session-map { width: min(100%, 72vh); aspect-ratio: 1; }
+}
+@container (max-width: 560px) {
+  .flow-file-fields { grid-template-columns: minmax(0, 1fr); }
+  .flow-file-heading { flex-direction: column; }
+}
+@container (max-width: 360px) {
+  .session-fields { grid-template-columns: minmax(0, 1fr); }
+  .session-map { width: min(100%, 72vh); }
+  .session-path { flex-wrap: wrap; }
+  .session-path input { flex-basis: 100%; }
+}
+
+/* 区域绘制：整体拖拽光标 + 范围方式分段按钮 */
+.session-map-region-draggable { cursor: move; }
+.session-range-mode { display: grid; gap: 7px; font-size: 13px; }
+.session-range-toggle { width: 100%; flex-wrap: wrap; }
+.session-area-selection { max-width: none; gap: 10px; }
+.session-area-selection .session-range-toggle { justify-content: flex-start; }
+.session-batch-range { display: grid; gap: 8px; padding: 12px; }
+.session-batch-range > label { max-width: 520px; }
+
+/* P5-S5: Worker-mode pairing panel and the remote-Worker metadata gate. */
+.session-worker-pairing { display: grid; gap: 8px; margin-top: 6px; padding: 12px; }
+.session-controller-panel { display: grid; gap: 12px; margin-top: 6px; padding: 12px; }
+.session-controller-panel .session-heading strong { font-size: 14px; }
+
+/* Download compositions: official fields and items own control/surface styling. */
+.session-download-basics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 16px; }
+.session-download-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+.session-download-legend { display: flex; align-items: center; gap: 10px; }
+.session-workspace[data-view="download"] [data-slot="badge"] { font-size: 12px; }
+.session-download-manual { display: grid; gap: 16px; padding-top: 12px; }
+.session-download-summary { gap: 8px; }
+.session-download-summary [data-slot="item-content"] { min-width: 0; }
+.session-download-summary [data-slot="item-description"] { display: block; overflow: visible; -webkit-line-clamp: unset; overflow-wrap: anywhere; }
+/* A failed action is reported in the page, under the sticky header, with its recovery actions. */
+.session-error-notice { scroll-margin-top: 96px; }
+.session-error-notice-body { display: grid; gap: 8px; }
+.session-error-notice-body p.session-error-notice-summary { margin: 0; color: var(--foreground); overflow-wrap: anywhere; }
+.session-error-notice-body p.session-error-notice-hint { margin: 0; }
+.session-error-notice-details pre { max-height: 240px; margin: 4px 0 0; overflow: auto; padding: 10px 12px; border-radius: var(--radius-md); background: var(--muted); color: var(--foreground); font-family: var(--app-font-mono); font-size: 12px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.session-error-notice-details [data-slot="collapsible-trigger"][data-state="open"] svg { transform: rotate(180deg); }
+/* Open disclosures point their trailing chevron up, as on the Activity, Plugins and Preferences pages. */
+.session-workspace [data-slot="collapsible-trigger"][data-state="open"] > svg:last-child { transform: rotate(180deg); }
+.session-error-notice-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Execution choices sit side by side when there is room, so they read as alternatives. */
+.session-execution { gap: 8px; }
+.session-execution-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 8px; }
+.session-download-map .session-map { width: 100%; height: clamp(280px, 40vh, 420px); aspect-ratio: auto; margin-top: 12px; }
+.session-download-form .session-path { align-items: start; }
+/* A column or a narrow window: name and preset share the row until 400px. */
+@container (max-width: 640px) {
+  .session-download-basics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .session-download-counts { grid-template-columns: minmax(0, 1fr); }
+  .session-download-form .session-path { flex-wrap: wrap; }
+  .session-download-form .session-path input { flex-basis: 100%; }
+}
+@container (max-width: 400px) {
+  .session-download-basics { grid-template-columns: minmax(0, 1fr); }
+}
+.session-gate-banner { margin: 4px 0; padding: 10px 14px; font-size: 13px; }
+/* Project workspace uses the same restrained surface language. */
+
+.metadata-processing-actions {
+  justify-content: flex-end;
+  margin-top: -8px;
+}
+
+.metadata-processing-card > legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.metadata-step-actions {
+  align-items: flex-end;
+}
+
+.metadata-step-actions [data-slot="select-trigger"] {
+  min-width: 0;
+  width: 100%;
+}
+
+.metadata-operation-field { flex: 1 1 240px; min-width: 0; max-width: 440px; }
+.session-filter-condition { align-items: flex-end; }
+.session-filter-condition > [data-slot="field"] { flex: 1 1 150px; min-width: 0; }
+.session-filter-condition [data-slot="select-trigger"] { width: 100%; }
+.session-filter-preview { display: grid; gap: 8px; }
+.session-filter-editor { display: grid; gap: 12px; min-width: 0; }
+.metadata-flow-disclosure > [data-slot="collapsible-content"] { padding-top: 12px; }
+.metadata-map-disclosure { display: grid; gap: 10px; min-width: 0; }
+.metadata-map-trigger { justify-self: start; }
+.metadata-scope-summary { display: grid; gap: 8px; min-width: 0; }
+.metadata-scope-summary strong, .metadata-saved-receipt { overflow-wrap: anywhere; }
+.metadata-inspection .session-table { font-variant-numeric: tabular-nums; }
+.metadata-cell-detail { display: inline-block; text-decoration: underline dotted; text-underline-offset: 3px; }
+.session-project-path, .session-status-badge { font-size: 12px; }
+
+.metadata-result-name {
+  max-width: 520px;
+}
+
+.metadata-step-controls {
+  gap: 4px;
+}
+
+.metadata-processing-card {
+  gap: 12px;
+}
+
+.metadata-processing-card .session-card-content { gap: 12px; }
+
+.metadata-processing-card .flow-file-panel {
+  margin: 0;
+}
+
+.metadata-processing-card .session-steps {
+  gap: 8px;
+}
+
+.session-empty-steps {
+  margin: 0;
+  padding: 2px 0;
+  font-size: 12px;
+}
+
+.metadata-processing-submit {
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+/* Project hand-off loading state: dim the previous view so a slow metadata
+   runtime never looks like a frozen, half-editable project. The dimmed part is
+   also inert (SessionWorkspace.tsx), so it takes no keyboard or pointer input. */
+.session-workspace[data-loading="true"] > :not(.session-project-loading) {
+  opacity: .25;
+  filter: saturate(.65);
+}
+
+/* Sticks 8px below the sticky page header instead of sliding under it (src/lib/workspaceHeader.ts). */
+.session-project-loading {
+  position: sticky;
+  top: calc(var(--workspace-header-offset, 0px) + 8px);
+  scroll-margin-top: calc(var(--workspace-header-offset, 0px) + 8px);
+  z-index: 30;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 18px;
+  padding: 22px;
+}
+
+.session-project-loading-spinner {
+  color: var(--primary);
+  animation: session-project-spin 1s linear infinite;
+}
+
+.session-project-loading-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.session-project-loading-copy strong {
+  color: var(--primary);
+  font-size: 16px;
+}
+
+.session-project-loading-copy span {
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+/* The path is the only place that says which folder is opening: wrap it instead of cutting it. */
+.session-project-loading-copy code {
+  color: var(--muted-foreground);
+  font-family: var(--app-font-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.session-project-loading-live {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 12px;
+}
+
+.session-project-loading-stage {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.session-project-loading .session-description {
+  grid-column: 1 / -1;
+}
+
+.session-elapsed {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@keyframes session-project-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-project-loading-spinner { animation: none; }
+}
+
+/* Area selection: numbered guidance around the map, live discovery points. */
+.session-range-mode {
+  display: grid;
+  gap: 10px;
+  max-width: none;
+  padding: 14px;
+}
+
+.session-range-mode .session-range-toggle {
+  flex-wrap: wrap;
+}
+
+.session-step-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.session-step-heading strong {
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.session-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.session-map-guide {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+}
+
+.session-map-guide p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.session-map-guide-hint {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.session-live-points {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 12px;
+  font-size: 12px;
+}
+
+.session-warning {
+  padding: 10px 12px;
+}
+
+.session-download-notice {
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+/* Retain the task-specific progress size while the shadcn primitive owns its track. */
+.download-progress-bar {
+  height: 12px;
+  margin: 14px 0 10px;
+}
+
+/* Unknown total: a short segment sweeps the track, so nothing reads as a real amount. The primitive
+   positions its indicator with an inline transform, which only !important can set aside. */
+.download-progress-bar[data-indeterminate="true"] [data-slot="progress-indicator"] {
+  flex: none;
+  width: 30%;
+  transform: none !important;
+  animation: download-progress-sweep 1.6s ease-in-out infinite;
+}
+
+@keyframes download-progress-sweep {
+  from { translate: -100% 0; }
+  to { translate: 335% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .download-progress-bar[data-indeterminate="true"] [data-slot="progress-indicator"] {
+    width: 100%;
+    opacity: 0.35;
+    animation: none;
+  }
+}
+
+.session-progress-percent {
+  min-width: 3.2em;
+  color: var(--primary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keep the progress track and subsequent counters anchored as the job changes state. */
+.session-run-status { min-block-size: 1lh; }
+.session-run-counts { font-variant-numeric: tabular-nums; }
+.session-run-counts > span { white-space: nowrap; }
+.session-run-counts bdi { display: inline-block; min-inline-size: var(--count-width); text-align: end; }
+
+.session-run-controls {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-block-start: -16px;
+  transition: grid-template-rows 240ms ease-out;
+}
+.session-run-controls[data-open="false"] { grid-template-rows: 0fr; visibility: hidden; }
+.session-run-controls-clip { min-block-size: 0; overflow: hidden; }
+.session-run-controls[data-open="true"]:focus-within .session-run-controls-clip { overflow: visible; }
+.session-run-buttons > button[aria-hidden="true"] { visibility: hidden; }
+.session-run-buttons { display: grid; gap: 16px; padding-block-start: 16px; }
+/* Every run-column width (two columns) and narrow windows: the status line can wrap, so it keeps two lines. */
+@container (max-width: 640px) {
+  .session-run-status { min-block-size: 2lh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .session-run-controls { transition: none; }
+}
+
+/* Area workbench: official primitives own their surfaces and interaction states. */
+.session-project-overview { min-width: 0; }
+.session-project-overview .session-heading { gap: 8px 16px; }
+.session-project-name { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.session-project-details { display: grid; gap: 12px; padding-block: 12px; }
+.session-area-workbench { display: grid; gap: 16px; }
+.session-area-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.session-area-selection { display: grid; gap: 12px; }
+.session-area-map-card .session-card-content { gap: 12px; }
+.session-area-map-card .session-map { width: 100%; height: clamp(300px, 43vh, 480px); aspect-ratio: auto; }
+.session-area-map-card .session-steps { gap: 10px; }
+.session-area-map-card .session-range-toggle { width: 100%; gap: 6px; }
+.session-area-map-card .session-range-toggle [data-slot="toggle-group-item"] { min-width: 0; height: auto; min-height: 32px; white-space: normal; }
+.session-area-settings .session-fields { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.session-area-settings .session-fields:has([data-slot="checkbox"]) { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.session-area-file-actions { display: grid; gap: 12px; padding-top: 12px; }
+.session-collection-plan { display: grid; gap: 8px; justify-items: start; container-type: inline-size; }
+.session-plan-result { inline-size: 100%; block-size: 3lh; overflow: auto; overflow-wrap: anywhere; }
+@container (max-width: 360px) {
+  .session-plan-result { block-size: 4lh; }
+}
+.session-coordinate-feedback { display: grid; }
+.session-coordinate-feedback > * { grid-area: 1 / 1; }
+.session-collection-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+}
+.session-collection-summary > div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.session-collection-summary dt {
+  flex: none;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.session-collection-summary dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.session-area-launch { flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
+.session-area-launch-copy { flex: 1 1 240px; }
+.session-area-launch .session-actions { gap: 8px; }
+@container (min-width: 880px) {
+  .session-area-columns { grid-template-columns: minmax(0, 1fr) 300px; }
+}
+@container (max-width: 480px) {
+  .session-area-map-card .session-map { height: 300px; }
+  .session-area-launch .session-actions { align-items: stretch; width: 100%; }
+  .session-area-launch .session-actions > [data-slot="button"] { white-space: normal; height: auto; min-height: 36px; }
+}

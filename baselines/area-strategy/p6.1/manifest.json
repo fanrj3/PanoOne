@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "suiteId": "p6.1-current-default-strategies",
+  "profile": "canonical-full-grid",
+  "reportType": "area-strategy-parity",
+  "mode": "deterministic-mock",
+  "runnerVersion": "p6.1",
+  "strategyContractVersion": "p6.1",
+  "baselineSpecVersion": 1,
+  "generatedAtMillis": 1793025439617,
+  "sourceCommit": "c87c2d6",
+  "behaviorFingerprint": {
+    "algorithm": "sha256-normalized-lf-version-neutral-v2",
+    "files": {
+      "service-runtime/area-coverage-qa.js": "21d3963eb60364bd0212bb91dc8ee48a64f9e02eabf635072ccab35e1d6b9841",
+      "service-runtime/area-gap-classifier.js": "5f867a8831f3ffbb3b88106f766ab0509b170eb57304735346a21b7e8047a2ee",
+      "service-runtime/area-probe-feedback.js": "f85808910f9c3b0433fa482c1b649922b260e77bcfa22617f11494646e3b3e5a",
+      "service-runtime/area-probe-scheduler-policy.js": "cd10b39313ddc76cde7383c09c82b47aafe9e4e6b96104ee900402fe9a0245ae",
+      "service-runtime/area-probe-scheduler.js": "613ea72eb2bd1155909d50d3e013dcd7a75f84baf6766940bede7608e8668e2d",
+      "service-runtime/area/geo.js": "3202f625ba5e9b55c48595ac92b06a7e43256d800f74be9f0b066909e75abb63",
+      "service-runtime/area/metadata.js": "823e9b896b0b7e054cc1511b3fbef0e79a8094bb8220023293eca63fd388318a",
+      "service-runtime/area/policy.js": "e13c7751c435184e05fb947e7de3208a5d54ed703e95b28d27a71fa7b558d5b7",
+      "service-runtime/area/streetview.js": "90dc561abda45713931bebb7a8abb469ac5c5251815bafea8d5ad895f12c8f81",
+      "service-runtime/package.json": "d7b554f7d81d29ac590667089eedbb1b817759369d9566dd7031e5d152718456",
+      "package.json": "932ea7dc32d7f97dad56b59748ff67024aab0b6879e0b265011ba05a301cbffa",
+      "scripts/benchmarks/area-baseline-areas.mjs": "254d25e75a9ff317145605fb007894cc2d1abd0ff75dfb51b882b7f05674196a",
+      "scripts/benchmarks/area-strategy-contract.mjs": "13040af3b728d63a8ddf96f3f1e47dfe3f41d3c2ecf9d69e23ef65f7f6883444",
+      "scripts/benchmarks/area-strategy-runner.mjs": "3805bfeaee02179cea3cbcc5c335d661d8cf4c8546c9f989e3e39566b6b403ac"
+    },
+    "combinedSha256": "566e2d8d68081644fce683008745d8ae14ec7540d10854eac5b8e4a8c90e5b31"
+  },
+  "selection": {
+    "areaIds": [
+      "melbourne-small",
+      "new-york-medium"
+    ],
+    "strategyIds": [
+      "fast-geophoto",
+      "dense-rpc-grid",
+      "hybrid"
+    ],
+    "concurrency": 128,
+    "probeLimit": null,
+    "fullGrid": true
+  },
+  "reports": [
+    {
+      "areaId": "melbourne-small",
+      "strategyId": "fast-geophoto",
+      "file": "melbourne-small--fast-geophoto.json",
+      "contentSha256": "e2e77cc288a87d20347eafb699a0d68e3ff7e8b2ea052fdc6cf31d5b0ec33db7",
+      "metrics": {
+        "planned": 8383,
+        "checked": 8383,
+        "failed": 0,
+        "uniquePanoids": 15,
+        "acceptedObservations": 8180,
+        "duplicateObservations": 8165,
+        "duplicateRatio": 0.998166,
+        "requests": 225,
+        "durationMillis": 81,
+        "requestsPerSecond": 2777.78,
+        "panoidsPerSecond": 185.19,
+        "coverageCellsWithPanoids": 13,
+        "coverageCellsTotal": 100,
+        "coverageRatio": 0.13
+      }
+    },
+    {
+      "areaId": "melbourne-small",
+      "strategyId": "dense-rpc-grid",
+      "file": "melbourne-small--dense-rpc-grid.json",
+      "contentSha256": "675715f40e36ff4f5db1c1d49654adc3a2b8d9d8714684d9a24e67d60f0291eb",
+      "metrics": {
+        "planned": 8383,
+        "checked": 8383,
+        "failed": 0,
+        "uniquePanoids": 20,
+        "acceptedObservations": 8383,
+        "duplicateObservations": 8363,
+        "duplicateRatio": 0.997614,
+        "requests": 8383,
+        "durationMillis": 113,
+        "requestsPerSecond": 74185.84,
+        "panoidsPerSecond": 176.99,
+        "coverageCellsWithPanoids": 20,
+        "coverageCellsTotal": 100,
+        "coverageRatio": 0.2
+      }
+    },
+    {
+      "areaId": "melbourne-small",
+      "strategyId": "hybrid",
+      "file": "melbourne-small--hybrid.json",
+      "contentSha256": "e8682bb6eecdf7994e29401a953143574472f7896941697f30e976d5b522a5c0",
+      "metrics": {
+        "planned": 8436,
+        "checked": 8436,
+        "failed": 0,
+        "uniquePanoids": 15,
+        "acceptedObservations": 8233,
+        "duplicateObservations": 8218,
+        "duplicateRatio": 0.998178,
+        "requests": 225,
+        "durationMillis": 82,
+        "requestsPerSecond": 2743.9,
+        "panoidsPerSecond": 182.93,
+        "coverageCellsWithPanoids": 13,
+        "coverageCellsTotal": 100,
+        "coverageRatio": 0.13
+      }
+    },
+    {
+      "areaId": "new-york-medium",
+      "strategyId": "fast-geophoto",
+      "file": "new-york-medium--fast-geophoto.json",
+      "contentSha256": "722a340b56ace2bc6b48f149fe331c2685223eb7f861f0cde9de662230a55ed8",
+      "metrics": {
+        "planned": 50290,
+        "checked": 50290,
+        "failed": 0,
+        "uniquePanoids": 72,
+        "acceptedObservations": 48464,
+        "duplicateObservations": 48392,
+        "duplicateRatio": 0.998514,
+        "requests": 1296,
+        "durationMillis": 362,
+        "requestsPerSecond": 3580.11,
+        "panoidsPerSecond": 198.9,
+        "coverageCellsWithPanoids": 59,
+        "coverageCellsTotal": 100,
+        "coverageRatio": 0.59
+      }
+    },
+    {
+      "areaId": "new-york-medium",
+      "strategyId": "dense-rpc-grid",
+      "file": "new-york-medium--dense-rpc-grid.json",
+      "contentSha256": "957b30407dff6f45a67b6b7071b3b0faef3b6bb6df762c52196445f03b338d1d",
+      "metrics": {
+        "planned": 50290,
+        "checked": 50290,
+        "failed": 0,
+        "uniquePanoids": 72,
+        "acceptedObservations": 50290,
+        "duplicateObservations": 50218,
+        "duplicateRatio": 0.998568,
+        "requests": 50290,
+        "durationMillis": 555,
+        "requestsPerSecond": 90612.61,
+        "panoidsPerSecond": 129.73,
+        "coverageCellsWithPanoids": 59,
+        "coverageCellsTotal": 100,
+        "coverageRatio": 0.59
+      }
+    },
+    {
+      "areaId": "new-york-medium",
+      "strategyId": "hybrid",
+      "file": "new-york-medium--hybrid.json",
+      "contentSha256": "be5c7cc5e2a099c69d76cea11a5bbbacaca1cfe744c7e4f27da9853d09e2655d",
+      "metrics": {
+        "planned": 50629,
+        "checked": 50629,
+        "failed": 0,
+        "uniquePanoids": 72,
+        "acceptedObservations": 48787,
+        "duplicateObservations": 48715,
+        "duplicateRatio": 0.998524,
+        "requests": 1296,
+        "durationMillis": 364,
+        "requestsPerSecond": 3560.44,
+        "panoidsPerSecond": 197.8,
+        "coverageCellsWithPanoids": 59,
+        "coverageCellsTotal": 100,
+        "coverageRatio": 0.59
+      }
+    }
+  ],
+  "limitations": [
+    "Deterministic local transport; no live Google or metadata-server requests.",
+    "Timing is machine-specific fixture throughput and is not a live-network claim.",
+    "Optional official-metadata and custom strategies are outside this default suite."
+  ]
+}

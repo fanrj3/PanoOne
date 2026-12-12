@@ -1,0 +1,281 @@
+{
+  "label": "ci-windows-2022",
+  "recordedAt": "2026-11-19T12:32:09.721Z",
+  "machine": {
+    "platform": "win32 10.0.20348",
+    "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+    "logicalCores": 2,
+    "memoryGiB": 8,
+    "node": "v24.22.2",
+    "python": "Python 3.12.10",
+    "commit": "3eedece281c042639b8497c0f6f6a6631ae5ec38",
+    "tui": {
+      "path": "src-tauri/target/release/panoon-tui.exe",
+      "sha256": "aa9600341bf6853ea9ef604555121e6efd84cc066dc5805985e31b3de2e21387"
+    }
+  },
+  "runs": 5,
+  "warmup": 1,
+  "latencyProfile": [
+    {
+      "host": "www.google.com",
+      "path": "/^\\/maps\\/photometa\\/v1$/",
+      "medianMs": 120,
+      "p95Ms": 300
+    },
+    {
+      "host": "www.google.com",
+      "path": "/^\\/maps\\/photometa\\/ac\\/v1$/",
+      "medianMs": 100,
+      "p95Ms": 250
+    },
+    {
+      "host": "www.google.com",
+      "path": "/^\\/generate_204$/",
+      "medianMs": 30,
+      "p95Ms": 60
+    },
+    {
+      "host": "streetviewpixels-pa.googleapis.com",
+      "path": "*",
+      "medianMs": 60,
+      "p95Ms": 180
+    },
+    {
+      "host": "maps.googleapis.com",
+      "path": "*",
+      "medianMs": 150,
+      "p95Ms": 350
+    },
+    {
+      "host": "graph.mapillary.com",
+      "path": "*",
+      "medianMs": 180,
+      "p95Ms": 450
+    },
+    {
+      "host": "tiles.mapillary.com",
+      "path": "*",
+      "medianMs": 90,
+      "p95Ms": 220
+    },
+    {
+      "host": "scontent.fixture.invalid",
+      "path": "*",
+      "medianMs": 80,
+      "p95Ms": 250
+    },
+    {
+      "host": "*",
+      "path": "*",
+      "medianMs": 100,
+      "p95Ms": 250
+    }
+  ],
+  "workloads": [
+    {
+      "name": "gsv-ids-standalone",
+      "budget": "GSV ID-list acquisition wall time, standalone; GSV tile throughput",
+      "workload": "panoon-tui download --provider google: 100 panoramas at the default zoom 3 (32 tiles each), resized to 2048x1024, 16 workers",
+      "medianMs": 86872,
+      "minMs": 85972,
+      "maxMs": 87073,
+      "wallMs": [
+        86872,
+        87073,
+        85972,
+        87029,
+        86330
+      ],
+      "detail": "exit 0, 100 images",
+      "requests": {
+        "www.google.com": {
+          "total": 101,
+          "failed": 0
+        },
+        "streetviewpixels-pa.googleapis.com": {
+          "total": 3201,
+          "failed": 0
+        }
+      },
+      "tilesPerSecond": 36.8
+    },
+    {
+      "name": "gsv-ids-node-2",
+      "budget": "GSV ID-list acquisition wall time, Node mode with 2 workers",
+      "workload": "Node mode: panoon-worker controller and 2 panoon-worker run processes (8 tasks each, the default); panoon-tui workers job create and poll: 100 panoramas at zoom 3, 2048x1024",
+      "medianMs": 71204,
+      "minMs": 70543,
+      "maxMs": 71550,
+      "wallMs": [
+        70543,
+        71283,
+        71204,
+        70729,
+        71550
+      ],
+      "detail": "distributed job state=completed total=100 completed=100; 100 images",
+      "requests": {
+        "www.google.com": {
+          "total": 100,
+          "failed": 0
+        },
+        "streetviewpixels-pa.googleapis.com": {
+          "total": 3200,
+          "failed": 0
+        }
+      },
+      "tilesPerSecond": 44.9
+    },
+    {
+      "name": "gsv-depth-standalone",
+      "budget": "GSV acquisition with depth maps, standalone",
+      "workload": "panoon-tui download --provider google: 50 panoramas at the default zoom 3 (32 tiles each), resized to 2048x1024, 16 workers, depth maps",
+      "medianMs": 44962,
+      "minMs": 44742,
+      "maxMs": 45153,
+      "wallMs": [
+        44742,
+        44962,
+        45153,
+        45093,
+        44750
+      ],
+      "detail": "exit 0, 50 images, 50 depth maps",
+      "requests": {
+        "www.google.com": {
+          "total": 51,
+          "failed": 0
+        },
+        "streetviewpixels-pa.googleapis.com": {
+          "total": 1601,
+          "failed": 0
+        }
+      },
+      "tilesPerSecond": 35.6
+    },
+    {
+      "name": "gsv-depth-node-4",
+      "budget": "GSV acquisition with depth maps, Node mode with 4 workers",
+      "workload": "Node mode: panoon-worker controller and 4 panoon-worker run processes (8 tasks each, the default); panoon-tui workers job create and poll: 50 panoramas at zoom 3, 2048x1024, depth maps",
+      "medianMs": 213039,
+      "minMs": 203247,
+      "maxMs": 214004,
+      "wallMs": [
+        213613,
+        205686,
+        213039,
+        203247,
+        214004
+      ],
+      "detail": "distributed job state=completed total=50 completed=50; 50 images",
+      "requests": {
+        "www.google.com": {
+          "total": 57,
+          "failed": 0
+        },
+        "streetviewpixels-pa.googleapis.com": {
+          "total": 1760,
+          "failed": 0
+        }
+      },
+      "tilesPerSecond": 8.3
+    },
+    {
+      "name": "gsv-area-tile",
+      "budget": "GSV area collection wall time (tile mode)",
+      "workload": "Desktop area collection (Python quick_fetch and the local service), tile mode, planner v2, 100 m spacing, a region over 8x8 coverage tiles with 192 panoramas",
+      "medianMs": 14135,
+      "minMs": 14058,
+      "maxMs": 14145,
+      "wallMs": [
+        14145,
+        14135,
+        14058,
+        14122,
+        14144
+      ],
+      "detail": "exit 0, 192 records",
+      "requests": {
+        "www.google.com": {
+          "total": 64,
+          "failed": 0
+        }
+      }
+    },
+    {
+      "name": "gsv-area-sample",
+      "budget": "GSV area collection wall time (sample mode)",
+      "workload": "Desktop area collection (Python quick_fetch and the local service), sample mode, planner v2, 100 m spacing, a region over 4x4 coverage tiles with 48 panoramas",
+      "medianMs": 16154,
+      "minMs": 16084,
+      "maxMs": 17222,
+      "wallMs": [
+        16122,
+        16154,
+        16184,
+        16084,
+        17222
+      ],
+      "detail": "exit 0, 42 records",
+      "requests": {
+        "maps.googleapis.com": {
+          "total": 81,
+          "failed": 0
+        }
+      }
+    },
+    {
+      "name": "mapillary-discovery",
+      "budget": "Mapillary discovery wall time",
+      "workload": "Mapillary discovery as the download job runs it (mapillary-runtime/fetch.py with the request core/mapillary.rs sends, 16 workers): 9 zoom-14 tiles, 60 sequences of 25 images",
+      "medianMs": 7967,
+      "minMs": 7703,
+      "maxMs": 8267,
+      "wallMs": [
+        8045,
+        7773,
+        8267,
+        7967,
+        7703
+      ],
+      "detail": "exit 0, images.json written",
+      "requests": {
+        "tiles.mapillary.com": {
+          "total": 9,
+          "failed": 0
+        },
+        "graph.mapillary.com": {
+          "total": 60,
+          "failed": 0
+        }
+      }
+    },
+    {
+      "name": "mapillary-acquisition",
+      "budget": "Mapillary acquisition wall time, including one forced URL expiry",
+      "workload": "panoon-tui download --provider mapillary from saved metadata: 200 images at size 2048 (2048x1024 thumbnails), 16 workers, one saved link expired and refreshed through the Graph API",
+      "medianMs": 17312,
+      "minMs": 17290,
+      "maxMs": 17807,
+      "wallMs": [
+        17290,
+        17312,
+        17807,
+        17295,
+        17324
+      ],
+      "detail": "exit 0, 200 images",
+      "requests": {
+        "scontent.fixture.invalid": {
+          "total": 201,
+          "failed": 1
+        },
+        "graph.mapillary.com": {
+          "total": 1,
+          "failed": 0
+        }
+      }
+    }
+  ]
+}

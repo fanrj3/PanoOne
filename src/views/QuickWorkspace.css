@@ -1,0 +1,313 @@
+.quick-shell {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+}
+
+.quick-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 8px 0 0;
+  container-type: inline-size;
+}
+
+/* 任务流程步骤条：① 元信息爬取 → ② 元信息处理 → ③ 影像下载 */
+.quick-workflow-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0 0 4px;
+}
+
+.quick-workflow-step-slot {
+  display: inline-flex;
+  align-items: center;
+}
+
+.quick-workflow-line {
+  width: 30px;
+  height: 1px;
+  margin: 0 4px;
+  background: var(--border);
+}
+
+/* 右侧装饰性步骤轨：填补无文件树时的右侧空白 */
+.quick-side-rail {
+  display: none;
+  width: 180px;
+  flex: 0 0 180px;
+  min-width: 0;
+  align-self: flex-start;
+  position: sticky;
+  top: 8px;
+}
+
+.quick-side-rail-card { width: 100%; }
+
+.quick-side-rail-content { display: grid; gap: 6px; }
+
+@media (min-width: 1120px) {
+  .quick-side-rail { display: grid; }
+}
+
+.quick-side-rail-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.quick-side-rail-item svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+}
+
+.quick-card {
+  width: 100%;
+  min-width: 0;
+}
+
+.quick-card-header { padding-bottom: 0; }
+
+.quick-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quick-card-content { display: grid; gap: 16px; }
+
+.quick-card-section { min-width: 0; }
+
+.quick-workspace label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.quick-workspace [data-slot="select-trigger"],
+.quick-workspace textarea {
+  width: 100%;
+  min-width: 0;
+}
+
+.quick-workspace textarea {
+  min-height: 100px;
+  font-family: var(--app-font-mono);
+  resize: vertical;
+}
+
+.quick-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.quick-bounds {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.quick-actions,
+.quick-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.quick-path {
+  flex-wrap: nowrap;
+}
+
+.quick-path input {
+  flex: 1;
+  min-width: 0;
+}
+
+.quick-actions [data-slot="select-trigger"] {
+  width: auto;
+  max-width: 100%;
+}
+
+.quick-description {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.quick-range-mode {
+  display: grid;
+  gap: 7px;
+  max-width: 440px;
+  font-size: 13px;
+}
+
+.quick-range-mode .session-range-toggle {
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.quick-file-list {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.quick-file-list-content { display: grid; gap: 4px; }
+
+.quick-file-list code {
+  font-size: 11px;
+  opacity: 0.85;
+  word-break: break-all;
+}
+
+.quick-mapping {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.quick-mapping-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.quick-mapping-grid label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.quick-step { width: 100%; min-width: 0; }
+
+.quick-step-content {
+  display: grid;
+  gap: 12px;
+}
+
+.quick-step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.quick-step-head strong {
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.quick-step-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.quick-step-fields label {
+  display: grid;
+  gap: 4px;
+  font-size: 12.5px;
+}
+
+.quick-success {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.quick-success-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--success);
+}
+
+.quick-success > svg {
+  flex: 0 0 auto;
+}
+
+.quick-success p {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  margin: 0;
+}
+
+.quick-success strong {
+  font-size: 12px;
+}
+
+.quick-success span {
+  overflow: hidden;
+  color: var(--success);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-success code {
+  font-size: 10px;
+}
+
+.quick-success [data-slot="button"] {
+  flex: 0 0 auto;
+}
+
+.quick-existing { width: 100%; }
+
+.quick-result {
+  font-size: 13px;
+}
+
+.quick-result code {
+  word-break: break-all;
+}
+
+.quick-add-step {
+  display: grid;
+  gap: 5px;
+  min-width: min(100%, 300px);
+}
+
+.quick-add-step > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.quick-add-step [data-slot="select-trigger"] {
+  min-width: 240px;
+}
+
+.quick-hint {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@container (max-width: 640px) {
+  .quick-card-content { gap: 12px; }
+  .quick-bounds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container (max-width: 360px) {
+  .quick-fields { grid-template-columns: minmax(0, 1fr); }
+  .quick-path { flex-wrap: wrap; }
+  .quick-path input { flex-basis: 100%; }
+}

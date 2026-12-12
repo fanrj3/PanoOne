@@ -1,0 +1,406 @@
+{
+  "schemaVersion": 1,
+  "datasetVersion": "p6.5-mocked-area-validation-v1",
+  "recordType": "area-validation-dataset",
+  "datasetId": "filtered-sparse-boundary",
+  "title": "Sparse accepted coverage with explicit filter causes",
+  "description": "Boundary-oriented fixture separating accepted, empty, date-filtered, copyright-filtered, and outside-area observations.",
+  "tags": [
+    "filters",
+    "outside-area",
+    "sparse"
+  ],
+  "provenance": {
+    "mode": "deterministic-mock",
+    "source": "hand-authored-synthetic",
+    "networkAccess": "forbidden",
+    "credentialRequirement": "none"
+  },
+  "area": {
+    "coordinateSystem": "WGS84",
+    "boundsCoordinates": [
+      {
+        "lat": 12,
+        "lng": 22.04
+      },
+      {
+        "lat": 12,
+        "lng": 22
+      },
+      {
+        "lat": 12.03,
+        "lng": 22
+      },
+      {
+        "lat": 12.03,
+        "lng": 22.04
+      }
+    ],
+    "rows": 3,
+    "columns": 4,
+    "probeSpacingMeters": 250,
+    "crawlingDistanceMeters": 100
+  },
+  "collection": {
+    "strategyId": "dense-rpc-grid",
+    "concurrency": 3,
+    "requestModel": "one-response-per-checked-probe",
+    "outdoorOnly": true,
+    "filters": {
+      "date": {
+        "from": "2020-01",
+        "to": "2025-12"
+      },
+      "copyright": "Allowed Mock",
+      "sampleSize": 0
+    }
+  },
+  "probes": [
+    {
+      "probeId": "r00-c00",
+      "row": 0,
+      "column": 0,
+      "location": {
+        "lat": 12.005,
+        "lng": 22.005
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 10,
+      "observations": [
+        {
+          "panoId": "mock_filter_a",
+          "location": {
+            "lat": 12.005,
+            "lng": 22.005
+          },
+          "date": {
+            "year": 2024,
+            "month": 1
+          },
+          "copyright": "Allowed Mock",
+          "decision": "accepted",
+          "filterReason": null
+        }
+      ]
+    },
+    {
+      "probeId": "r00-c01",
+      "row": 0,
+      "column": 1,
+      "location": {
+        "lat": 12.005,
+        "lng": 22.015
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 11,
+      "observations": [
+        {
+          "panoId": "mock_filter_old",
+          "location": {
+            "lat": 12.005,
+            "lng": 22.015
+          },
+          "date": {
+            "year": 2015,
+            "month": 2
+          },
+          "copyright": "Allowed Mock",
+          "decision": "filtered",
+          "filterReason": "date"
+        }
+      ]
+    },
+    {
+      "probeId": "r00-c02",
+      "row": 0,
+      "column": 2,
+      "location": {
+        "lat": 12.005,
+        "lng": 22.025
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 12,
+      "observations": [
+        {
+          "panoId": "mock_filter_copyright_1",
+          "location": {
+            "lat": 12.005,
+            "lng": 22.025
+          },
+          "date": {
+            "year": 2023,
+            "month": 3
+          },
+          "copyright": "Blocked Mock",
+          "decision": "filtered",
+          "filterReason": "copyright"
+        }
+      ]
+    },
+    {
+      "probeId": "r00-c03",
+      "row": 0,
+      "column": 3,
+      "location": {
+        "lat": 12.005,
+        "lng": 22.035
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 9,
+      "observations": [
+        {
+          "panoId": "mock_filter_outside_1",
+          "location": {
+            "lat": 12.04,
+            "lng": 22.05
+          },
+          "date": {
+            "year": 2023,
+            "month": 4
+          },
+          "copyright": "Allowed Mock",
+          "decision": "filtered",
+          "filterReason": "outside-area"
+        }
+      ]
+    },
+    {
+      "probeId": "r01-c00",
+      "row": 1,
+      "column": 0,
+      "location": {
+        "lat": 12.015,
+        "lng": 22.005
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 14,
+      "observations": [
+        {
+          "panoId": "mock_filter_b",
+          "location": {
+            "lat": 12.015,
+            "lng": 22.005
+          },
+          "date": {
+            "year": 2023,
+            "month": 5
+          },
+          "copyright": "Allowed Mock",
+          "decision": "accepted",
+          "filterReason": null
+        }
+      ]
+    },
+    {
+      "probeId": "r01-c01",
+      "row": 1,
+      "column": 1,
+      "location": {
+        "lat": 12.015,
+        "lng": 22.015
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 13,
+      "observations": [
+        {
+          "panoId": "mock_filter_b",
+          "location": {
+            "lat": 12.015,
+            "lng": 22.015
+          },
+          "date": {
+            "year": 2023,
+            "month": 5
+          },
+          "copyright": "Allowed Mock",
+          "decision": "accepted",
+          "filterReason": null
+        }
+      ]
+    },
+    {
+      "probeId": "r01-c02",
+      "row": 1,
+      "column": 2,
+      "location": {
+        "lat": 12.015,
+        "lng": 22.025
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 12,
+      "observations": [
+        {
+          "panoId": "mock_filter_future",
+          "location": {
+            "lat": 12.015,
+            "lng": 22.025
+          },
+          "date": {
+            "year": 2028,
+            "month": 6
+          },
+          "copyright": "Allowed Mock",
+          "decision": "filtered",
+          "filterReason": "date"
+        }
+      ]
+    },
+    {
+      "probeId": "r01-c03",
+      "row": 1,
+      "column": 3,
+      "location": {
+        "lat": 12.015,
+        "lng": 22.035
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 15,
+      "observations": [
+        {
+          "panoId": "mock_filter_copyright_2",
+          "location": {
+            "lat": 12.015,
+            "lng": 22.035
+          },
+          "date": {
+            "year": 2022,
+            "month": 7
+          },
+          "copyright": "Other Mock",
+          "decision": "filtered",
+          "filterReason": "copyright"
+        }
+      ]
+    },
+    {
+      "probeId": "r02-c00",
+      "row": 2,
+      "column": 0,
+      "location": {
+        "lat": 12.025,
+        "lng": 22.005
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 10,
+      "observations": [
+        {
+          "panoId": "mock_filter_outside_2",
+          "location": {
+            "lat": 11.99,
+            "lng": 21.99
+          },
+          "date": {
+            "year": 2021,
+            "month": 8
+          },
+          "copyright": "Allowed Mock",
+          "decision": "filtered",
+          "filterReason": "outside-area"
+        }
+      ]
+    },
+    {
+      "probeId": "r02-c01",
+      "row": 2,
+      "column": 1,
+      "location": {
+        "lat": 12.025,
+        "lng": 22.015
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 16,
+      "observations": [
+        {
+          "panoId": "mock_filter_c",
+          "location": {
+            "lat": 12.025,
+            "lng": 22.015
+          },
+          "date": {
+            "year": 2022,
+            "month": 9
+          },
+          "copyright": "Allowed Mock",
+          "decision": "accepted",
+          "filterReason": null
+        }
+      ]
+    },
+    {
+      "probeId": "r02-c02",
+      "row": 2,
+      "column": 2,
+      "location": {
+        "lat": 12.025,
+        "lng": 22.025
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 8,
+      "observations": []
+    },
+    {
+      "probeId": "r02-c03",
+      "row": 2,
+      "column": 3,
+      "location": {
+        "lat": 12.025,
+        "lng": 22.035
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 7,
+      "observations": []
+    }
+  ],
+  "expected": {
+    "state": "completed",
+    "plannedProbes": 12,
+    "checkedProbes": 12,
+    "completedProbes": 12,
+    "failedProbes": 0,
+    "unprocessedProbes": 0,
+    "emptyProbes": 2,
+    "candidateObservations": 10,
+    "acceptedObservations": 4,
+    "filteredObservations": 6,
+    "duplicateObservations": 1,
+    "uniquePanoIdCount": 3,
+    "errorRate": 0,
+    "duplicateRatio": 0.25,
+    "errorsByCategory": {},
+    "filterReasons": {
+      "outside-area": 2,
+      "date": 2,
+      "copyright": 2
+    },
+    "spatialCoverage": {
+      "cellsTotal": 12,
+      "cellsWithAcceptedPanoIds": 4,
+      "coverageRatio": 0.333333
+    },
+    "dateDistribution": {
+      "2022": 1,
+      "2023": 1,
+      "2024": 1
+    },
+    "virtualTiming": {
+      "model": "greedy-fixed-concurrency-v1",
+      "requestCount": 12,
+      "totalResponseLatencyMillis": 137,
+      "durationMillis": 47,
+      "requestsPerSecond": 255.32,
+      "uniquePanoIdsPerSecond": 63.83
+    }
+  }
+}

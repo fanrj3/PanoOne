@@ -1,0 +1,549 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:panoone:schema:ppp-1",
+  "title": "PanoOne Plugin Protocol (PPP) messages, protocol 1 (draft)",
+  "description": "JSON-RPC 2.0 messages, one per line, on the plugin's stdin and stdout. Design: docs/architecture/all-in-plugin.md section 7.6 and Appendix B. Requests and notifications are checked against the params of their method. A response carries no method, so results are checked against $defs/results/<method> by the caller; ppp-1.catalog.json lists every method with its direction.",
+  "oneOf": [
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/notification" },
+    { "$ref": "#/$defs/resultResponse" },
+    { "$ref": "#/$defs/errorResponse" }
+  ],
+  "$defs": {
+    "id": { "anyOf": [{ "type": "integer" }, { "type": "string", "minLength": 1, "maxLength": 128 }] },
+    "namespace": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}$" },
+    "request": {
+      "type": "object",
+      "required": ["jsonrpc", "id", "method"],
+      "additionalProperties": false,
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "$ref": "#/$defs/id" },
+        "method": { "$ref": "#/$defs/requestMethod" },
+        "params": true,
+        "egressToken": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      },
+      "if": { "required": ["egressToken"] },
+      "then": { "properties": { "method": { "enum": ["source.lookup", "source.refresh"] } } },
+      "$ref": "#/$defs/paramsByMethod"
+    },
+    "notification": {
+      "type": "object",
+      "required": ["jsonrpc", "method"],
+      "not": { "required": ["id"] },
+      "additionalProperties": false,
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "method": { "$ref": "#/$defs/notificationMethod" },
+        "params": true
+      },
+      "$ref": "#/$defs/paramsByMethod"
+    },
+    "resultResponse": {
+      "type": "object",
+      "required": ["jsonrpc", "id", "result"],
+      "additionalProperties": false,
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "$ref": "#/$defs/id" },
+        "result": true
+      }
+    },
+    "errorResponse": {
+      "type": "object",
+      "required": ["jsonrpc", "id", "error"],
+      "additionalProperties": false,
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "anyOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
+        "error": {
+          "type": "object",
+          "required": ["code", "message"],
+          "additionalProperties": false,
+          "properties": {
+            "code": { "type": "integer" },
+            "message": { "type": "string" },
+            "data": { "$ref": "#/$defs/errorData" }
+          }
+        }
+      }
+    },
+    "errorData": {
+      "type": "object",
+      "required": ["category"],
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "enum": [
+            "network", "timeout", "proxy", "auth", "forbidden", "rate_limited", "not_found", "expired",
+            "invalid_data", "storage", "plugin_error", "plugin_disabled", "cancelled", "unsupported"
+          ]
+        },
+        "code": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+        "retryable": { "type": "boolean" },
+        "retryAfterMs": { "type": "integer", "minimum": 0 },
+        "messageKey": { "type": "string", "minLength": 1 },
+        "args": { "type": "object" }
+      }
+    },
+    "requestMethod": {
+      "enum": [
+        "initialize", "shutdown",
+        "source.discover", "source.import", "source.parseIds", "source.lookup", "source.estimate",
+        "source.resolve", "source.refresh", "source.acquire", "source.checkCredential",
+        "operation.catalog", "operation.validate", "operation.preview", "operation.execute",
+        "postprocess.run", "tool.call", "command.run",
+        "kernel.checkpoint.get", "kernel.checkpoint.put", "kernel.checkpoint.list", "kernel.checkpoint.append",
+        "kernel.secrets.read", "kernel.services.call", "kernel.storage.path"
+      ]
+    },
+    "notificationMethod": {
+      "enum": ["initialized", "exit", "records.emit", "records.ack", "kernel.log", "$/progress", "$/cancelRequest"]
+    },
+    "paramsByMethod": {
+      "allOf": [
+        { "if": { "properties": { "method": { "const": "initialize" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/initialize" } } } },
+        { "if": { "properties": { "method": { "enum": ["shutdown", "exit", "initialized", "operation.catalog"] } } }, "then": { "properties": { "params": { "$ref": "#/$defs/params/empty" } } } },
+        { "if": { "properties": { "method": { "const": "source.discover" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/source.discover" } } } },
+        { "if": { "properties": { "method": { "const": "source.import" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/source.import" } } } },
+        { "if": { "properties": { "method": { "const": "source.parseIds" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/source.parseIds" } } } },
+        { "if": { "properties": { "method": { "const": "source.lookup" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/source.lookup" } } } },
+        { "if": { "properties": { "method": { "const": "source.estimate" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/source.estimate" } } } },
+        { "if": { "properties": { "method": { "const": "source.resolve" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/source.resolve" } } } },
+        { "if": { "properties": { "method": { "const": "source.refresh" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/source.refresh" } } } },
+        { "if": { "properties": { "method": { "const": "source.acquire" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/source.acquire" } } } },
+        { "if": { "properties": { "method": { "const": "source.checkCredential" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/source.checkCredential" } } } },
+        { "if": { "properties": { "method": { "enum": ["operation.validate", "operation.preview", "operation.execute"] } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/operation" } } } },
+        { "if": { "properties": { "method": { "const": "postprocess.run" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/postprocess.run" } } } },
+        { "if": { "properties": { "method": { "const": "tool.call" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/tool.call" } } } },
+        { "if": { "properties": { "method": { "const": "command.run" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/command.run" } } } },
+        { "if": { "properties": { "method": { "enum": ["kernel.checkpoint.get", "kernel.checkpoint.put", "kernel.checkpoint.list", "kernel.checkpoint.append"] } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/kernel.checkpoint" } } } },
+        { "if": { "properties": { "method": { "const": "kernel.secrets.read" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/kernel.secrets.read" } } } },
+        { "if": { "properties": { "method": { "const": "kernel.services.call" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/kernel.services.call" } } } },
+        { "if": { "properties": { "method": { "const": "kernel.storage.path" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/kernel.storage.path" } } } },
+        { "if": { "properties": { "method": { "const": "records.emit" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/records.emit" } } } },
+        { "if": { "properties": { "method": { "const": "records.ack" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/records.ack" } } } },
+        { "if": { "properties": { "method": { "const": "kernel.log" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/kernel.log" } } } },
+        { "if": { "properties": { "method": { "const": "$/progress" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/progress" } } } },
+        { "if": { "properties": { "method": { "const": "$/cancelRequest" } } }, "then": { "required": ["params"], "properties": { "params": { "$ref": "#/$defs/params/cancelRequest" } } } }
+      ]
+    },
+    "geojsonRegion": {
+      "type": "object",
+      "required": ["type", "coordinates"],
+      "properties": {
+        "type": { "enum": ["Polygon", "MultiPolygon"] },
+        "coordinates": { "type": "array", "minItems": 1 }
+      }
+    },
+    "assetSelection": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["kind"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(/[a-z0-9-]+)?$" },
+          "variant": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "localPaths": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "params": {
+      "empty": { "anyOf": [{ "type": "null" }, { "type": "object", "maxProperties": 0 }] },
+      "initialize": {
+        "type": "object",
+        "required": ["protocolVersion", "kernelVersion", "permissions", "locale", "paths", "config"],
+        "additionalProperties": false,
+        "properties": {
+          "protocolVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+          "kernelVersion": { "type": "string", "minLength": 1 },
+          "permissions": { "type": "object" },
+          "locale": { "type": "string", "pattern": "^[a-z]{2}(-[A-Z]{2})?$" },
+          "paths": {
+            "type": "object",
+            "required": ["scratch", "cache", "data"],
+            "additionalProperties": false,
+            "properties": {
+              "scratch": { "type": "string", "minLength": 1 },
+              "cache": { "type": "string", "minLength": 1 },
+              "data": { "type": "string", "minLength": 1 }
+            }
+          },
+          "config": { "type": "object" }
+        }
+      },
+      "source.discover": {
+        "type": "object",
+        "required": ["namespace", "region", "settings", "taskId"],
+        "additionalProperties": false,
+        "properties": {
+          "namespace": { "$ref": "#/$defs/namespace" },
+          "region": { "$ref": "#/$defs/geojsonRegion" },
+          "settings": { "type": "object" },
+          "resume": {
+            "type": "object",
+            "required": ["cursor"],
+            "additionalProperties": false,
+            "properties": { "cursor": { "type": ["string", "null"] } }
+          },
+          "taskId": { "type": "string", "minLength": 1 }
+        }
+      },
+      "source.import": {
+        "type": "object",
+        "required": ["namespace", "files", "settings", "taskId"],
+        "additionalProperties": false,
+        "properties": {
+          "namespace": { "$ref": "#/$defs/namespace" },
+          "files": { "$ref": "#/$defs/localPaths" },
+          "columnMap": { "type": "object", "additionalProperties": { "type": "string" } },
+          "settings": { "type": "object" },
+          "taskId": { "type": "string", "minLength": 1 }
+        }
+      },
+      "source.parseIds": {
+        "type": "object",
+        "required": ["namespace"],
+        "oneOf": [{ "required": ["text"] }, { "required": ["files"] }],
+        "additionalProperties": false,
+        "properties": {
+          "namespace": { "$ref": "#/$defs/namespace" },
+          "text": { "type": "string" },
+          "files": { "$ref": "#/$defs/localPaths" }
+        }
+      },
+      "source.lookup": {
+        "type": "object",
+        "required": ["namespace", "ids"],
+        "additionalProperties": false,
+        "properties": {
+          "namespace": { "$ref": "#/$defs/namespace" },
+          "ids": { "type": "array", "items": { "type": "string", "pattern": "^\\S+$" } }
+        }
+      },
+      "source.estimate": {
+        "type": "object",
+        "required": ["namespace", "region", "settings"],
+        "additionalProperties": false,
+        "properties": {
+          "namespace": { "$ref": "#/$defs/namespace" },
+          "region": { "$ref": "#/$defs/geojsonRegion" },
+          "settings": { "type": "object" }
+        }
+      },
+      "source.resolve": {
+        "type": "object",
+        "required": ["namespace", "assets", "acquireSettings"],
+        "additionalProperties": false,
+        "properties": {
+          "namespace": { "$ref": "#/$defs/namespace" },
+          "assets": { "$ref": "#/$defs/assetSelection" },
+          "acquireSettings": { "type": "object" }
+        }
+      },
+      "source.refresh": {
+        "type": "object",
+        "required": ["namespace", "keys"],
+        "additionalProperties": false,
+        "properties": {
+          "namespace": { "$ref": "#/$defs/namespace" },
+          "keys": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}:\\S+$" } }
+        }
+      },
+      "source.acquire": {
+        "type": "object",
+        "required": ["plan", "outputPath"],
+        "additionalProperties": false,
+        "properties": {
+          "plan": { "type": "object" },
+          "record": { "type": "object" },
+          "outputPath": { "type": "string", "minLength": 1 }
+        }
+      },
+      "source.checkCredential": {
+        "type": "object",
+        "required": ["credentialId"],
+        "additionalProperties": false,
+        "properties": { "credentialId": { "type": "string", "minLength": 1 } }
+      },
+      "operation": { "description": "Operation API v2 is specified in M2.", "type": "object" },
+      "postprocess.run": {
+        "type": "object",
+        "required": ["postprocessor", "files", "params"],
+        "additionalProperties": false,
+        "properties": {
+          "postprocessor": { "type": "string", "minLength": 1 },
+          "files": { "$ref": "#/$defs/localPaths" },
+          "params": { "type": "object" }
+        }
+      },
+      "tool.call": {
+        "type": "object",
+        "required": ["name", "arguments"],
+        "additionalProperties": false,
+        "properties": { "name": { "type": "string", "minLength": 1 }, "arguments": { "type": "object" } }
+      },
+      "command.run": {
+        "type": "object",
+        "required": ["id", "arguments"],
+        "additionalProperties": false,
+        "properties": { "id": { "type": "string", "minLength": 1 }, "arguments": { "type": "object" } }
+      },
+      "kernel.checkpoint": {
+        "type": "object",
+        "required": ["taskId"],
+        "additionalProperties": false,
+        "properties": {
+          "taskId": { "type": "string", "minLength": 1 },
+          "key": { "type": "string", "minLength": 1, "maxLength": 256 },
+          "prefix": { "type": "string", "maxLength": 256 },
+          "value": true,
+          "entries": { "type": "array" },
+          "after": { "type": "string", "maxLength": 256 }
+        }
+      },
+      "kernel.secrets.read": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": { "id": { "type": "string", "minLength": 1 } }
+      },
+      "kernel.services.call": {
+        "type": "object",
+        "required": ["service", "method"],
+        "additionalProperties": false,
+        "properties": {
+          "service": { "type": "string", "minLength": 1 },
+          "method": { "type": "string", "minLength": 1 },
+          "params": true
+        }
+      },
+      "kernel.storage.path": {
+        "type": "object",
+        "required": ["scope"],
+        "additionalProperties": false,
+        "properties": { "scope": { "enum": ["scratch", "cache", "data"] }, "taskId": { "type": "string", "minLength": 1 } }
+      },
+      "records.emit": {
+        "type": "object",
+        "required": ["taskId", "batch", "records", "cursor"],
+        "additionalProperties": false,
+        "properties": {
+          "taskId": { "type": "string", "minLength": 1 },
+          "batch": { "description": "Batch sequence number within the task, from 1.", "type": "integer", "minimum": 1 },
+          "records": { "type": "array", "maxItems": 100000, "items": { "type": "object" } },
+          "cursor": { "type": ["string", "null"] }
+        }
+      },
+      "records.ack": {
+        "type": "object",
+        "required": ["taskId", "batch"],
+        "additionalProperties": false,
+        "properties": {
+          "taskId": { "type": "string", "minLength": 1 },
+          "batch": { "type": "integer", "minimum": 1 },
+          "rejected": {
+            "description": "Records the kernel rejected, with reasons (section 6.2).",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["index", "reason"],
+              "additionalProperties": false,
+              "properties": { "index": { "type": "integer", "minimum": 0 }, "reason": { "type": "string" } }
+            }
+          }
+        }
+      },
+      "kernel.log": {
+        "type": "object",
+        "required": ["level", "event"],
+        "additionalProperties": false,
+        "properties": {
+          "level": { "enum": ["trace", "debug", "info", "warn", "error"] },
+          "event": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]*$" },
+          "message": { "type": "string" },
+          "fields": { "type": "object" },
+          "taskId": { "type": "string" }
+        }
+      },
+      "progress": {
+        "type": "object",
+        "required": ["token", "value"],
+        "additionalProperties": false,
+        "properties": {
+          "token": { "$ref": "#/$defs/id" },
+          "value": {
+            "type": "object",
+            "required": ["stage", "done", "unit"],
+            "additionalProperties": false,
+            "properties": {
+              "stage": { "type": "string", "minLength": 1 },
+              "done": { "type": "number", "minimum": 0 },
+              "total": { "type": "number", "minimum": 0 },
+              "unit": { "type": "string", "minLength": 1 },
+              "message": { "type": "string" }
+            }
+          }
+        }
+      },
+      "cancelRequest": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": { "id": { "$ref": "#/$defs/id" } }
+      }
+    },
+    "results": {
+      "initialize": {
+        "type": "object",
+        "required": ["protocolVersion"],
+        "additionalProperties": false,
+        "properties": {
+          "protocolVersion": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" },
+          "contributions": { "type": "object" },
+          "capabilities": { "type": "object" }
+        }
+      },
+      "empty": { "type": "null" },
+      "summary": {
+        "type": "object",
+        "required": ["summary"],
+        "additionalProperties": false,
+        "properties": {
+          "summary": {
+            "type": "object",
+            "required": ["records"],
+            "properties": {
+              "records": { "type": "integer", "minimum": 0 },
+              "completeness": { "enum": ["complete", "partial", "truncated"] },
+              "gaps": { "type": "array" }
+            }
+          }
+        }
+      },
+      "source.parseIds": {
+        "type": "object",
+        "required": ["ids", "invalid"],
+        "additionalProperties": false,
+        "properties": {
+          "duplicates": { "type": "integer", "minimum": 0 },
+          "ids": { "type": "array", "items": { "type": "string", "pattern": "^\\S+$" } },
+          "invalid": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["line", "source", "reason"],
+              "additionalProperties": false,
+              "properties": {
+                "line": { "type": "integer", "minimum": 1 },
+                "source": { "type": "string" },
+                "reason": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "source.lookup": {
+        "type": "object",
+        "required": ["records", "missing"],
+        "additionalProperties": false,
+        "properties": {
+          "records": { "type": "array", "items": { "$ref": "urn:panoone:schema:record-1" } },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "reason"],
+              "additionalProperties": false,
+              "properties": { "id": { "type": "string" }, "reason": { "type": "string" } }
+            }
+          }
+        }
+      },
+      "source.estimate": {
+        "type": "object",
+        "required": ["estimate"],
+        "additionalProperties": false,
+        "properties": {
+          "estimate": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "records": { "type": "integer", "minimum": 0 },
+              "requests": { "type": "integer", "minimum": 0 },
+              "bytes": { "type": "integer", "minimum": 0 },
+              "duration": { "description": "Seconds.", "type": "number", "minimum": 0 },
+              "preview": { "type": "object" }
+            }
+          }
+        }
+      },
+      "source.resolve": {
+        "type": "object",
+        "required": ["templates"],
+        "additionalProperties": false,
+        "properties": {
+          "templates": { "type": "array", "minItems": 1, "items": { "$ref": "urn:panoone:schema:fetch-plan-1" } },
+          "perRecord": { "type": "boolean" }
+        }
+      },
+      "source.refresh": {
+        "type": "object",
+        "required": ["records", "failed"],
+        "additionalProperties": false,
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["key", "fields"],
+              "additionalProperties": false,
+              "properties": { "key": { "type": "string" }, "fields": { "type": "object" } }
+            }
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["key", "reason"],
+              "additionalProperties": false,
+              "properties": { "key": { "type": "string" }, "reason": { "type": "string" } }
+            }
+          }
+        }
+      },
+      "files": {
+        "type": "object",
+        "required": ["files"],
+        "additionalProperties": false,
+        "properties": {
+          "files": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "metadata": { "type": "object" }
+        }
+      },
+      "source.checkCredential": {
+        "type": "object",
+        "required": ["status"],
+        "additionalProperties": false,
+        "properties": {
+          "status": { "enum": ["valid", "invalid", "unknown"] },
+          "message": { "type": "string" }
+        }
+      },
+      "operation": { "description": "Operation API v2 is specified in M2.", "type": "object" },
+      "tool.call": {
+        "description": "An MCP CallToolResult.",
+        "type": "object",
+        "required": ["content"],
+        "properties": {
+          "content": { "type": "array", "items": { "type": "object", "required": ["type"] } },
+          "isError": { "type": "boolean" },
+          "structuredContent": { "type": "object" }
+        }
+      },
+      "any": true
+    }
+  }
+}

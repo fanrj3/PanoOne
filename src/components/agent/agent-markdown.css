@@ -1,0 +1,44 @@
+/* Markdown inherits the selected material and application palette. */
+.agent-message-text.agent-markdown { min-width: 0; white-space: normal; }
+.agent-markdown > :first-child { margin-top: 0; }
+.agent-markdown > :last-child { margin-bottom: 0; }
+.agent-markdown p, .agent-markdown ul, .agent-markdown ol, .agent-markdown pre, .agent-markdown blockquote, .agent-markdown [data-slot="table-container"] { margin-block: 0 12px; }
+.agent-markdown p { white-space: pre-wrap; }
+.agent-markdown :is(h1,h2,h3,h4,h5,h6) { margin: 18px 0 6px; font-size: 1em; font-weight: 650; line-height: 1.5; letter-spacing: normal; }
+.agent-markdown h1 { font-size: 1.15em; }
+.agent-markdown h2 { font-size: 1.075em; }
+.agent-markdown strong { font-weight: 650; }
+.agent-markdown ul { list-style: disc; padding-inline-start: 22px; }
+.agent-markdown ol { list-style: decimal; padding-inline-start: 22px; }
+.agent-markdown li { margin-block: 3px; padding-inline-start: 2px; }
+.agent-markdown li > :last-child { margin-bottom: 0; }
+.agent-markdown li > :is(ul,ol) { margin-block: 4px; }
+.agent-markdown a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.agent-markdown a:hover { text-decoration-thickness: 2px; }
+.agent-markdown a:focus-visible { outline: 2px solid var(--agent-focus); outline-offset: 3px; border-radius: 2px; }
+.agent-markdown code { padding: 1px 4px; border-radius: 3px; background: color-mix(in srgb,currentColor 8%,transparent); font-family: var(--app-font-mono,monospace); font-size: .9em; white-space: break-spaces; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; word-break: normal; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.agent-markdown pre { max-width: 100%; overflow-x: auto; padding: 10px 12px; border-radius: var(--radius-md); background: color-mix(in srgb,currentColor 6%,transparent); white-space: pre; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.agent-markdown pre code { padding: 0; background: none; border-radius: 0; white-space: pre; overflow-wrap: normal; font-size: 12px; line-height: 1.6; }
+.agent-markdown blockquote { border-inline-start: 1px solid currentColor; padding-inline-start: 12px; }
+.agent-markdown hr { margin-block: 16px; border: 0; border-top: 1px solid currentColor; opacity: .3; }
+.agent-markdown [data-slot="table-container"] { max-width: 100%; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.agent-markdown [data-slot="table-head"], .agent-markdown [data-slot="table-cell"] { padding: 6px 8px; color: inherit; border-color: currentColor; }
+.agent-markdown [data-slot="table-row"] { border-color: color-mix(in srgb,currentColor 24%,transparent); }
+.agent-markdown .contains-task-list { list-style: none; padding-inline-start: 0; }
+.agent-markdown .task-list-item > [data-slot="checkbox"] { margin-inline-end: 7px; vertical-align: -2px; opacity: 1; }
+
+/* Streaming caret (Rare UI Streaming Response): a quiet dot after the last word. */
+.agent-markdown [data-agent-caret] {
+  display: inline-block;
+  width: 0.4em;
+  height: 0.4em;
+  margin-left: 0.375em;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.6;
+  vertical-align: 0.05em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .agent-markdown [data-agent-caret] { animation: agent-caret-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+}
+@keyframes agent-caret-pulse { 50% { opacity: 0.25; } }

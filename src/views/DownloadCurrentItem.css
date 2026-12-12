@@ -1,0 +1,172 @@
+.download-current {
+  position: sticky;
+  top: 12px;
+  z-index: 1;
+  width: 100%;
+  min-width: 0;
+  align-self: start;
+}
+
+.download-current-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.download-current-icon {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  place-items: center;
+}
+
+.download-current-heading {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+}
+
+/* The file name wraps instead of losing its end; the full path stays in the tooltip. */
+.download-current-file {
+  overflow-wrap: anywhere;
+}
+
+.download-current-badge {
+  max-width: 42%;
+  flex: 0 0 auto;
+}
+
+.download-current-pill {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.download-current-content {
+  display: grid;
+  gap: 10px;
+}
+
+/* Fixed panorama aspect ratio: the placeholder, the image and every state share
+   the same box, so the card never collapses while the first image is loading. */
+.download-current-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2.65 / 1;
+  overflow: hidden;
+}
+
+.download-current-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.download-current-skeleton {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.download-current-placeholder-label {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Rare UI Grid Reveal fills the frame; the frame keeps the panorama ratio. */
+.download-current-reveal {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+.download-current-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.download-current-frame[data-loaded="true"] .download-current-image {
+  opacity: 1;
+}
+
+.download-current-frame[data-loaded="true"] .download-current-placeholder {
+  visibility: hidden;
+}
+
+.download-current-status {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+}
+
+.download-current-progress {
+  display: grid;
+  gap: 5px;
+}
+
+.download-current-progress-track[data-slot="progress"] {
+  height: 6px;
+}
+
+.download-current-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.download-current-dimensions {
+  padding-left: 8px;
+}
+
+.download-current-percent {
+  margin-left: auto;
+  color: var(--foreground);
+  font-weight: 650;
+}
+
+.download-current-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.download-current-actions [data-slot="button"] {
+  min-width: 0;
+  flex: 1 1 120px;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .download-current-image {
+    transition: none;
+  }
+}

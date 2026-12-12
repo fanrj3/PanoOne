@@ -1,0 +1,24 @@
+/* Common questions under Preferences and About (Rare UI FAQ thread). */
+.help-faq {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin-top: 8px;
+}
+
+.help-faq-title {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* The thread spans the page: questions on the left, answers against the right edge. */
+.help-faq [data-slot="faq"] {
+  max-width: none;
+}
+
+.help-faq [data-slot="faq-question"],
+.help-faq [data-slot="faq-answer"] > [role="region"] {
+  max-width: min(85%, 36rem);
+}

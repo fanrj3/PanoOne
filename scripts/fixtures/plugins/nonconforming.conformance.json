@@ -1,0 +1,10 @@
+{
+  "calls": {
+    "source.discover": { "params": { "settings": { "count": 30, "batchSize": 10 } } },
+    "command.run:bad.fetch": { "arguments": { "url": "https://api.bad.test/items" } }
+  },
+  "cancellation": { "call": "source.discover", "params": { "settings": { "count": 30, "batchSize": 10, "stallMs": 5000 } }, "afterMs": 200 },
+  "resume": { "call": "source.discover", "params": { "settings": { "count": 50, "batchSize": 10 } }, "killAfterBatches": 1 },
+  "errors": { "call": "command.run:bad.fetch", "arguments": { "url": "https://api.bad.test/check" } },
+  "http": [{ "url": "https://api.bad.test/items", "body": { "items": [] } }]
+}

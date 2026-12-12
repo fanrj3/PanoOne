@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:panoone:schema:flow-3",
+  "title": "PanoOne processing flow, panoone-flow schemaVersion 3 (draft)",
+  "description": "A portable processing scheme. Design: docs/architecture/all-in-plugin.md section 9.4 and Appendix H. Versions 1 and 2 (panoon-flow, with a provider field) are read by the migration path, not by this schema.",
+  "type": "object",
+  "required": ["format", "schemaVersion", "steps"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "panoone-flow" },
+    "schemaVersion": { "const": 3 },
+    "name": { "type": "string", "maxLength": 200 },
+    "description": { "type": "string", "maxLength": 4000 },
+    "sources": {
+      "description": "Source namespaces the flow is meant for. Omitted means any source the steps support.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}$" }
+    },
+    "requires": { "$ref": "#/$defs/requires" },
+    "steps": { "type": "array", "items": { "$ref": "#/$defs/step" } },
+    "operationModules": {
+      "description": "Read for compatibility; subject to approvals.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "extensions": {
+      "description": "Read for compatibility; subject to approvals.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "extensionPackages": {
+      "description": "Portable copies of legacy extension packages, covered by assets.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["reference", "path"],
+        "additionalProperties": false,
+        "properties": {
+          "reference": { "type": "string", "minLength": 1 },
+          "path": { "$ref": "#/$defs/relativePath" }
+        }
+      }
+    },
+    "assets": {
+      "description": "Bundled resources with their SHA-256.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/relativePath" },
+      "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+    }
+  },
+  "$defs": {
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![/\\\\])(?!.*(^|/)\\.\\.(/|$))[^\\\\:*?\"<>|]+$"
+    },
+    "requires": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plugins": {
+          "type": "object",
+          "propertyNames": { "type": "string", "maxLength": 64, "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9.-]*$" },
+          "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 128 }
+        }
+      }
+    },
+    "step": {
+      "description": "Same shape as v1 and v2: an operation name plus its parameters. plugin names the plugin that contributes the operation when it is not built in.",
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.:-]{0,127}$" },
+        "plugin": { "type": "string", "maxLength": 64, "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9.-]*$" }
+      },
+      "additionalProperties": true
+    }
+  }
+}

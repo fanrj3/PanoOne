@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:panoone:schema:workflow-1",
+  "title": "PanoOne workflow template, panoone-workflow schemaVersion 1 (draft)",
+  "description": "A flow plus the source, region parameter and acquisition settings. Design: docs/architecture/all-in-plugin.md section 9.4 and Appendix H.",
+  "type": "object",
+  "required": ["format", "schemaVersion", "name", "parameters", "source", "flow", "acquisition", "requires"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "format": { "const": "panoone-workflow" },
+    "schemaVersion": { "const": 1 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "description": { "type": "string", "maxLength": 4000 },
+    "parameters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "type", "required", "label"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "$ref": "#/$defs/name" },
+          "type": { "enum": ["geojson", "string", "number", "integer", "boolean", "array"] },
+          "required": { "type": "boolean" },
+          "default": true,
+          "label": { "$ref": "#/$defs/localized" }
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["namespace", "plugin", "version", "mode", "settings"],
+      "additionalProperties": false,
+      "properties": {
+        "namespace": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}$" },
+        "plugin": { "$ref": "#/$defs/pluginId" },
+        "version": { "$ref": "#/$defs/range" },
+        "mode": { "enum": ["region", "import", "ids"] },
+        "settings": { "type": "object" }
+      }
+    },
+    "region": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["file"],
+          "additionalProperties": false,
+          "properties": { "file": { "$ref": "#/$defs/relativePath" } }
+        },
+        {
+          "type": "object",
+          "required": ["parameter"],
+          "additionalProperties": false,
+          "properties": { "parameter": { "$ref": "#/$defs/name" } }
+        }
+      ]
+    },
+    "input": {
+      "description": "Input files for the import and ids modes.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["files"],
+          "additionalProperties": false,
+          "properties": { "files": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/relativePath" } } }
+        },
+        {
+          "type": "object",
+          "required": ["parameter"],
+          "additionalProperties": false,
+          "properties": { "parameter": { "$ref": "#/$defs/name" } }
+        }
+      ]
+    },
+    "flow": {
+      "description": "A path to a panoone-flow file in the package, or an inline flow.",
+      "anyOf": [{ "$ref": "#/$defs/relativePath" }, { "$ref": "urn:panoone:schema:flow-3" }]
+    },
+    "acquisition": {
+      "type": "object",
+      "required": ["assets", "execution", "settings"],
+      "additionalProperties": false,
+      "properties": {
+        "assets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["kind"],
+            "additionalProperties": false,
+            "properties": {
+              "kind": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(/[a-z0-9-]+)?$" },
+              "variant": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "naming": { "type": "string", "minLength": 1 },
+        "execution": { "enum": ["standalone", "controller"] },
+        "settings": { "type": "object" },
+        "outputDir": {
+          "type": "object",
+          "required": ["parameter"],
+          "additionalProperties": false,
+          "properties": { "parameter": { "$ref": "#/$defs/name" } }
+        }
+      }
+    },
+    "requires": {
+      "type": "object",
+      "required": ["plugins"],
+      "additionalProperties": false,
+      "properties": {
+        "plugins": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/pluginId" },
+          "additionalProperties": { "$ref": "#/$defs/range" }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "source": { "properties": { "mode": { "const": "region" } } } } },
+      "then": { "required": ["region"] }
+    },
+    {
+      "if": { "properties": { "source": { "properties": { "mode": { "enum": ["import", "ids"] } } } } },
+      "then": { "required": ["input"] }
+    }
+  ],
+  "$defs": {
+    "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$" },
+    "pluginId": { "type": "string", "maxLength": 64, "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9.-]*$" },
+    "range": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![/\\\\])(?!.*(^|/)\\.\\.(/|$))[^\\\\:*?\"<>|]+$"
+    },
+    "localized": {
+      "type": "object",
+      "required": ["en"],
+      "propertyNames": { "pattern": "^[a-z]{2}(-[A-Z]{2})?$" },
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    }
+  }
+}

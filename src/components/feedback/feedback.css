@@ -1,0 +1,563 @@
+/* Toast and notification presenters. Every colour comes from the active palette's tokens,
+   so Calcite, Everforest and Catppuccin (light and dark) follow without extra rules.
+   Corners use the app scale: toast --radius-2xl, notification card --radius-4xl, inner shapes concentric. */
+
+:root {
+  --feedback-top: 12px;
+  /* The app's corner scale (styles.css @theme), restated here because @theme inline values are not runtime variables. */
+  --feedback-radius-md: var(--corner-small);
+  --feedback-radius-lg: var(--radius);
+  --feedback-radius-xl: var(--corner-panel);
+  --feedback-radius-2xl: var(--corner-popover);
+  --feedback-radius-4xl: var(--corner-card);
+  --feedback-shadow-near: color-mix(in srgb, var(--foreground) 5%, transparent);
+  --feedback-shadow-far: color-mix(in srgb, var(--foreground) 8%, transparent);
+  --feedback-sheen: color-mix(in srgb, white 75%, transparent);
+  --feedback-tile: color-mix(in srgb, var(--primary) 12%, var(--popover));
+  --feedback-tint: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+html[data-window-chrome="custom"] {
+  /* Below the 38px desktop title bar. */
+  --feedback-top: 50px;
+}
+
+.dark {
+  --feedback-shadow-near: rgb(0 0 0 / 0.2);
+  --feedback-shadow-far: rgb(0 0 0 / 0.32);
+  --feedback-sheen: color-mix(in srgb, white 18%, transparent);
+  --feedback-tile: color-mix(in srgb, var(--primary) 18%, var(--popover));
+  --feedback-tint: color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+/* ── Toast ─────────────────────────────────────────────────────────── */
+
+.app-toast-host {
+  position: fixed;
+  z-index: 60;
+  top: var(--feedback-top);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+/* Where the stack shares the toast's top edge (no top bar), the toast centres in the space left of it. */
+@media (min-width: 761px) {
+  html:not(:has(.topbar-progress)):has(.app-notification-stack[data-occupied]) .app-toast-host {
+    right: calc(min(344px, 100vw - 24px) + 4px);
+  }
+}
+
+.app-toast {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: min(560px, 100%);
+  height: 40px;
+  padding: 0 6px 0 8px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--border) 95%, transparent);
+  border-radius: var(--feedback-radius-2xl);
+  background: linear-gradient(var(--popover), color-mix(in srgb, var(--popover) 55%, var(--background)));
+  box-shadow: 0 16px 36px var(--feedback-shadow-far), 0 3px 10px var(--feedback-shadow-near);
+  color: var(--foreground);
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+
+.app-toast-ghost {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.app-toast-line {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.app-toast-line-ghost {
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.app-toast-icon,
+.app-toast-ring {
+  display: grid;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: var(--feedback-radius-md);
+  background: var(--feedback-tile);
+  color: var(--primary);
+}
+
+.app-toast-icon svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.5;
+}
+
+.app-toast-icon[data-tone="error"] {
+  background: color-mix(in srgb, var(--destructive) 14%, var(--popover));
+  color: var(--destructive);
+}
+
+.app-toast-icon[data-tone="warning"] {
+  background: color-mix(in srgb, var(--warning) 16%, var(--popover));
+  color: var(--warning);
+}
+
+.app-toast-spin {
+  animation: app-toast-spin 0.9s linear infinite;
+}
+
+@keyframes app-toast-spin {
+  to { transform: rotate(360deg); }
+}
+
+.app-toast-ring {
+  position: relative;
+  background: transparent;
+}
+
+.app-toast-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 24px;
+  height: 24px;
+  transform: rotate(-90deg);
+}
+
+.app-toast-ring circle {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.app-toast-ring-track {
+  stroke: var(--feedback-tile);
+}
+
+.app-toast-ring-arc {
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  animation: app-toast-ring var(--toast-ring-ms, 6000ms) linear forwards;
+}
+
+.app-toast[data-held] .app-toast-ring-arc {
+  animation-play-state: paused;
+}
+
+@keyframes app-toast-ring {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: 100; }
+}
+
+.app-toast-ring-seconds {
+  font-family: var(--app-font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-toast-text {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 6px;
+  padding-right: 2px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.app-toast-title,
+.app-toast-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-toast-title {
+  flex: 0 1 auto;
+}
+
+.app-toast-description {
+  flex: 1 1 auto;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+/* An error keeps its recovery step readable: up to three lines, and it stays until dismissed
+   (toastController). The first line, icon and close button share one 20px centre line. */
+.app-toast[data-tone="error"] {
+  height: auto;
+  min-height: 40px;
+  /* 1px border + 5px + the 28px close button = the 40px one-line toast. */
+  padding-block: 5px;
+}
+
+.app-toast[data-tone="error"] .app-toast-line {
+  align-items: flex-start;
+  white-space: normal;
+}
+
+.app-toast[data-tone="error"] .app-toast-icon {
+  margin-top: 2px;
+}
+
+.app-toast[data-tone="error"] .app-toast-text {
+  display: -webkit-box;
+  padding-top: 4px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.app-toast[data-tone="error"] .app-toast-description {
+  margin-left: 6px;
+}
+
+.app-toast-actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-left: 2px;
+}
+
+.app-toast-button {
+  display: inline-grid;
+  height: 28px;
+  min-width: 28px;
+  place-items: center;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--feedback-radius-lg);
+  background: transparent;
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.app-toast-button:hover {
+  background: var(--feedback-tint);
+}
+
+.app-toast-close {
+  width: 28px;
+  padding: 0;
+  color: var(--muted-foreground);
+}
+
+.app-toast-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+.app-toast-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, var(--feedback-sheen) 50%, transparent 70%);
+  pointer-events: none;
+  transform: translateX(-120%);
+}
+
+/* ── Notifications ─────────────────────────────────────────────────── */
+
+.app-notification-stack {
+  position: fixed;
+  /* Above the top bar (40), below dialogs, sheets and popovers (50). */
+  z-index: 45;
+  top: var(--feedback-stack-top, var(--feedback-top));
+  right: 12px;
+  width: min(344px, calc(100vw - 24px));
+  height: 0;
+  transition: height 380ms cubic-bezier(0.32, 0.72, 0, 1), top 380ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.app-notification-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--feedback-radius-4xl);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 1px 2px var(--feedback-shadow-near), 0 4px 12px var(--feedback-shadow-near);
+  transform-origin: 50% 0;
+  touch-action: pan-y;
+  transition-property: transform, height, opacity, filter, box-shadow;
+  transition-duration: 380ms;
+  transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.app-notification-card[data-front="true"] {
+  box-shadow: 0 16px 36px var(--feedback-shadow-far), 0 3px 10px var(--feedback-shadow-near);
+}
+
+.app-notification-inner {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 0 12px;
+  transition: opacity 200ms ease;
+}
+
+/* A covered card keeps its content until the new one is on its way over it. */
+.app-notification-card[data-covered="true"] .app-notification-inner {
+  opacity: 0;
+  transition-delay: 120ms;
+}
+
+.app-notification-picture {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: calc(var(--feedback-radius-4xl) - 12px);
+  background: var(--feedback-tile);
+  color: var(--primary);
+}
+
+.app-notification-picture svg {
+  width: 16px;
+  height: 16px;
+}
+
+.app-notification-picture[data-tone="warning"] {
+  background: color-mix(in srgb, var(--warning) 16%, var(--popover));
+  color: var(--warning);
+}
+
+.app-notification-picture[data-tone="error"] {
+  background: color-mix(in srgb, var(--destructive) 14%, var(--popover));
+  color: var(--destructive);
+}
+
+.app-notification-copy {
+  min-width: 0;
+}
+
+.app-notification-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.app-notification-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.app-notification-time {
+  flex: none;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.app-notification-body {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.app-notification-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.app-notification-button {
+  height: 32px;
+  border-radius: calc(var(--feedback-radius-4xl) - 12px);
+}
+
+.app-notification-close {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  left: 12px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: max(4px, calc(var(--feedback-radius-4xl) - 12px));
+  background: var(--popover);
+  color: var(--muted-foreground);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.app-notification-close svg {
+  width: 12px;
+  height: 12px;
+}
+
+.app-notification-card:hover .app-notification-close,
+.app-notification-card:focus-within .app-notification-close {
+  opacity: 1;
+}
+
+.app-notification-clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--popover);
+  color: var(--foreground);
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease, transform 380ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.app-notification-stack[data-expanded] .app-notification-clear {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* The bell and its list. */
+.app-notification-bell {
+  position: relative;
+}
+
+.app-notification-count {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: var(--app-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-notification-list {
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(520px, calc(100vh - 96px));
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: var(--feedback-radius-2xl);
+}
+
+.app-notification-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 8px 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.app-notification-list-items {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-notification-list-item {
+  position: relative;
+  padding: 8px 12px;
+  border-radius: max(4px, calc(var(--feedback-radius-2xl) - 8px));
+}
+
+.app-notification-list-item:hover,
+.app-notification-list-item:focus-within {
+  background: var(--muted);
+}
+
+.app-notification-list-item:hover .app-notification-list-remove,
+.app-notification-list-item:focus-within .app-notification-list-remove {
+  opacity: 1;
+}
+
+.app-notification-list-remove {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--corner-small);
+  top: 8px;
+  right: 8px;
+  left: auto;
+}
+
+.app-notification-empty {
+  margin: 0;
+  padding: 16px 8px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-notification-stack,
+  .app-notification-clear {
+    transition-duration: 150ms;
+    transition-property: opacity;
+  }
+
+  .app-toast-spin {
+    animation-duration: 1.8s;
+  }
+}
+
+/* Manual copy fallback */
+.app-manual-copy-text {
+  width: 100%;
+  min-width: 0;
+  /* The official Textarea grows with its content; here the row count is set from the text. */
+  field-sizing: fixed;
+  min-height: 0;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--feedback-radius-lg);
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--app-font-mono);
+  font-size: 12px;
+  line-height: 18px;
+}

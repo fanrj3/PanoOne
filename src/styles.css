@@ -1,0 +1,2722 @@
+@import "./themes/everforest.css";
+@import "./themes/catppuccin.css";
+@import "./themes/calcite.css";
+
+@import "tailwindcss" source(".");
+
+@import "tw-animate-css";
+
+@import "shadcn/tailwind.css";
+
+@import "./fonts.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Official shadcn base policy: an unqualified border uses the semantic token,
+   rather than inheriting the foreground color from Tailwind's preflight. */
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+}
+
+:root {
+  --app-font-sans: "Geist Variable", "Geist Fallback", "HarmonyOS Sans SC", "MiSans", "Alibaba PuHuiTi 3.0", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --app-font-mono: "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", Consolas, "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", monospace;
+  color: var(--foreground);
+  background: var(--background);
+  font-family: var(--app-font-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  font-size: 14px;
+  line-height: 1.5;
+  --radius: 8px;
+  --corner-small: 4px;
+  --corner-panel: 12px;
+  --corner-popover: 16px;
+  --corner-card: 20px;
+  --corner-dialog: 24px;
+  --toast-success-bg: var(--success-bg);
+  --toast-warning-bg: var(--warning-bg);
+  --toast-info-bg: var(--info-bg);
+}
+
+@supports (corner-shape: superellipse(1.25)) {
+  :where(*, *::before, *::after) { corner-shape: superellipse(1.25); }
+  :where(.rounded-full, [data-slot="badge"], [role="switch"], [data-slot="switch-thumb"],
+    .app-notification-clear, .app-notification-count, .agent-message-error-mark, .agent-message-more,
+    .agent-download-map-hotspot, .agent-download-map-hotspot span, .agent-download-map-legend-ramp i,
+    .session-map-center, .session-map-vertex, .node-peer-identity i, .node-contribution-heading i,
+    .node-pair-steps li > span, .agent-markdown [data-agent-caret], .topbar-progress-idle-dot) { corner-shape: round; }
+  .node-room-banner strong::before, .agent-composer .agent-composer-input::-webkit-scrollbar-thumb { corner-shape: round; }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+.app-shell {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--background);
+}
+
+.app-sidebar [data-slot="sidebar-inner"] {
+  display: flex;
+  height: 100vh;
+  flex-direction: column;
+  gap: 18px;
+  overflow: hidden;
+  padding: 18px 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px 8px;
+}
+
+.brand strong {
+  display: block;
+  font-size: 17px;
+}
+
+.brand span {
+  font-size: 13px;
+}
+
+.muted,
+.card-subtitle {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.nav-list {
+  display: grid;
+  gap: 4px;
+}
+
+.app-nav-item[data-slot="sidebar-menu-button"] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+  font-size: 15px;
+  padding: 10px 12px 10px 14px;
+  text-align: left;
+}
+
+.sidebar-card {
+  display: grid;
+  gap: 4px;
+  margin-top: auto;
+  padding: 12px;
+}
+
+.sidebar-card-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.sidebar-card strong {
+  font-size: 15px;
+}
+
+.sidebar-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.workspace {
+  width: min(100%, 1280px);
+  height: 100vh;
+  min-width: 0;
+  margin-inline: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 28px;
+}
+
+.topbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0 0 22px;
+  padding: 0;
+}
+
+h1 {
+  margin: 0;
+  color: var(--success);
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.topbar p,
+.card-subtitle {
+  overflow-wrap: anywhere;
+  margin: 5px 0 0;
+  line-height: 1.5;
+}
+
+.topbar p {
+  font-size: 14px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.topbar-progress {
+  display: grid;
+  width: 232px;
+  min-height: 48px;
+  gap: 8px;
+  padding: 9px 11px;
+}
+
+.topbar-progress-copy {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.topbar-progress-copy span {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.topbar-progress-copy strong {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-window="progress"],
+html[data-window="progress"] body,
+html[data-window="progress"] #root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+.download-progress-overlay {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  align-content: center;
+  gap: 5px;
+  cursor: grab;
+  user-select: none;
+}
+
+.download-progress-overlay:active {
+  cursor: grabbing;
+}
+
+.download-progress-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.download-progress-heading img {
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+}
+
+.download-progress-heading span {
+  justify-self: end;
+  color: var(--success);
+  font-size: 20px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.download-progress-count {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.download-progress-size,
+.download-progress-dismiss {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+}
+
+.download-progress-open {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  place-items: center;
+  align-self: center;
+}
+
+.download-progress-overlay[data-compact="true"] {
+  grid-template-rows: 1fr;
+  align-content: stretch;
+  gap: 0;
+  padding: 8px 0;
+}
+
+.download-progress-overlay[data-compact="true"] .download-progress-heading {
+  height: 100%;
+  grid-template-columns: 22px minmax(0, 1fr) 22px 22px;
+  align-items: center;
+  gap: 5px;
+}
+
+.download-progress-overlay[data-compact="true"] .download-progress-heading img {
+  width: 21px;
+  height: 21px;
+}
+
+.download-progress-overlay[data-compact="true"] .download-progress-heading span {
+  font-size: 14px;
+}
+
+.download-progress-overlay[data-compact="true"] .download-progress-size,
+.download-progress-overlay[data-compact="true"] .download-progress-dismiss,
+.download-progress-overlay[data-compact="true"] .download-progress-open {
+  width: 22px;
+  height: 22px;
+}
+
+.download-progress-overlay[data-compact="true"] .download-progress-count,
+.download-progress-overlay[data-compact="true"] .download-progress-track {
+  display: none;
+}
+
+.mobile-view-switch {
+  display: none;
+}
+
+.core-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.core-step {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  padding: 12px;
+}
+
+.core-step > span {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--success);
+}
+
+.core-step[data-state="pending"] > span {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.core-step[data-state="ready"] {
+  border-color: var(--border);
+  background: var(--muted);
+}
+
+.core-step div {
+  min-width: 0;
+}
+
+.core-step strong {
+  display: block;
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.core-step p {
+  overflow: hidden;
+  margin: 3px 0 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.download-grid {
+  display: grid;
+  grid-template-columns: minmax(520px, 1fr) minmax(320px, 380px);
+  gap: 16px;
+  min-width: 0;
+  margin-bottom: 10px;
+}
+
+.input-stack {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.input-stack.compact {
+  gap: 12px;
+}
+
+.picker-row,
+.output-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.picker-row {
+  justify-content: space-between;
+  padding: 10px;
+}
+
+.path-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+code {
+  max-width: 100%;
+  overflow: hidden;
+  font-family: var(--app-font-mono);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.output-field {
+  align-items: flex-end;
+}
+
+.output-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.launch-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.sample-button {
+  margin-top: 8px;
+}
+
+.readiness-panel {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  padding: 12px;
+}
+
+.focus-card .readiness-panel {
+  margin-bottom: 14px;
+}
+
+.readiness-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.readiness-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.readiness-head span {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: right;
+}
+
+.readiness-list {
+  display: grid;
+  gap: 8px;
+}
+
+.preflight-notes {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.readiness-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.readiness-item div {
+  display: grid;
+  gap: 2px;
+}
+
+.readiness-item strong {
+  color: var(--foreground);
+  font-size: 12px;
+}
+
+.readiness-item span {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.snapshot-meter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.snapshot-status-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.snapshot-status-line strong {
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.snapshot-meter strong {
+  text-align: right;
+}
+
+.snapshot-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.snapshot-card {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+  padding: 10px;
+}
+
+.snapshot-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: var(--radius);
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.snapshot-card span:not(.snapshot-icon) {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.snapshot-card strong {
+  font-variant-numeric: tabular-nums;
+  display: block;
+  margin-top: 5px;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.runtime-details,
+.download-setup-details {
+  margin-top: 12px;
+  padding-top: 10px;
+}
+
+.runtime-details .readiness-panel,
+.download-setup-details .core-strip {
+  margin-top: 10px;
+  margin-bottom: 0;
+}
+
+.detail-snapshot-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Parse and Preferences, shown directly 12px under Start download. */
+.launch-more-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: -7px;
+}
+
+.download-setup-details {
+  margin: 0 0 10px;
+  padding: 0;
+}
+
+.viewer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+}
+
+.viewer-qa-page {
+  min-height: 100vh;
+  background: var(--card);
+}
+
+.viewer-panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(1160px, 100%);
+  max-width: none;
+  height: min(760px, calc(100vh - 44px));
+  overflow: hidden;
+  gap: 0;
+  padding: 0;
+}
+
+.viewer-panel > * {
+  min-width: 0;
+}
+
+.viewer-panel.viewer-panel-loading {
+  grid-template-rows: 1fr;
+  height: min(320px, calc(100vh - 44px));
+}
+
+@media (max-width: 560px) {
+  .viewer-panel {
+    width: calc(100% - 16px);
+    height: min(760px, calc(100vh - 24px));
+  }
+}
+
+.compact-message {
+  font-size: 13px;
+}
+
+.service-warning {
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--warning-bg);
+  padding: 9px 10px;
+  color: var(--warning);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.service-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  padding: 10px 12px;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 720;
+}
+
+.service-banner[data-state="warning"] {
+  border-color: var(--border);
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.service-banner span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.45;
+}
+
+.template-warning {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px;
+}
+
+.message {
+  margin-top: 12px;
+  padding: 9px 10px;
+}
+
+@media (max-width: 1180px) {
+  .download-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .workspace {
+    padding: 16px;
+  }
+
+  .topbar {
+    display: grid;
+    margin: 0 0 16px;
+    padding: 0;
+  }
+
+  .topbar-actions {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .topbar-progress {
+    width: 100%;
+  }
+
+  .mobile-view-switch {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    padding: 4px;
+  }
+
+  .mobile-view-switch button {
+    display: inline-flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .core-strip {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .workspace {
+    padding: 12px;
+  }
+
+  .topbar {
+    margin: 0 0 14px;
+    padding: 0;
+  }
+
+  .output-field {
+    display: grid;
+  }
+
+  .picker-row {
+    display: grid;
+    align-items: flex-start;
+    justify-content: stretch;
+  }
+
+  .snapshot-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .topbar-actions [data-slot="button"],
+  .output-field [data-slot="button"],
+  .launch-actions [data-slot="button"] {
+    width: 100%;
+  }
+
+  .readiness-head {
+    display: grid;
+  }
+
+  .readiness-head span {
+    text-align: left;
+  }
+}
+
+/* Official shadcn Sidebar integration. State and width transitions stay on one primitive. */
+.app-shell[data-slot="sidebar-wrapper"] {
+  display: flex;
+  height: 100vh;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+.app-sidebar[data-slot="sidebar-container"] {
+  z-index: 20;
+}
+
+.app-sidebar [data-slot="sidebar-inner"],
+[data-sidebar="sidebar"][data-mobile="true"] {
+  gap: 0;
+  overflow: hidden;
+  padding: 14px 10px 10px;
+}
+
+.app-sidebar-header[data-slot="sidebar-header"] {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 58px;
+  padding: 2px 2px 10px;
+}
+
+.sidebar-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 0;
+}
+
+.sidebar-brand {
+  width: 150px;
+  flex: 0 0 150px;
+  transition: flex-basis 200ms linear, opacity 100ms ease 100ms, width 200ms linear;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 680;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+[data-slot="sidebar"][data-state="collapsed"] .sidebar-profile-copy {
+  opacity: 0;
+  transition-duration: 70ms;
+  transition-delay: 0ms;
+}
+
+[data-slot="sidebar"][data-state="collapsed"] .app-sidebar-header {
+  gap: 0;
+}
+
+[data-slot="sidebar"][data-state="collapsed"] .sidebar-brand {
+  width: 0;
+  flex-basis: 0;
+  opacity: 0;
+  /* Collapsing hides the name before its width shrinks, so it never shows clipped. */
+  transition: flex-basis 200ms linear, opacity 60ms linear, width 200ms linear;
+}
+
+[data-slot="sidebar"][data-state="collapsed"] .sidebar-header-actions {
+  width: 100%;
+  justify-content: center;
+  gap: 0;
+  margin-right: 0;
+}
+
+[data-slot="sidebar"][data-state="collapsed"] .sidebar-home-button {
+  display: none;
+}
+
+.nav-list[data-slot="sidebar-menu"] {
+  gap: 4px;
+}
+
+.app-nav-item[data-slot="sidebar-menu-button"] {
+  position: relative;
+  height: 38px;
+  gap: 10px;
+  padding-inline: 11px;
+  font-size: 14px;
+  font-weight: 560;
+}
+
+.app-nav-item[data-slot="sidebar-menu-button"] svg {
+  width: 19px;
+  height: 19px;
+}
+
+/* The Popover trigger shares the official SidebarMenuButton element. */
+.sidebar-workspace,
+.sidebar-profile {
+  height: auto;
+  min-height: 68px;
+  gap: 8px;
+  padding: 8px;
+  transition-property: width, height, padding, background-color, color;
+  transition-duration: 200ms, 200ms, 200ms, 120ms, 120ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sidebar-workspace > svg,
+.sidebar-profile > svg {
+  width: 18px;
+  height: 18px;
+}
+
+[data-slot="sidebar"][data-state="collapsed"] .sidebar-workspace,
+[data-slot="sidebar"][data-state="collapsed"] .sidebar-profile {
+  min-height: 0;
+}
+
+.sidebar-workspace-popover[data-slot="popover-content"] {
+  width: min(288px, var(--radix-popover-content-available-width));
+}
+
+.sidebar-workspace-path {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  word-break: break-all;
+}
+
+.sidebar-workspace-actions {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.sidebar-workspace-actions [data-slot="button"] {
+  justify-content: flex-start;
+}
+
+.sidebar-profile-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  opacity: 1;
+  line-height: 1.4;
+  white-space: nowrap;
+  transition: opacity 100ms ease-out 90ms;
+}
+
+.sidebar-profile-copy strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
+.sidebar-profile-copy small {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+.sidebar-profile-popover[data-slot="popover-content"] {
+  width: min(248px, var(--radix-popover-content-available-width));
+  padding: 14px;
+}
+
+.sidebar-profile-popover-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sidebar-profile-popover-head > svg {
+  width: 19px;
+  height: 19px;
+}
+
+.sidebar-profile-popover-head > div {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.sidebar-profile-popover-head small,
+.sidebar-profile-popover dt {
+  font-size: 12px;
+}
+
+.sidebar-profile-popover-head strong {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-profile-popover dl {
+  display: grid;
+  gap: 7px;
+  margin: 12px 0 0;
+  padding-top: 10px;
+}
+
+.sidebar-profile-popover dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.sidebar-profile-popover dd {
+  margin: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* Keep the official Popover/Tooltip keyframes; tune only their local rhythm. */
+.sidebar-workspace-popover[data-slot="popover-content"],
+.sidebar-profile-popover[data-slot="popover-content"] {
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sidebar-workspace-popover[data-state="open"],
+.sidebar-profile-popover[data-state="open"] {
+  animation-duration: 180ms;
+}
+
+.sidebar-workspace-popover[data-state="closed"],
+.sidebar-profile-popover[data-state="closed"] {
+  animation-duration: 120ms;
+}
+
+.project-tree-path-tooltip[data-state="delayed-open"],
+.project-tree-path-tooltip[data-state="instant-open"] {
+  animation-duration: 120ms;
+}
+
+.project-tree-path-tooltip[data-state="closed"] {
+  animation-duration: 80ms;
+}
+
+@keyframes sidebar-context-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sidebar-context-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.workspace[data-slot="workspace"] {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  height: 100vh;
+  margin: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding-inline: 24px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--input) transparent;
+  max-width: 1328px;
+  margin-inline: auto;
+}
+
+.sidebar-main-trigger[data-slot="sidebar-trigger"] {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  margin-top: 0;
+}
+
+.topbar-copy {
+  min-width: 0;
+}
+
+.topbar-copy > p:empty {
+  display: none;
+}
+
+.topbar-title-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.topbar-title-row > svg {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  color: var(--info);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-brand,
+  .app-shell [data-slot="sidebar-gap"],
+  .app-sidebar[data-slot="sidebar-container"],
+  .app-sidebar [data-sidebar="menu-button"]:not(.sidebar-workspace, .sidebar-profile) {
+    transition: none;
+  }
+
+  .sidebar-profile-copy {
+    transition: opacity 60ms linear;
+  }
+
+  [data-slot="sidebar"][data-state="collapsed"] .sidebar-profile-copy {
+    transition-duration: 60ms;
+    transition-delay: 0ms;
+  }
+
+  .sidebar-workspace,
+  .sidebar-profile {
+    transition-property: background-color, color;
+    transition-duration: 60ms;
+  }
+
+  .sidebar-workspace-popover[data-state="open"],
+  .sidebar-profile-popover[data-state="open"],
+  .project-tree-path-tooltip[data-state="delayed-open"],
+  .project-tree-path-tooltip[data-state="instant-open"] {
+    animation-name: sidebar-context-fade-in;
+    animation-duration: 80ms;
+  }
+
+  .sidebar-workspace-popover[data-state="closed"],
+  .sidebar-profile-popover[data-state="closed"],
+  .project-tree-path-tooltip[data-state="closed"] {
+    animation-name: sidebar-context-fade-out;
+    animation-duration: 60ms;
+  }
+}
+
+.workbench-section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.workbench-section-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--foreground);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+.workbench-section-heading h2 svg {
+  color: var(--info);
+}
+
+.workbench-section-heading p {
+  margin: 4px 0 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+@media (max-width: 560px) {
+  .workbench-section-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: var(--app-font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: var(--corner-small);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--corner-panel);
+  --radius-2xl: var(--corner-popover);
+  --radius-3xl: var(--corner-card);
+  --radius-4xl: var(--corner-dialog);
+  /* The root is 14px, so the stock 0.75rem would render small labels and badges at 10.5px. */
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+}
+
+textarea[data-slot="textarea"].panoid-textarea {
+  field-sizing: fixed;
+  min-height: 132px;
+  max-height: 280px;
+  overflow: auto;
+  resize: vertical;
+}
+
+[data-slot="progress"].run-status-progress {
+  height: 10px;
+}
+
+@media (max-width: 760px) {
+
+  .service-banner {
+    align-items: stretch;
+    grid-template-columns: 30px minmax(0, 1fr);
+  }
+
+  .service-banner button {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+}
+
+/* Native window chrome replacement. Kept outside normal layout so navigation remains stable. */
+.desktop-titlebar {
+  display: none;
+}
+
+html[data-window-chrome="custom"] .desktop-titlebar {
+  position: fixed;
+  z-index: 9;
+  inset: 0 0 auto 0;
+  display: grid;
+  height: 38px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-bottom: 1px solid var(--border);
+  background: var(--sidebar);
+  color: var(--foreground);
+  user-select: none;
+}
+
+.desktop-titlebar-drag-region {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  padding-left: 14px;
+}
+
+.desktop-window-controls {
+  display: flex;
+  height: 38px;
+  align-items: stretch;
+}
+
+.desktop-window-controls [data-slot="button"] {
+  display: grid;
+  width: 46px;
+  height: 38px;
+  place-items: center;
+}
+
+.desktop-window-controls svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 1.7;
+}
+
+.desktop-window-controls .desktop-restore-icon {
+  width: 12px;
+  height: 12px;
+  transform: rotate(90deg);
+}
+
+/* Dialog overlays dim and blur the whole window, title bar and sidebar included,
+   except the window controls (minimize, maximize, close) at the title bar's right
+   end, which stay usable. src/lib/windowChrome.ts sets the variables. */
+html[data-window-chrome="custom"] :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]) {
+  clip-path: polygon(
+    0 0, calc(100% - var(--clear-chrome-controls-width, 0px)) 0,
+    calc(100% - var(--clear-chrome-controls-width, 0px)) var(--clear-chrome-controls-height, 0px),
+    100% var(--clear-chrome-controls-height, 0px), 100% 100%, 0 100%
+  );
+}
+
+html[data-window-chrome="custom"] .workspace[data-slot="workspace"] {
+  height: calc(100vh - 38px);
+  min-height: 0;
+  margin-top: 38px;
+}
+
+html[data-window-chrome="custom"] .topbar-progress {
+  top: 54px;
+}
+
+@media (max-width: 760px) {
+  html[data-window-chrome="custom"] .topbar-progress {
+    top: 50px;
+  }
+}
+
+.view-loading {
+  display: flex;
+  min-height: clamp(320px, 60vh, 640px);
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.view-loading svg {
+  animation: view-loading-spin 0.9s linear infinite;
+}
+
+@keyframes view-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-loading svg {
+    animation: none;
+  }
+}
+
+.view-panel[hidden] {
+  display: none !important;
+}
+
+[data-view-transition],
+.topbar-copy {
+  animation: view-enter 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+[data-slot="collapsible-content"] {
+  overflow: hidden;
+}
+
+/* Blocks that take focus only so the keyboard can scroll them (code, raw details, IDs).
+   Most sit inside a parent that clips overflow, which hides an outline drawn outside
+   the box, so the ring is drawn inside it. */
+[data-scroll-region]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* The start window is a fixed native window. Keep the document itself locked
+   and let .start-screen provide the only vertical scroll surface so the recent
+   projects section remains reachable on shorter windows. */
+html[data-window="start"],
+html[data-window="start"] body,
+html[data-window="start"] #root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+details[open] > :not(summary) {
+  animation: details-enter 190ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes details-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-view-transition],
+.topbar-copy,
+[data-slot="collapsible-content"],
+details[open] > :not(summary) {
+    animation: none;
+  }
+
+  /* Overlays keep their official opacity fade but drop the zoom and slide geometry. */
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="popover-content"],
+  [data-slot="tooltip-content"],
+  [data-slot="select-content"],
+  [data-slot="sheet-content"] {
+    --tw-enter-scale: 1;
+    --tw-exit-scale: 1;
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+  }
+
+}
+
+body {
+  background: var(--background);
+  color: var(--success);
+}
+
+.app-shell {
+  grid-template-columns: 240px minmax(0, 1fr);
+  background: var(--background);
+}
+
+.sidebar {
+  gap: 20px;
+  padding: 20px 14px 16px;
+}
+
+.brand {
+  gap: 11px;
+  padding: 4px 8px 10px;
+}
+
+.brand-mark {
+  width: 40px;
+  height: 40px;
+  flex-basis: 40px;
+}
+
+.brand-mark img {
+  width: 32px;
+  height: 32px;
+}
+
+.brand strong {
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.brand span {
+  font-size: 12px;
+}
+
+.nav-list {
+  gap: 5px;
+}
+
+.nav-item {
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 520;
+  padding: 10px 12px 10px 14px;
+}
+
+.nav-item.active {
+  font-weight: 680;
+}
+
+.sidebar-card {
+  gap: 5px;
+  padding: 12px;
+}
+
+.sidebar-card-label {
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.sidebar-card strong {
+  font-size: 14px;
+}
+
+.sidebar-card p {
+  font-size: 12px;
+}
+
+.workspace {
+  width: min(100%, 1280px);
+  padding: 30px 32px 36px;
+}
+
+.topbar {
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+h1 {
+  color: var(--success);
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.topbar p {
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+
+.topbar-progress {
+  width: 248px;
+  min-height: 54px;
+  gap: 9px;
+  padding: 10px 12px;
+}
+
+.topbar-progress-copy {
+  font-size: 13px;
+}
+
+.download-grid {
+  grid-template-columns: minmax(540px, 1fr) minmax(340px, 400px);
+  gap: 18px;
+}
+
+.launch-card,
+.focus-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.picker-row {
+  padding: 11px 12px;
+}
+
+.panoid-textarea {
+  min-height: 132px;
+  line-height: 1.55;
+}
+
+.launch-actions {
+  padding-top: 4px;
+}
+
+.snapshot-status-line {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.focus-card .snapshot-status-line strong,
+.focus-card .snapshot-meter strong,
+.focus-card .snapshot-card strong {
+  color: var(--foreground);
+}
+
+.snapshot-list {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+}
+
+.snapshot-card {
+  min-height: 68px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 10px;
+}
+
+.snapshot-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius);
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.focus-card .snapshot-card span:not(.snapshot-icon) {
+  color: var(--muted-foreground);
+}
+
+.focus-card .readiness-panel {
+  border-color: var(--border);
+  background: var(--card);
+}
+
+.focus-card .readiness-head strong,
+.focus-card .readiness-item strong {
+  color: var(--foreground);
+}
+
+.focus-card .readiness-item span {
+  color: var(--muted-foreground);
+}
+
+.core-step {
+  border-color: var(--border);
+  border-radius: var(--radius);
+  background: var(--muted);
+}
+
+.core-step > span {
+  border-radius: var(--radius);
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.download-progress-heading span {
+  color: var(--success);
+}
+
+.download-progress-count {
+  color: var(--muted-foreground);
+}
+
+.mobile-view-switch {
+  border-color: var(--border);
+  background: var(--card);
+}
+
+@media (max-width: 1180px) {
+  .download-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workspace {
+    width: 100%;
+    padding: 18px;
+  }
+
+  .topbar {
+    align-items: stretch;
+  }
+
+  .topbar-progress {
+    width: 100%;
+  }
+}
+
+html,
+body,
+#root,
+.app-shell {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.workspace {
+  background: var(--background);
+}
+
+h1 {
+  color: var(--foreground);
+}
+
+.topbar p {
+  color: var(--muted-foreground);
+}
+
+.snapshot-status-line {
+  color: var(--muted-foreground);
+}
+
+.focus-card .snapshot-status-line strong,
+.focus-card .snapshot-meter strong,
+.focus-card .snapshot-card strong,
+.focus-card .readiness-head strong,
+.focus-card .readiness-item strong {
+  color: var(--foreground);
+}
+
+.snapshot-list {
+  border-color: var(--border);
+  background: var(--muted);
+}
+
+.snapshot-icon {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.focus-card .snapshot-card span:not(.snapshot-icon),
+.focus-card .readiness-item span {
+  color: var(--muted-foreground);
+}
+
+.focus-card .readiness-panel {
+  border-color: var(--border);
+  background: var(--info-bg);
+}
+
+.core-step {
+  border-color: var(--border);
+  background: var(--muted);
+}
+
+.core-step > span {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.download-progress-heading span {
+  color: var(--info);
+}
+
+.download-progress-count {
+  color: var(--muted-foreground);
+}
+
+.picker-row {
+  width: 100%;
+  height: auto;
+  appearance: none;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.picker-row-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.focus-card {
+  align-self: start;
+}
+
+.runtime-expanded {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.runtime-state-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.runtime-state-line strong {
+  color: var(--foreground);
+  text-align: right;
+}
+
+.runtime-expanded .detail-snapshot-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 0;
+}
+
+.runtime-expanded .readiness-panel {
+  margin-top: 0;
+}
+
+@media (max-width: 560px) {
+  .runtime-expanded .detail-snapshot-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.app-shell {
+  background: var(--background);
+}
+
+.sidebar {
+  gap: 16px;
+}
+
+h1,
+.download-section-heading h2,
+.runtime-head h2 {
+  color: var(--foreground);
+}
+
+.topbar p {
+  color: var(--muted-foreground);
+}
+
+.nav-item {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.workspace {
+  width: 100%;
+  background: var(--background);
+  padding: 24px 24px 40px;
+}
+
+.topbar {
+  align-items: center;
+  margin-bottom: 30px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 20px;
+}
+
+h1 {
+  font-size: 24px;
+  letter-spacing: 0;
+}
+
+.topbar-progress,
+.topbar-progress[data-active="true"] {
+  width: min(260px, 32vw);
+  min-height: 0;
+  gap: 7px;
+  padding: 0;
+}
+
+.topbar-progress-copy {
+  align-items: center;
+  gap: 16px;
+  font-size: 12px;
+}
+
+.topbar-progress-copy span {
+  font-weight: 600;
+}
+
+.topbar-progress-copy strong {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell [data-view-transition] {
+  width: 100%;
+  max-width: none;
+}
+
+.app-shell .download-workbench {
+  width: min(100%, 1020px);
+  max-width: 1020px;
+  margin-inline: auto;
+}
+
+.download-setup {
+  padding: 1px 0 30px;
+}
+
+.download-section-heading {
+  margin-bottom: 20px;
+}
+
+.download-section-heading h2,
+.runtime-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+.download-field-group {
+  width: 100%;
+  max-width: none;
+  gap: 19px;
+}
+
+.output-control,
+.workspace-control {
+  display: flex;
+  gap: 8px;
+}
+
+.output-control [data-slot="input"],
+.workspace-control [data-slot="input"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+}
+
+.output-control [data-slot="button"],
+.workspace-control [data-slot="button"] {
+  flex: 0 0 auto;
+  height: 40px;
+}
+
+.output-control [data-slot="button"] {
+  width: 40px;
+}
+
+/* A path the workspace decides (the save location, the workspace root): read-only, so it reads as a value, not a box to type in. */
+.output-control [data-slot="input"]:read-only,
+.workspace-control [data-slot="input"]:read-only {
+  background: var(--muted);
+}
+
+/* The workspace behind the save location: a closed disclosure right under it; open, its fields keep the form's spacing. */
+.workspace-disclosure {
+  margin-top: -8px;
+}
+
+.workspace-fields {
+  display: grid;
+  gap: 19px;
+  padding-top: 12px;
+}
+
+/* Workspace root picker: the button keeps its label instead of an icon-only square. */
+.workspace-path-hint {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  word-break: break-all;
+}
+
+.picker-row[data-slot="button"] {
+  display: flex;
+  width: 100%;
+  min-height: 58px;
+  height: auto;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  padding: 11px 14px;
+  white-space: normal;
+}
+
+.picker-row-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.picker-row .muted {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.path-list {
+  margin-top: 7px;
+}
+
+/* Whole paths that wrap: the middle of a path is often the part that tells two sources apart. */
+.path-list code {
+  display: block;
+  position: relative;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.field-label-row {
+  display: flex;
+  min-height: 28px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panoid-textarea {
+  min-height: 132px;
+  line-height: 1.5;
+}
+
+.launch-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.launch-actions [data-slot="button"] {
+  min-width: 126px;
+}
+
+/* Why Start download is disabled: the first missing requirement, beside the button (under it once the actions stack). */
+.launch-blocked-reason {
+  min-width: 0;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.details-trigger[data-slot="button"] {
+  justify-content: flex-start;
+}
+
+.details-chevron {
+  margin-left: 2px;
+  transition: transform 160ms ease;
+}
+
+[data-state="open"] > .details-chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .details-chevron {
+    transition: none;
+  }
+}
+
+.download-section-separator {
+  margin-bottom: 25px;
+}
+
+.download-runtime {
+  padding-bottom: 28px;
+}
+
+.runtime-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.runtime-heading-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.section-icon {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  place-items: center;
+  color: var(--info);
+}
+
+.runtime-head p {
+  margin: 3px 0 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.runtime-total {
+  display: grid;
+  gap: 2px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  text-align: right;
+}
+
+.runtime-total strong {
+  color: var(--foreground);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.runtime-progress-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 13px;
+  margin-top: 17px;
+}
+
+.run-status-progress[data-slot="progress"] {
+  height: 8px;
+}
+
+.runtime-progress-row > strong {
+  color: var(--foreground);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.runtime-metrics {
+  display: grid;
+  max-width: 440px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  margin-top: 13px;
+}
+
+.runtime-metric[data-slot="item"],
+.runtime-stat[data-slot="item"],
+.readiness-item[data-slot="item"] {
+  flex-wrap: nowrap;
+  padding: 10px 0;
+}
+
+.runtime-metric + .runtime-metric {
+  padding-left: 22px;
+}
+
+.runtime-metric [data-slot="item-description"],
+.runtime-stat [data-slot="item-description"] {
+  font-size: 12px;
+}
+
+.runtime-metric [data-slot="item-title"] {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.runtime-details {
+  margin-top: 8px;
+  padding-top: 7px;
+}
+
+.runtime-expanded {
+  display: grid;
+  gap: 13px;
+  margin-top: 3px;
+}
+
+.runtime-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.readiness-list {
+  gap: 0;
+}
+
+.readiness-item[data-slot="item"] {
+  padding-block: 11px;
+}
+
+.readiness-item [data-slot="item-description"] {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.runtime-stat [data-slot="item-title"],
+.runtime-metric [data-slot="item-title"] {
+  font-variant-numeric: tabular-nums;
+}
+
+.preflight-notes {
+  display: grid;
+  gap: 5px;
+}
+
+@media (max-width: 760px) {
+  .workspace {
+    padding: 22px 20px 40px;
+  }
+
+  .topbar {
+    align-items: stretch;
+  }
+
+  .topbar-progress,
+  .topbar-progress[data-active="true"] {
+    width: 100%;
+  }
+
+  .runtime-stats {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .runtime-head,
+  .field-label-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .runtime-total {
+    padding-left: 34px;
+    text-align: left;
+  }
+
+  .runtime-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .runtime-metric + .runtime-metric {
+    padding-left: 0;
+  }
+
+  .launch-actions,
+  .launch-more-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+/* Fixed, collapsible task status: independent from workspace scrollbars and page flow. */
+.topbar-actions {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  width: auto;
+  pointer-events: none;
+}
+
+.topbar-progress,
+.topbar-progress[data-active="true"] {
+  position: absolute;
+  top: 18px;
+  right: 24px;
+  width: min(268px, calc(100vw - 48px));
+  min-height: 0;
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+  pointer-events: auto;
+  touch-action: auto;
+  transform: translate3d(var(--task-offset-x, 0), var(--task-offset-y, 0), 0);
+}
+
+.topbar-progress[data-dragging="true"] {
+  cursor: grabbing;
+}
+
+.topbar-progress[data-state="closed"] {
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+  overflow: visible;
+}
+
+.topbar-progress-trigger {
+  position: relative;
+  width: 100%;
+  height: 36px;
+  justify-content: space-between;
+  padding: 0 11px;
+  font-size: 12px;
+  touch-action: none;
+}
+
+.topbar-progress-status,
+.topbar-progress-summary {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+}
+
+.topbar-progress-status {
+  overflow: hidden;
+  font-weight: 600;
+}
+
+.topbar-progress-status > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar-progress-status svg {
+  flex: 0 0 auto;
+}
+
+.topbar-progress-orb {
+  display: none;
+}
+
+.topbar-progress[data-state="closed"] .topbar-progress-trigger {
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 4px;
+}
+
+.topbar-progress[data-state="closed"] .topbar-progress-orb {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.topbar-progress-orb svg {
+  width: 18px;
+  height: 18px;
+}
+
+.topbar-progress[data-task-state="completed"] .topbar-progress-orb {
+  color: var(--success);
+}
+
+.topbar-progress[data-task-state="failed"] .topbar-progress-orb {
+  color: var(--destructive);
+}
+
+.topbar-progress[data-task-state="completed-with-failures"] .topbar-progress-orb {
+  color: var(--warning);
+}
+
+.topbar-progress:is([data-task-state="cancelled"], [data-task-state="paused"], [data-task-state="pausing"]) .topbar-progress-orb {
+  color: var(--muted-foreground);
+}
+
+.topbar-progress[data-state="closed"] .topbar-progress-status,
+.topbar-progress[data-state="closed"] .topbar-progress-summary,
+.topbar-progress[data-state="closed"] .topbar-progress-content {
+  display: none;
+}
+
+.topbar-progress-summary {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.topbar-progress[data-state="open"] .topbar-progress-chevron {
+  transform: rotate(180deg);
+}
+
+.topbar-progress-content {
+  padding: 9px 11px 11px;
+}
+
+.topbar-progress-row {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 10px;
+}
+
+.topbar-progress-copy {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.topbar-progress-track[data-slot="progress"] {
+  width: 100%;
+  height: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The collapsing group label keeps only the 60ms opacity feedback, not its 32px lift. */
+  .app-nav-group [data-slot="sidebar-group-label"] {
+    transition-property: opacity;
+    transition-duration: 60ms;
+  }
+}
+
+
+
+@media (max-width: 760px) {
+  .topbar-copy {
+    padding-right: 52px;
+  }
+
+  .topbar-progress,
+  .topbar-progress[data-active="true"] {
+    top: 14px;
+    right: 14px;
+    width: min(224px, calc(100vw - 76px));
+  }
+}
+
+/* P63: startup update discovery stays visible after the one-time reminder is dismissed. */
+.app-update-nav-badge[data-slot="sidebar-menu-badge"] {
+  right: 7px;
+  top: 11px;
+  font-size: 10px;
+  font-weight: 720;
+}
+
+/* Sidebar groups: pipeline, running work, the app itself. */
+.app-nav-group [data-slot="sidebar-group-label"] {
+  font-size: 12px;
+  /* The primitive's 70% sidebar-foreground falls to 2.7:1 on Everforest soft light; the opaque
+     muted token holds 4.5:1 or more in every palette (UI_DESIGN deviation record). */
+  color: var(--muted-foreground);
+}
+
+/* At the minimum window height (680px) all nine pages and both footer cards fit without
+   scrolling, even with a project's status lines. The footer cards drop their third line,
+   which their popovers repeat in full. */
+@media (min-width: 768px) and (max-height: 760px) {
+  .app-sidebar [data-slot="sidebar-inner"] {
+    padding-block: 10px 8px;
+  }
+
+  .app-sidebar-header[data-slot="sidebar-header"] {
+    min-height: 46px;
+    padding-bottom: 4px;
+  }
+
+  .app-nav-group[data-slot="sidebar-group"] {
+    padding-block: 3px;
+  }
+
+  .nav-list[data-slot="sidebar-menu"] {
+    gap: 2px;
+  }
+
+  .sidebar-workspace,
+  .sidebar-profile {
+    min-height: 0;
+  }
+
+  .sidebar-profile-copy > small:last-child {
+    display: none;
+  }
+}
+
+/* Pipeline pages carry the open project's progress on a second line, so labels never truncate. */
+.app-nav-item[data-slot="sidebar-menu-button"][data-has-status] {
+  height: auto;
+  min-height: 46px;
+  padding-block: 6px;
+}
+
+/* Icon mode keeps every item the same square; the status moves to the tooltip. */
+[data-collapsible="icon"] .app-nav-item[data-slot="sidebar-menu-button"][data-has-status] {
+  min-height: 0;
+}
+
+.app-nav-text {
+  display: grid;
+  min-width: 0;
+}
+
+.app-nav-text > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-flow-status {
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-flow-status[data-live] {
+  color: var(--primary);
+}
+
+.topbar-update-available[data-slot="button"] {
+  gap: 5px;
+}
+
+.topbar-update-available strong {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 760px) {
+  .topbar-title-row {
+    flex-wrap: wrap;
+  }
+
+}
+/* 来源配置与区域输入 */
+.source-select { width: 100%; min-width: 0; }
+.source-bounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+/* 0.3.1 compact product surface: hierarchy comes from spacing and borders. */
+.app-shell {
+  background: var(--background);
+}
+
+.topbar,
+.launch-card,
+.focus-card,
+.snapshot-card {
+  backdrop-filter: none;
+}
+
+.topbar {
+  border-bottom-color: var(--border);
+  background: var(--background);
+}
+
+.topbar-home[data-slot="button"] {
+  position: absolute;
+  top: 16px;
+  right: min(304px, calc(100vw - 84px));
+  z-index: 41;
+  pointer-events: auto;
+}
+
+/* The notification bell sits just left of the task status card, centred on its 40px row, and
+   steps aside while the card is open. These offsets follow .topbar-progress (top/right/width). */
+.topbar-actions {
+  --topbar-status-top: 18px;
+  --topbar-status-right: 24px;
+  --topbar-status-open-width: min(268px, calc(100vw - 48px));
+}
+
+html[data-window-chrome="custom"] .topbar-actions {
+  --topbar-status-top: 54px;
+}
+
+.topbar-actions .app-notification-bell {
+  position: absolute;
+  top: calc(var(--topbar-status-top) + 20px);
+  right: calc(var(--topbar-status-right) + 48px);
+  z-index: 41;
+  pointer-events: auto;
+  translate: 0 -50%;
+  transition: right 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.topbar-actions:has(.topbar-progress[data-state="open"]) .app-notification-bell {
+  right: calc(var(--topbar-status-right) + var(--topbar-status-open-width) + 8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The bell jumps instead of sliding ~228px when the status card opens. */
+  .topbar-actions .app-notification-bell {
+    transition: none;
+  }
+}
+
+/* An open status card stays above the notification stack that sits below it. */
+.topbar-actions:has(.topbar-progress[data-state="open"]) {
+  z-index: 46;
+}
+
+@media (max-width: 760px) {
+  .topbar-actions {
+    --topbar-status-top: 14px;
+    --topbar-status-right: 14px;
+    --topbar-status-open-width: min(224px, calc(100vw - 76px));
+  }
+
+  html[data-window-chrome="custom"] .topbar-actions {
+    --topbar-status-top: 50px;
+  }
+}
+
+/* Notifications start below the status row, so they never cover the bell or the status card. */
+html:has(.topbar-progress) {
+  --feedback-stack-top: 66px;
+}
+
+html[data-window-chrome="custom"]:has(.topbar-progress) {
+  --feedback-stack-top: 102px;
+}
+
+@media (max-width: 760px) {
+  html:has(.topbar-progress) {
+    --feedback-stack-top: 62px;
+  }
+
+  html[data-window-chrome="custom"]:has(.topbar-progress) {
+    --feedback-stack-top: 98px;
+  }
+}
+
+/* While the status card is open (72px tall), the stack moves below it too. */
+html:has(.topbar-progress[data-state="open"]) {
+  --feedback-stack-top: 98px;
+}
+
+html[data-window-chrome="custom"]:has(.topbar-progress[data-state="open"]) {
+  --feedback-stack-top: 134px;
+}
+
+@media (max-width: 760px) {
+  html:has(.topbar-progress[data-state="open"]) {
+    --feedback-stack-top: 94px;
+  }
+
+  html[data-window-chrome="custom"]:has(.topbar-progress[data-state="open"]) {
+    --feedback-stack-top: 130px;
+  }
+}
+
+html[data-window="progress"],
+html[data-window="progress"] body,
+html[data-window="progress"] #root {
+  background: transparent;
+}
+
+.workspace[data-slot="workspace"] {
+  /* Reserve the desktop page scrollbar slot across short and long views. */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+.workspace[data-slot="workspace"]::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.workspace[data-slot="workspace"]::-webkit-scrollbar-thumb {
+  border: 2px solid var(--background);
+  border-radius: var(--radius);
+  background: var(--input);
+}
+@media (max-width: 760px){
+
+  .workspace[data-slot="workspace"]{
+    max-width: none;
+    margin-inline: 0;
+    padding-inline: 16px;
+  }
+}
+.download-progress-window { width: 100%; height: 100%; }
+.download-progress-content { display: grid; gap: 5px; min-width: 0; }
+
+/* The Agent is a conversation viewport. Only the active conversation or
+   secondary panel scrolls; other workbench pages keep their normal layout. */
+.workspace[data-slot="workspace"][data-agent-workspace="true"] {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+.workspace[data-agent-workspace="true"] > .view-loading {
+  flex: 1;
+  min-height: 0;
+}
+
+/* The page header stays in place while the page scrolls. The bell and task status float over its
+   row, so they cover the header strip and never the page controls beneath it. Sticky offsets count
+   from inside the workspace padding, so the header pulls up by that padding to close the gap above it. */
+.workspace[data-slot="workspace"] > .topbar[data-slot="topbar"] {
+  position: sticky;
+  top: -24px;
+  z-index: 30;
+  margin-top: -24px;
+  padding-top: 24px;
+  padding-right: 112px;
+  background: var(--background);
+}
+
+@media (max-width: 760px) {
+  .workspace[data-slot="workspace"] > .topbar[data-slot="topbar"] {
+    top: -22px;
+    margin-top: -22px;
+    padding-top: 22px;
+  }
+}
+
+/* The Agent page keeps the same header above its conversation viewport. */
+.workspace[data-agent-workspace="true"] > .topbar[data-slot="topbar"] {
+  position: relative;
+  top: auto;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 24px 112px 16px 24px;
+}
+
+/* Leaflet stacks its panes at z-index 400+; keep them inside the map so they scroll under the header. */
+.leaflet-container {
+  isolation: isolate;
+}
+
+/* With no task, the status slot is a quiet dot that only names the state. */
+.topbar-progress[data-idle="true"] {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.topbar-progress-idle-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+}

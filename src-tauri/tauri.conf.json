@@ -1,0 +1,229 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "PanoOne",
+  "version": "0.7.0",
+  "identifier": "com.panoon.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm run build && npm run prepare:tauri-sidecars && npm run sign:mac-native",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "label": "start",
+        "title": "PanoOne",
+        "url": "index.html?window=start",
+        "width": 900,
+        "height": 600,
+        "minWidth": 560,
+        "minHeight": 420,
+        "decorations": false,
+        "transparent": true,
+        "backgroundColor": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "shadow": true,
+        "center": true,
+        "visible": false
+      },
+      {
+        "label": "main",
+        "title": "PanoOne",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 980,
+        "minHeight": 680,
+        "decorations": false,
+        "shadow": true,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self' customprotocol: asset:",
+        "connect-src": "'self' ipc: http://ipc.localhost",
+        "font-src": "'self' data:",
+        "media-src": "'self' blob:",
+        "img-src": "'self' asset: http://asset.localhost blob: data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://maps.googleapis.com",
+        "style-src": "'self' 'unsafe-inline'"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "createUpdaterArtifacts": true,
+    "externalBin": [
+      "binaries/panoon-service-runtime",
+      "binaries/panoon-worker"
+    ],
+    "resources": {
+      "binaries/python-runtime": "python-runtime",
+      "binaries/python-runtime/mapillary-runtime": "mapillary-runtime",
+      "../plugins/panoone.gsv": "plugins/panoone.gsv",
+      "../plugins/panoone.mapillary": "plugins/panoone.mapillary",
+      "../sdk/node/src/": "sdk/node/src/",
+      "../sdk/python/src/panoone_sdk": "sdk/python/src/panoone_sdk",
+      "../service-runtime/server.js": "service-runtime/server.js",
+      "../service-runtime/server-runtime.js": "service-runtime/server-runtime.js",
+      "../service-runtime/discovery-relay.js": "service-runtime/discovery-relay.js",
+      "../service-runtime/observability/context.js": "service-runtime/observability/context.js",
+      "../service-runtime/observability/budget.js": "service-runtime/observability/budget.js",
+      "../service-runtime/observability/thread-logger.js": "service-runtime/observability/thread-logger.js",
+      "../service-runtime/observability/http.js": "service-runtime/observability/http.js",
+      "../service-runtime/observability/incoming.js": "service-runtime/observability/incoming.js",
+      "../service-runtime/observability/jsonl.js": "service-runtime/observability/jsonl.js",
+      "../service-runtime/observability/logger-worker.js": "service-runtime/observability/logger-worker.js",
+      "../service-runtime/observability/logger.js": "service-runtime/observability/logger.js",
+      "../service-runtime/observability/package.json": "service-runtime/observability/package.json",
+      "../service-runtime/observability/proxy.js": "service-runtime/observability/proxy.js",
+      "../service-runtime/observability/recovery.js": "service-runtime/observability/recovery.js",
+      "../service-runtime/observability/redaction.js": "service-runtime/observability/redaction.js",
+      "../service-runtime/observability/remote.js": "service-runtime/observability/remote.js",
+      "../service-runtime/observability/reports.js": "service-runtime/observability/reports.js",
+      "../service-runtime/observability/rotation.js": "service-runtime/observability/rotation.js",
+      "../service-runtime/observability/runtime-event.schema.json": "service-runtime/observability/runtime-event.schema.json",
+      "../service-runtime/observability/scope.js": "service-runtime/observability/scope.js",
+      "../service-runtime/observability/settings.js": "service-runtime/observability/settings.js",
+      "../service-runtime/observability/policy.js": "service-runtime/observability/policy.js",
+      "../service-runtime/observability/capacity.js": "service-runtime/observability/capacity.js",
+      "../service-runtime/observability/stderr.js": "service-runtime/observability/stderr.js",
+      "../service-runtime/observability/storage.js": "service-runtime/observability/storage.js",
+      "../service-runtime/observability/workers.js": "service-runtime/observability/workers.js",
+      "../service-runtime/node_modules/fs-native-extensions/": "service-runtime/node_modules/fs-native-extensions/",
+      "../service-runtime/node_modules/require-addon/": "service-runtime/node_modules/require-addon/",
+      "../service-runtime/node_modules/bare-addon-resolve/": "service-runtime/node_modules/bare-addon-resolve/",
+      "../service-runtime/node_modules/bare-module-resolve/": "service-runtime/node_modules/bare-module-resolve/",
+      "../service-runtime/node_modules/bare-semver/": "service-runtime/node_modules/bare-semver/",
+      "../service-runtime/node_modules/which-runtime/": "service-runtime/node_modules/which-runtime/",
+      "../service-runtime/node_modules/pino/": "service-runtime/node_modules/pino/",
+      "../service-runtime/node_modules/@pinojs/": "service-runtime/node_modules/@pinojs/",
+      "../service-runtime/node_modules/ajv/": "service-runtime/node_modules/ajv/",
+      "../service-runtime/node_modules/ajv-formats/": "service-runtime/node_modules/ajv-formats/",
+      "../service-runtime/node_modules/rotating-file-stream/": "service-runtime/node_modules/rotating-file-stream/",
+      "../service-runtime/node_modules/atomically/": "service-runtime/node_modules/atomically/",
+      "../service-runtime/node_modules/stubborn-fs/": "service-runtime/node_modules/stubborn-fs/",
+      "../service-runtime/node_modules/stubborn-utils/": "service-runtime/node_modules/stubborn-utils/",
+      "../service-runtime/node_modules/when-exit/": "service-runtime/node_modules/when-exit/",
+      "../service-runtime/node_modules/fast-deep-equal/": "service-runtime/node_modules/fast-deep-equal/",
+      "../service-runtime/node_modules/fast-uri/": "service-runtime/node_modules/fast-uri/",
+      "../service-runtime/node_modules/json-schema-traverse/": "service-runtime/node_modules/json-schema-traverse/",
+      "../service-runtime/node_modules/require-from-string/": "service-runtime/node_modules/require-from-string/",
+      "../service-runtime/node_modules/atomic-sleep/": "service-runtime/node_modules/atomic-sleep/",
+      "../service-runtime/node_modules/on-exit-leak-free/": "service-runtime/node_modules/on-exit-leak-free/",
+      "../service-runtime/node_modules/pino-abstract-transport/": "service-runtime/node_modules/pino-abstract-transport/",
+      "../service-runtime/node_modules/pino-std-serializers/": "service-runtime/node_modules/pino-std-serializers/",
+      "../service-runtime/node_modules/process-warning/": "service-runtime/node_modules/process-warning/",
+      "../service-runtime/node_modules/quick-format-unescaped/": "service-runtime/node_modules/quick-format-unescaped/",
+      "../service-runtime/node_modules/real-require/": "service-runtime/node_modules/real-require/",
+      "../service-runtime/node_modules/safe-stable-stringify/": "service-runtime/node_modules/safe-stable-stringify/",
+      "../service-runtime/node_modules/sonic-boom/": "service-runtime/node_modules/sonic-boom/",
+      "../service-runtime/node_modules/thread-stream/": "service-runtime/node_modules/thread-stream/",
+      "../service-runtime/node_modules/split2/": "service-runtime/node_modules/split2/",
+      "../service-runtime/node_modules/jsonc-parser/": "service-runtime/node_modules/jsonc-parser/",
+      "../service-runtime/node_modules/js-yaml/": "service-runtime/node_modules/js-yaml/",
+      "../service-runtime/node_modules/argparse/": "service-runtime/node_modules/argparse/",
+      "../service-runtime/distributed-session-store.js": "service-runtime/distributed-session-store.js",
+      "../service-runtime/collection-recovery.js": "service-runtime/collection-recovery.js",
+      "../service-runtime/region-geometry.js": "service-runtime/region-geometry.js",
+      "../service-runtime/geometry/jsts.bundle.mjs": "service-runtime/geometry/jsts.bundle.mjs",
+      "../service-runtime/network-proxy.js": "service-runtime/network-proxy.js",
+      "../service-runtime/test-fixture-origin.js": "service-runtime/test-fixture-origin.js",
+      "../service-runtime/network-mapillary.js": "service-runtime/network-mapillary.js",
+      "../service-runtime/python-runtime.js": "service-runtime/python-runtime.js",
+      "../service-runtime/agent/": "service-runtime/agent/",
+      "../service-runtime/node_modules/undici/": "service-runtime/node_modules/undici/",
+      "../service-runtime/node_modules/semver/": "service-runtime/node_modules/semver/",
+      "../service-runtime/node_modules/json-stream-stringify/": "service-runtime/node_modules/json-stream-stringify/",
+      "../service-runtime/node_modules/stream-json/": "service-runtime/node_modules/stream-json/",
+      "../service-runtime/node_modules/stream-chain/": "service-runtime/node_modules/stream-chain/",
+      "../service-runtime/node_modules/jsts/": "service-runtime/node_modules/jsts/",
+      "../service-runtime/node_modules/proj4/": "service-runtime/node_modules/proj4/",
+      "../service-runtime/node_modules/fastpriorityqueue/": "service-runtime/node_modules/fastpriorityqueue/",
+      "../service-runtime/node_modules/mgrs/": "service-runtime/node_modules/mgrs/",
+      "../service-runtime/node_modules/wkt-parser/": "service-runtime/node_modules/wkt-parser/",
+      "../service-runtime/node_modules/@mapbox/tilebelt/": "service-runtime/node_modules/@mapbox/tilebelt/",
+      "../service-runtime/node_modules/geographiclib-geodesic/": "service-runtime/node_modules/geographiclib-geodesic/",
+      "../service-runtime/package.json": "service-runtime/package.json",
+      "../service-runtime/area-polygon-tiler.js": "service-runtime/area-polygon-tiler.js",
+      "../service-runtime/area-probe-feedback.js": "service-runtime/area-probe-feedback.js",
+      "../service-runtime/area-probe-scheduler-policy.js": "service-runtime/area-probe-scheduler-policy.js",
+      "../service-runtime/area-probe-scheduler.js": "service-runtime/area-probe-scheduler.js",
+      "../service-runtime/area-tile-checkpoint-store.js": "service-runtime/area-tile-checkpoint-store.js",
+      "../service-runtime/area-tile-result-merger.js": "service-runtime/area-tile-result-merger.js",
+      "../service-runtime/area/": "service-runtime/area/",
+      "../service-runtime/distributed/": "service-runtime/distributed/",
+      "../service-runtime/http/": "service-runtime/http/",
+      "../service-runtime/kernel-api/kernel-api.js": "service-runtime/kernel-api/kernel-api.js",
+      "../service-runtime/kernel-api/credentials.js": "service-runtime/kernel-api/credentials.js",
+      "../service-runtime/kernel-api/principals.js": "service-runtime/kernel-api/principals.js",
+      "../service-runtime/kernel-api/approval-broker.js": "service-runtime/kernel-api/approval-broker.js",
+      "../service-runtime/plugins/minisign.js": "service-runtime/plugins/minisign.js",
+      "../service-runtime/plugins/panoplugin.js": "service-runtime/plugins/panoplugin.js",
+      "../service-runtime/plugins/plugin-installer.js": "service-runtime/plugins/plugin-installer.js",
+      "../service-runtime/plugins/plugin-package.js": "service-runtime/plugins/plugin-package.js",
+      "../service-runtime/plugins/resolver.js": "service-runtime/plugins/resolver.js",
+      "../service-runtime/plugins/versions.js": "service-runtime/plugins/versions.js",
+      "../service-runtime/plugins/plugin-service.js": "service-runtime/plugins/plugin-service.js",
+      "../service-runtime/plugins/plugin-manager.js": "service-runtime/plugins/plugin-manager.js",
+      "../service-runtime/plugins/plugin-host.js": "service-runtime/plugins/plugin-host.js",
+      "../service-runtime/plugins/plugin-process.js": "service-runtime/plugins/plugin-process.js",
+      "../service-runtime/plugins/ppp-connection.js": "service-runtime/plugins/ppp-connection.js",
+      "../service-runtime/plugins/contributions.js": "service-runtime/plugins/contributions.js",
+      "../service-runtime/plugins/profiles.js": "service-runtime/plugins/profiles.js",
+      "../service-runtime/plugins/egress-gateway.js": "service-runtime/plugins/egress-gateway.js",
+      "../service-runtime/plugins/egress-gateway-worker.js": "service-runtime/plugins/egress-gateway-worker.js",
+      "../service-runtime/plugins/checkpoints.js": "service-runtime/plugins/checkpoints.js",
+      "../schemas/plugin-manifest-1.json": "schemas/plugin-manifest-1.json",
+      "../schemas/fetch-plan-1.json": "schemas/fetch-plan-1.json",
+      "../schemas/node-p4-1.json": "schemas/node-p4-1.json",
+      "../service-runtime/metadata/manager.js": "service-runtime/metadata/manager.js",
+      "../service-runtime/metadata/mapillary-scan.js": "service-runtime/metadata/mapillary-scan.js",
+      "../service-runtime/metadata/handler.js": "service-runtime/metadata/handler.js",
+      "../service-runtime/metadata/desktop.js": "service-runtime/metadata/desktop.js",
+      "../service-runtime/util/": "service-runtime/util/",
+      "../mcp/dist/": "mcp/",
+      "../docs/guides/agent-metadata-modules.md": "docs/guides/agent-metadata-modules.md",
+      "../docs/guides/mcp-desktop-flows.md": "docs/guides/mcp-desktop-flows.md",
+      "../docs/guides/metadata-extension-development.md": "docs/guides/metadata-extension-development.md",
+      "../docs/guides/metadata-group-selection.md": "docs/guides/metadata-group-selection.md",
+      "../examples/metadata-operations/image_type_note.py": "examples/metadata-operations/image_type_note.py"
+    },
+    "icon": [
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "wix": {
+        "upgradeCode": "2e69af38-8abf-5985-b709-69ca46d66b42",
+        "template": "installer/main.wxs",
+        "fragmentPaths": [
+          "installer/maintenance.wxs"
+        ],
+        "componentRefs": [
+          "PanoonMaintenanceComponent"
+        ]
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerHooks": "installer/maintenance.nsh"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFGM0E4NDBENjAyMDJDRkMKUldUOExDQmdEWVE2cjNjMnBGVlJaZGV4QnN5UlJBRXRZdllzQzdYeTRmMzRhVEVUYXFVUFNGK0YK",
+      "endpoints": [
+        "https://api.rjfan.org/panoon/releases/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2" />
+    <link rel="icon" type="image/png" href="/src/assets/panoone-icon.png" />
+    <script>
+      (() => {
+        let mode = "system", contrast = "medium", palette = "calcite", flavor = "mocha";
+        try {
+          const current = localStorage.getItem("panoon.theme.v2");
+          const stored = current === null ? localStorage.getItem("panoon.theme.v1") : current;
+          if (stored === "light" || stored === "dark" || stored === "system") mode = stored;
+          const storedContrast = localStorage.getItem("panoon.contrast.v1");
+          if (storedContrast === "hard" || storedContrast === "soft") contrast = storedContrast;
+          const storedPalette = localStorage.getItem("panoon.palette.v1");
+          if (storedPalette === "everforest" || storedPalette === "catppuccin") palette = storedPalette;
+          const storedFlavor = localStorage.getItem("panoon.catppuccin.flavor.v1");
+          if (["latte", "frappe", "macchiato"].includes(storedFlavor)) flavor = storedFlavor;
+          localStorage.setItem("panoon.theme.v2", mode);
+          localStorage.setItem("panoon.contrast.v1", contrast);
+        } catch { /* Keep safe defaults when storage is blocked. */ }
+        const resolved = palette === "catppuccin" ? (flavor === "latte" ? "light" : "dark")
+          : mode === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : mode;
+        const root = document.documentElement;
+        root.classList.toggle("dark", resolved === "dark");
+        root.dataset.theme = resolved;
+        root.dataset.contrast = contrast;
+        root.dataset.palette = palette;
+        root.dataset.flavor = flavor;
+        root.style.colorScheme = resolved;
+      })();
+    </script>
+    <script>
+      // The start window opens on its earth poster. Request it before the module
+      // graph so it is not queued behind script requests (dev mode serves hundreds).
+      if (new URLSearchParams(location.search).get("window") === "start") {
+        const poster = document.createElement("link");
+        poster.rel = "preload";
+        poster.as = "image";
+        poster.href = "/startup/earth-poster.webp";
+        poster.fetchPriority = "high";
+        document.head.append(poster);
+      }
+    </script>
+    <title>PanoOne</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

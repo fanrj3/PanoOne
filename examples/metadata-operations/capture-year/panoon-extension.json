@@ -1,0 +1,13 @@
+{
+  "id": "capture-year",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "按拍摄年份筛选，并从包内配置文件读取结果标注。",
+  "entrypoint": "operation.py",
+  "dependencies": [],
+  "files": {
+    "operation.py": "cace673efa091ba1a37e5a0d8a8446cb95b40efe5f1d05b5549b1fc7cca08356",
+    "selection.py": "3bf7e32bb01ac3dc1032956c15a92220a911b25e1bcf1ed27768b647d5dde4e1",
+    "settings.json": "f87b835877c35cc5366cc4b2861e69b357696ccc02646afa5fe3ca98e645399a"
+  }
+}

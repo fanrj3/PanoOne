@@ -1,0 +1,52 @@
+import { spawn } from "node:child_process";
+import { createServer } from "node:net";
+import { createInterface } from "node:readline";
+import { randomUUID } from "node:crypto";
+import { resolve } from "node:path";
+import { mkdir, readFile, readdir } from "node:fs/promises";
+import assert from "node:assert/strict";
+
+const node = process.argv[2] ?? process.execPath;
+const entry = resolve(process.argv[3] ?? "mcp/panoon-mcp.mjs");
+const root = resolve(".integration/runtime-logging/mcp", randomUUID());
+await mkdir(root, { recursive: true });
+const reservation = createServer();
+await new Promise((resolve) => reservation.listen(0, "127.0.0.1", resolve));
+const port = reservation.address().port;
+await new Promise((resolve) => reservation.close(resolve));
+const child = spawn(node, [entry], { windowsHide: true, stdio: ["pipe", "pipe", "pipe"],
+  env: { ...process.env, PANOON_DIAGNOSTICS_DIR: root, PANOON_SERVICE_URL: `http://127.0.0.1:${port}` } });
+let stderr = "";
+child.stderr.on("data", (chunk) => { stderr = (stderr + chunk).slice(-16384); });
+const responses = new Map();
+const readers = createInterface({ input: child.stdout });
+readers.on("line", (line) => {
+  const response = JSON.parse(line);
+  assert.equal(response.jsonrpc, "2.0");
+  responses.set(response.id, response);
+});
+const timeout = setTimeout(() => { child.kill(); throw new Error(`MCP 检查超过 15 秒：${stderr}`); }, 15000);
+const waitResponse = async (id) => {
+  while (!responses.has(id)) await new Promise((resolve) => setTimeout(resolve, 10));
+  return responses.get(id);
+};
+const request = (id, method, params) => child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n");
+request(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "runtime-logging-verification", version: "1" } });
+assert.equal((await waitResponse(1)).result.serverInfo.name, "panoon");
+request(2, "tools/call", { name: "panoon_status", arguments: {} });
+const error = (await waitResponse(2)).result;
+assert.equal(error.isError, true);
+assert.match(error._meta.incidentId, /^[0-9a-f-]{36}$/);
+assert.match(error._meta.reportId, /^[0-9a-f-]{36}$/);
+assert.equal(error._meta.completeForRequestedScope, null);
+child.stdin.end();
+const exit = await new Promise((resolve, reject) => { child.once("exit", resolve); child.once("error", reject); });
+clearTimeout(timeout);
+assert.equal(exit, 0, stderr);
+const names = await readdir(resolve(root, "reports"));
+const reports = names.filter((name) => name.endsWith(".json"));
+assert.ok(reports.length > 0);
+const report = JSON.parse(await readFile(resolve(root, "reports", reports[0]), "utf8"));
+assert.equal(report.bundle.schemaVersion, 2);
+assert.ok(report.bundle.events.some((event) => event.error?.code === "MCP_TOOL_FAILED"));
+console.log(JSON.stringify({ node, entry, directory: root, responses: responses.size, reports: reports.length, exit }));

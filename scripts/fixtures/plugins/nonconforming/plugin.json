@@ -1,0 +1,94 @@
+{
+  "manifestVersion": 1,
+  "id": "test.nonconforming",
+  "displayName": {
+    "en": "Nonconforming"
+  },
+  "description": {
+    "en": "Fails every conformance check on purpose."
+  },
+  "version": "0.1.0",
+  "publisher": "test",
+  "license": "LicenseRef-PanoOne",
+  "engines": {
+    "panoone": ">=0.7.0-0 <2.0.0",
+    "pluginApi": "~0.1.0"
+  },
+  "platforms": [
+    "any"
+  ],
+  "runtime": {
+    "type": "node",
+    "entry": "main.mjs"
+  },
+  "activation": [
+    "onSource:bad",
+    "onCommand:bad.*"
+  ],
+  "permissions": {
+    "network": {
+      "mode": "gateway",
+      "hosts": [
+        "api.bad.test"
+      ]
+    },
+    "secrets": {
+      "inject": [
+        "token"
+      ]
+    },
+    "filesystem": "scoped"
+  },
+  "credentials": [
+    {
+      "id": "token",
+      "kind": "token",
+      "label": {
+        "en": "Token"
+      }
+    }
+  ],
+  "contributes": {
+    "sources": [
+      {
+        "namespace": "bad",
+        "capabilities": {
+          "discover": {
+            "region": [
+              "Polygon"
+            ],
+            "resume": "cursor"
+          },
+          "ids": {
+            "lookup": true
+          },
+          "geometry": {
+            "type": "point",
+            "required": false
+          },
+          "assets": [
+            "image"
+          ],
+          "acquire": {
+            "strategies": [
+              "single"
+            ]
+          }
+        },
+        "fields": "fields.json"
+      }
+    ],
+    "commands": [
+      {
+        "id": "bad.fetch"
+      },
+      {
+        "id": "bad.progress"
+      }
+    ]
+  },
+  "files": {
+    "fields.json": "42bcc9feeefcc808773f5b601cbaa4f68b796285f59dd1cb8b423fe367a621c0",
+    "main.mjs": "e7233dd3554ed512080405d96bc5156edba29fecc608f693f4511b1610bb4863"
+  }
+}

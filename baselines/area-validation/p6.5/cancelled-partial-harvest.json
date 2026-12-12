@@ -1,0 +1,351 @@
+{
+  "schemaVersion": 1,
+  "datasetVersion": "p6.5-mocked-area-validation-v1",
+  "recordType": "area-validation-dataset",
+  "datasetId": "cancelled-partial-harvest",
+  "title": "Cancelled harvest with preserved partial facts",
+  "description": "Partially checked grid with successes, duplicate evidence, two failures, one empty response, and ten unprocessed probes.",
+  "tags": [
+    "cancellation",
+    "partial",
+    "unprocessed"
+  ],
+  "provenance": {
+    "mode": "deterministic-mock",
+    "source": "hand-authored-synthetic",
+    "networkAccess": "forbidden",
+    "credentialRequirement": "none"
+  },
+  "area": {
+    "coordinateSystem": "WGS84",
+    "boundsCoordinates": [
+      {
+        "lat": 13,
+        "lng": 23.04
+      },
+      {
+        "lat": 13,
+        "lng": 23
+      },
+      {
+        "lat": 13.04,
+        "lng": 23
+      },
+      {
+        "lat": 13.04,
+        "lng": 23.04
+      }
+    ],
+    "rows": 4,
+    "columns": 4,
+    "probeSpacingMeters": 250,
+    "crawlingDistanceMeters": 100
+  },
+  "collection": {
+    "strategyId": "dense-rpc-grid",
+    "concurrency": 4,
+    "requestModel": "one-response-per-checked-probe",
+    "outdoorOnly": true,
+    "filters": {
+      "date": {
+        "from": "2018-01",
+        "to": "2025-12"
+      },
+      "copyright": "Mock Street View",
+      "sampleSize": 0
+    }
+  },
+  "probes": [
+    {
+      "probeId": "r00-c00",
+      "row": 0,
+      "column": 0,
+      "location": {
+        "lat": 13.005,
+        "lng": 23.005
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 10,
+      "observations": [
+        {
+          "panoId": "mock_partial_a",
+          "location": {
+            "lat": 13.005,
+            "lng": 23.005
+          },
+          "date": {
+            "year": 2024,
+            "month": 1
+          },
+          "copyright": "Mock Street View",
+          "decision": "accepted",
+          "filterReason": null
+        }
+      ]
+    },
+    {
+      "probeId": "r00-c01",
+      "row": 0,
+      "column": 1,
+      "location": {
+        "lat": 13.005,
+        "lng": 23.015
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 12,
+      "observations": [
+        {
+          "panoId": "mock_partial_b",
+          "location": {
+            "lat": 13.005,
+            "lng": 23.015
+          },
+          "date": {
+            "year": 2023,
+            "month": 2
+          },
+          "copyright": "Mock Street View",
+          "decision": "accepted",
+          "filterReason": null
+        }
+      ]
+    },
+    {
+      "probeId": "r00-c02",
+      "row": 0,
+      "column": 2,
+      "location": {
+        "lat": 13.005,
+        "lng": 23.025
+      },
+      "status": "failed",
+      "failureCategory": "timeout",
+      "latencyMillis": 50,
+      "observations": []
+    },
+    {
+      "probeId": "r00-c03",
+      "row": 0,
+      "column": 3,
+      "location": {
+        "lat": 13.005,
+        "lng": 23.035
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 11,
+      "observations": [
+        {
+          "panoId": "mock_partial_a",
+          "location": {
+            "lat": 13.005,
+            "lng": 23.035
+          },
+          "date": {
+            "year": 2024,
+            "month": 1
+          },
+          "copyright": "Mock Street View",
+          "decision": "accepted",
+          "filterReason": null
+        }
+      ]
+    },
+    {
+      "probeId": "r01-c00",
+      "row": 1,
+      "column": 0,
+      "location": {
+        "lat": 13.015,
+        "lng": 23.005
+      },
+      "status": "failed",
+      "failureCategory": "http-5xx",
+      "latencyMillis": 45,
+      "observations": []
+    },
+    {
+      "probeId": "r01-c01",
+      "row": 1,
+      "column": 1,
+      "location": {
+        "lat": 13.015,
+        "lng": 23.015
+      },
+      "status": "completed",
+      "failureCategory": null,
+      "latencyMillis": 8,
+      "observations": []
+    },
+    {
+      "probeId": "r01-c02",
+      "row": 1,
+      "column": 2,
+      "location": {
+        "lat": 13.015,
+        "lng": 23.025
+      },
+      "status": "unprocessed",
+      "failureCategory": null,
+      "latencyMillis": 0,
+      "observations": []
+    },
+    {
+      "probeId": "r01-c03",
+      "row": 1,
+      "column": 3,
+      "location": {
+        "lat": 13.015,
+        "lng": 23.035
+      },
+      "status": "unprocessed",
+      "failureCategory": null,
+      "latencyMillis": 0,
+      "observations": []
+    },
+    {
+      "probeId": "r02-c00",
+      "row": 2,
+      "column": 0,
+      "location": {
+        "lat": 13.025,
+        "lng": 23.005
+      },
+      "status": "unprocessed",
+      "failureCategory": null,
+      "latencyMillis": 0,
+      "observations": []
+    },
+    {
+      "probeId": "r02-c01",
+      "row": 2,
+      "column": 1,
+      "location": {
+        "lat": 13.025,
+        "lng": 23.015
+      },
+      "status": "unprocessed",
+      "failureCategory": null,
+      "latencyMillis": 0,
+      "observations": []
+    },
+    {
+      "probeId": "r02-c02",
+      "row": 2,
+      "column": 2,
+      "location": {
+        "lat": 13.025,
+        "lng": 23.025
+      },
+      "status": "unprocessed",
+      "failureCategory": null,
+      "latencyMillis": 0,
+      "observations": []
+    },
+    {
+      "probeId": "r02-c03",
+      "row": 2,
+      "column": 3,
+      "location": {
+        "lat": 13.025,
+        "lng": 23.035
+      },
+      "status": "unprocessed",
+      "failureCategory": null,
+      "latencyMillis": 0,
+      "observations": []
+    },
+    {
+      "probeId": "r03-c00",
+      "row": 3,
+      "column": 0,
+      "location": {
+        "lat": 13.035,
+        "lng": 23.005
+      },
+      "status": "unprocessed",
+      "failureCategory": null,
+      "latencyMillis": 0,
+      "observations": []
+    },
+    {
+      "probeId": "r03-c01",
+      "row": 3,
+      "column": 1,
+      "location": {
+        "lat": 13.035,
+        "lng": 23.015
+      },
+      "status": "unprocessed",
+      "failureCategory": null,
+      "latencyMillis": 0,
+      "observations": []
+    },
+    {
+      "probeId": "r03-c02",
+      "row": 3,
+      "column": 2,
+      "location": {
+        "lat": 13.035,
+        "lng": 23.025
+      },
+      "status": "unprocessed",
+      "failureCategory": null,
+      "latencyMillis": 0,
+      "observations": []
+    },
+    {
+      "probeId": "r03-c03",
+      "row": 3,
+      "column": 3,
+      "location": {
+        "lat": 13.035,
+        "lng": 23.035
+      },
+      "status": "unprocessed",
+      "failureCategory": null,
+      "latencyMillis": 0,
+      "observations": []
+    }
+  ],
+  "expected": {
+    "state": "cancelled",
+    "plannedProbes": 16,
+    "checkedProbes": 6,
+    "completedProbes": 4,
+    "failedProbes": 2,
+    "unprocessedProbes": 10,
+    "emptyProbes": 1,
+    "candidateObservations": 3,
+    "acceptedObservations": 3,
+    "filteredObservations": 0,
+    "duplicateObservations": 1,
+    "uniquePanoIdCount": 2,
+    "errorRate": 0.333333,
+    "duplicateRatio": 0.333333,
+    "errorsByCategory": {
+      "timeout": 1,
+      "http-5xx": 1
+    },
+    "filterReasons": {},
+    "spatialCoverage": {
+      "cellsTotal": 16,
+      "cellsWithAcceptedPanoIds": 3,
+      "coverageRatio": 0.1875
+    },
+    "dateDistribution": {
+      "2023": 1,
+      "2024": 1
+    },
+    "virtualTiming": {
+      "model": "greedy-fixed-concurrency-v1",
+      "requestCount": 6,
+      "totalResponseLatencyMillis": 136,
+      "durationMillis": 55,
+      "requestsPerSecond": 109.09,
+      "uniquePanoIdsPerSecond": 36.36
+    }
+  }
+}

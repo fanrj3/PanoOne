@@ -1,0 +1,19 @@
+{
+  "name": "@panoone/sdk",
+  "version": "0.1.0",
+  "description": "Node.js SDK for PanoOne plugins: the plugin side of the PanoOne Plugin Protocol (PPP).",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./geo": "./src/geo.mjs",
+    "./scheduling": "./src/scheduling.mjs",
+    "./checkpoint": "./src/checkpoint.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}

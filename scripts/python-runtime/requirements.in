@@ -1,0 +1,25 @@
+# The bundled CPython's packages beyond mapillary-runtime/requirements.txt
+# (design §7.3, K3). lock.py resolves both files for win32-x64, darwin-arm64
+# and linux-x64 into lock.json; build.mjs installs exactly those wheels.
+#
+# streetlevel declares torch, pytest and other packages the data engine never
+# imports (the PyInstaller build excluded them). It is installed without its
+# dependencies, and the ones `import streetlevel.streetview.depth` loads are
+# listed here instead.
+--no-deps streetlevel
+aiohttp
+bd09convertor
+coordinatesconverter
+cython
+numpy
+pillow
+protobuf>4
+pyexiv2
+pyproj
+requests
+scipy
+
+# CoordinatesConverter publishes only a pure-Python source release; it is
+# built at build time with this setuptools, which is then removed.
+--sdist --no-deps CoordinatesConverter
+--build-only --no-deps setuptools

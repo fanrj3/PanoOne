@@ -1,0 +1,92 @@
+name: macOS Build Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch or commit to build"
+        required: true
+        default: "main"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-build-test-${{ inputs.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: macOS Apple Silicon build test
+    runs-on: macos-15
+    timeout-minutes: 75
+    env:
+      PANOON_MAPILLARY_PYTHON: python3
+    steps:
+      - name: Checkout requested ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Install data engine dependencies for source tests
+        run: python3 -m pip install --upgrade pip && python3 -m pip install -r mapillary-runtime/requirements.txt
+
+      - name: Install macOS native libraries
+        run: brew install inih exiv2
+
+      - name: Prepare pinned bundled Node runtime
+        env:
+          PANOON_NODE_VERSION: 24.20.0
+        run: |
+          archive="node-v${PANOON_NODE_VERSION}-darwin-arm64.tar.gz"
+          root="${GITHUB_WORKSPACE}/src-tauri/.node-runtime"
+          mkdir -p "$root"
+          curl -fsSL --retry 3 "https://nodejs.org/dist/v${PANOON_NODE_VERSION}/${archive}" -o "$root/$archive"
+          tar -xzf "$root/$archive" -C "$root"
+          runtime="$root/node-v${PANOON_NODE_VERSION}-darwin-arm64/bin/node"
+          test -x "$runtime"
+          echo "PANOON_NODE_RUNTIME=$runtime" >> "$GITHUB_ENV"
+
+      - name: Build unsigned release candidate
+        run: npm run tauri -- build --config '{"bundle":{"createUpdaterArtifacts":false}}' --bundles app dmg
+
+      - name: Verify macOS app bundle signature structure
+        run: |
+          app="src-tauri/target/release/bundle/macos/PanoOne.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -dv --verbose=2 "$app" 2>&1 | grep -E 'Signature=|Sealed Resources|Info.plist'
+
+      - name: Smoke test signed bundled service runtime
+        run: node scripts/checks/check-macos-service-runtime.mjs src-tauri/target/release/bundle/macos/PanoOne.app
+
+      - name: Upload build-test artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-build-test-${{ github.run_number }}
+          path: |
+            src-tauri/target/release/bundle/dmg/*.dmg
+            src-tauri/target/release/bundle/macos/PanoOne.app.tar.gz
+          if-no-files-found: error
+          retention-days: 7

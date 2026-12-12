@@ -1,0 +1,5 @@
+[
+  { "case": "a v2 flow with provider", "path": "", "value": { "format": "panoon-flow", "schemaVersion": 2, "provider": "google", "steps": [] } },
+  { "case": "step without a name", "path": "/steps/0", "value": { "format": "panoone-flow", "schemaVersion": 3, "steps": [ { "image_type": "panorama" } ] } },
+  { "case": "asset path escapes the flow", "path": "/assets", "value": { "format": "panoone-flow", "schemaVersion": 3, "steps": [], "assets": { "../x.py": "0000000000000000000000000000000000000000000000000000000000000000" } } }
+]

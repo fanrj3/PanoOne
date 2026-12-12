@@ -1,0 +1,3879 @@
+{
+  "scenario": "gsv-area-cli",
+  "description": "GSV area collection through panoon-tui area start/poll/result: the strategy list; the default strategy (fast-geophoto with StreetViewDownload compatibility) over four coverage tiles with a panorama outside the region, a row without a location and a tile retried after 500; --strategy dense-rpc-grid alone, which collects exactly like the default; the RPC search mode without StreetViewDownload compatibility, with SingleImageSearch answering 404 and coverage tiles as the fallback; a tile that keeps failing.",
+  "steps": [
+    {
+      "name": "strategies",
+      "exitCode": 0,
+      "summary": [
+        "key                label",
+        "fast-geophoto",
+        "dense-rpc-grid",
+        "official-metadata",
+        "hybrid",
+        "custom"
+      ],
+      "requests": [],
+      "output": {
+        "files": {}
+      }
+    },
+    {
+      "name": "default",
+      "exitCode": 0,
+      "summary": [
+        "area job state=completed stage=completed checked=20/20 unique=5 errors=0",
+        "counts: checked=20 success=5 errors=0 uniquePanoids=5"
+      ],
+      "requests": [
+        "GET www.google.com/maps/photometa/ac/v1?pb=!1m1!1smaps_sv.tactile!6m3!1i109762!2i53556!3i17!8b1 -> 200",
+        "GET www.google.com/maps/photometa/ac/v1?pb=!1m1!1smaps_sv.tactile!6m3!1i109762!2i53557!3i17!8b1 -> 200",
+        "GET www.google.com/maps/photometa/ac/v1?pb=!1m1!1smaps_sv.tactile!6m3!1i109763!2i53556!3i17!8b1 -> 200",
+        "GET www.google.com/maps/photometa/ac/v1?pb=!1m1!1smaps_sv.tactile!6m3!1i109763!2i53557!3i17!8b1 -> 200",
+        "GET www.google.com/maps/photometa/ac/v1?pb=!1m1!1smaps_sv.tactile!6m3!1i109763!2i53557!3i17!8b1 -> 500"
+      ],
+      "output": {
+        "files": {
+          "area-metadata-<time>.errors.json": {
+            "json": []
+          },
+          "area-metadata-<time>.json": {
+            "json": {
+              "checkedLocations": 20,
+              "coverage": {
+                "checkedLocations": 20,
+                "concurrency": 19,
+                "coveragePasses": [
+                  "streetviewdownload-multiscale-geophoto"
+                ],
+                "estimateSource": "server-plan",
+                "executionStrategy": "streetviewdownload-geophoto",
+                "geometryFingerprint": "sha256:f995c338eaa7c88979f8dc8ec338c2abbf9955c255981ed5c355370295ec875a",
+                "initialConcurrency": 19,
+                "maxConcurrency": 19,
+                "minConcurrency": 19,
+                "outdoorOnly": true,
+                "plannerVersion": "legacy-ring-v1",
+                "probeDensity": {
+                  "estimatedCoverageTiles": 3,
+                  "excessive": true,
+                  "probeCount": 20,
+                  "warningMultiple": 4
+                },
+                "probeSpacingMeters": 100,
+                "rangePreparation": {
+                  "originalAreaSquareMeters": 152640.5124782357,
+                  "originalVertexCount": 5,
+                  "toleranceMeters": 0,
+                  "version": 1,
+                  "workingAreaSquareMeters": 152640.5124782357,
+                  "workingVertexCount": 5
+                },
+                "schedulerMode": "fixed-concurrency",
+                "schedulerVersion": "p6.2-adaptive-v2",
+                "searchMode": "geophoto",
+                "serverFeatureFlags": [
+                  "area-strategy-contract",
+                  "coverage-qa-summary-v1",
+                  "coverage-gap-classification-v1",
+                  "streetviewdownload-compat-v1",
+                  "strategy:fast-geophoto",
+                  "strategy:dense-rpc-grid",
+                  "strategy:official-metadata",
+                  "strategy:hybrid",
+                  "strategy:custom"
+                ],
+                "strategy": "fast-geophoto",
+                "strategyVersion": "p2.2"
+              },
+              "coverageQa": {
+                "cellGrid": {
+                  "cellHeightDegrees": 0.0032881,
+                  "cellHeightMeters": 366.031,
+                  "cellWidthDegrees": 0.0021973,
+                  "cellWidthMeters": 209.16,
+                  "columnOrigin": "west",
+                  "columns": 2,
+                  "extent": {
+                    "east": 121.4752808,
+                    "north": 31.231122,
+                    "south": 31.2278339,
+                    "west": 121.4708862
+                  },
+                  "maxCells": 4096,
+                  "populatedCells": 2,
+                  "rowOrigin": "south",
+                  "rows": 1,
+                  "targetCellSizeMeters": 400,
+                  "totalCells": 2
+                },
+                "cells": [
+                  {
+                    "acceptedObservations": 18,
+                    "candidateObservations": 24,
+                    "cellId": "r0-c0",
+                    "checkedProbes": 12,
+                    "column": 0,
+                    "completedProbes": 12,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 3,
+                    "duplicateObservations": 15,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 6,
+                    "newUniquePanoIds": 3,
+                    "outsideAreaObservations": 6,
+                    "plannedProbes": 12,
+                    "probesWithCandidates": 12,
+                    "row": 0,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  },
+                  {
+                    "acceptedObservations": 8,
+                    "candidateObservations": 8,
+                    "cellId": "r0-c1",
+                    "checkedProbes": 8,
+                    "column": 1,
+                    "completedProbes": 8,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 2,
+                    "duplicateObservations": 6,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 0,
+                    "newUniquePanoIds": 2,
+                    "outsideAreaObservations": 0,
+                    "plannedProbes": 8,
+                    "probesWithCandidates": 8,
+                    "row": 0,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  }
+                ],
+                "gapClassification": {
+                  "cells": [
+                    {
+                      "bounds": {
+                        "east": 121.4730835,
+                        "north": 31.231122,
+                        "south": 31.2278339,
+                        "west": 121.4708862
+                      },
+                      "category": "covered",
+                      "cellId": "r0-c0",
+                      "center": {
+                        "lat": 31.2294779,
+                        "lng": 121.4719848
+                      },
+                      "column": 0,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 1,
+                      "isGap": false,
+                      "reasonCodes": [
+                        "distinct-panoids-observed"
+                      ],
+                      "retryRecommended": false,
+                      "row": 0
+                    },
+                    {
+                      "bounds": {
+                        "east": 121.4752808,
+                        "north": 31.231122,
+                        "south": 31.2278339,
+                        "west": 121.4730835
+                      },
+                      "category": "covered",
+                      "cellId": "r0-c1",
+                      "center": {
+                        "lat": 31.2294779,
+                        "lng": 121.4741821
+                      },
+                      "column": 1,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 1,
+                      "isGap": false,
+                      "reasonCodes": [
+                        "distinct-panoids-observed"
+                      ],
+                      "retryRecommended": false,
+                      "row": 0
+                    }
+                  ],
+                  "classifierVersion": "p6.3-gap-classifier-v1",
+                  "confidenceModel": "deterministic-evidence-v1",
+                  "context": {
+                    "outdoorOnly": true,
+                    "semanticLandContext": "unavailable"
+                  },
+                  "policy": {
+                    "coveredNeighborConnectivity": 8,
+                    "emptyComponentConnectivity": 4,
+                    "expectedEmptyMinimumCells": "max(3, ceil(sqrt(inAreaCells) / 2))",
+                    "expectedEmptyMinimumCellsResolved": 3,
+                    "highFailureRate": 0.5,
+                    "sparseMinimumCheckedProbes": 4,
+                    "sparseMinimumCoveredNeighbors": 2,
+                    "sparseRelativeDensity": 0.25
+                  },
+                  "schemaVersion": 1,
+                  "summary": {
+                    "byCategory": {
+                      "covered": 2,
+                      "duplicate-only": 0,
+                      "expected-empty": 0,
+                      "filtered-out": 0,
+                      "low-confidence-gap": 0,
+                      "no-probes-planned": 0,
+                      "no-street-view": 0,
+                      "probes-failed": 0,
+                      "unprocessed": 0
+                    },
+                    "byConfidence": {
+                      "high": 2,
+                      "low": 0,
+                      "medium": 0
+                    },
+                    "coveredCells": 2,
+                    "gapCells": 0,
+                    "inAreaCells": 2,
+                    "outsideAreaCells": 0,
+                    "retryRecommendedCells": 0
+                  }
+                },
+                "generatorVersion": "p6.3-probe-cell-summary-v1",
+                "historicalObservationStatisticsComplete": true,
+                "probeSummary": {
+                  "acceptedObservations": 26,
+                  "candidateObservations": 32,
+                  "checkedProbes": 20,
+                  "complete": true,
+                  "completedProbes": 20,
+                  "copyrightFilteredObservations": 0,
+                  "dateFilteredObservations": 0,
+                  "distinctAcceptedPanoIds": 5,
+                  "duplicateObservations": 21,
+                  "emptyProbes": 0,
+                  "failedProbes": 0,
+                  "filteredObservations": 6,
+                  "newUniquePanoIds": 5,
+                  "outsideAreaObservations": 6,
+                  "plannedProbes": 20,
+                  "probesWithCandidates": 20,
+                  "unattributedFilteredObservations": 0,
+                  "unprocessedProbes": 0
+                },
+                "resumedProbesWithoutObservations": 0,
+                "schemaVersion": 1
+              },
+              "downloadTime": "<volatile>",
+              "durationMillis": "<volatile>",
+              "errorCount": 0,
+              "errorResults": [],
+              "errorSampleLimit": 200,
+              "errorSampleTruncated": false,
+              "executionId": "<uuid>",
+              "files": {
+                "json": "<workspace>/service/results/area_<clock>_1/area-metadata-area_<clock>_1.json",
+                "panoidsTxt": "<workspace>/service/results/area_<clock>_1/area-metadata-area_<clock>_1-panoids.txt"
+              },
+              "filters": {
+                "copyright": "",
+                "date": {
+                  "from": "",
+                  "to": ""
+                },
+                "includeOutOfBounds": false,
+                "sampleSize": 0
+              },
+              "input": {
+                "boundsCoordinates": [
+                  {
+                    "lat": 31.231122,
+                    "lng": 121.4708862
+                  },
+                  {
+                    "lat": 31.231122,
+                    "lng": 121.4752808
+                  },
+                  {
+                    "lat": 31.2278339,
+                    "lng": 121.4752808
+                  },
+                  {
+                    "lat": 31.2278339,
+                    "lng": 121.4708862
+                  },
+                  {
+                    "lat": 31.231122,
+                    "lng": 121.4708862
+                  }
+                ],
+                "crawlingDistanceMeters": 100,
+                "filters": {
+                  "copyright": "",
+                  "date": {
+                    "from": "",
+                    "to": ""
+                  },
+                  "includeOutOfBounds": false,
+                  "sampleSize": 0
+                },
+                "geometryFingerprint": "sha256:f995c338eaa7c88979f8dc8ec338c2abbf9955c255981ed5c355370295ec875a",
+                "options": {
+                  "includeHistory": true,
+                  "legacyCompatibility": true,
+                  "outdoorOnly": true,
+                  "searchMode": "geophoto",
+                  "searchType": "SVV_TILE_RPC_PHOTO"
+                },
+                "plannerVersion": "legacy-ring-v1",
+                "seedPointCount": 0,
+                "strategy": "fast-geophoto"
+              },
+              "jobId": "area_<clock>_1",
+              "observationMetrics": {
+                "acceptedObservations": 26,
+                "candidateObservations": 32,
+                "duplicateObservations": 21,
+                "failedProbes": 0,
+                "filteredObservations": 6,
+                "probesWithCandidates": 20
+              },
+              "outputPath": "<workspace>/service/results/area_<clock>_1/area-metadata-area_<clock>_1.json",
+              "partialPath": "<workspace>/service/results/area_<clock>_1/.panoon-area/area_<clock>_1.ndjson",
+              "revision": "<volatile>",
+              "state": "completed",
+              "successResults": [
+                {
+                  "adjacentPanoramas": [],
+                  "captureType": "current",
+                  "copyright": "Google",
+                  "current_pano_id": "gsvCliEast000000000000",
+                  "date": {
+                    "day": 0,
+                    "month": 0,
+                    "year": 0
+                  },
+                  "discoveryPass": "legacy-wide-geophoto",
+                  "error": false,
+                  "field_sources": {
+                    "captureType": "metadata",
+                    "copyright": "metadata"
+                  },
+                  "historicPanoramas": [],
+                  "location": {
+                    "lat": 31.2304174,
+                    "lng": 121.4744568
+                  },
+                  "location_source": "image",
+                  "panoId": "gsvCliEast000000000000"
+                },
+                {
+                  "adjacentPanoramas": [],
+                  "captureType": "current",
+                  "copyright": "Google",
+                  "current_pano_id": "gsvCliNorth00000000000",
+                  "date": {
+                    "day": 0,
+                    "month": 0,
+                    "year": 0
+                  },
+                  "discoveryPass": "legacy-wide-geophoto",
+                  "error": false,
+                  "field_sources": {
+                    "captureType": "metadata",
+                    "copyright": "metadata"
+                  },
+                  "historicPanoramas": [],
+                  "location": {
+                    "lat": 31.2304174,
+                    "lng": 121.4717102
+                  },
+                  "location_source": "image",
+                  "panoId": "gsvCliNorth00000000000"
+                },
+                {
+                  "adjacentPanoramas": [],
+                  "captureType": "current",
+                  "copyright": "Google",
+                  "current_pano_id": "gsvCliNorthNext0000000",
+                  "date": {
+                    "day": 0,
+                    "month": 0,
+                    "year": 0
+                  },
+                  "discoveryPass": "legacy-wide-geophoto",
+                  "error": false,
+                  "field_sources": {
+                    "captureType": "metadata",
+                    "copyright": "metadata"
+                  },
+                  "historicPanoramas": [],
+                  "location": {
+                    "lat": 31.2304174,
+                    "lng": 121.4720398
+                  },
+                  "location_source": "image",
+                  "panoId": "gsvCliNorthNext0000000"
+                },
+                {
+                  "adjacentPanoramas": [],
+                  "captureType": "current",
+                  "copyright": "Google",
+                  "current_pano_id": "gsvCliSouth00000000000",
+                  "date": {
+                    "day": 0,
+                    "month": 0,
+                    "year": 0
+                  },
+                  "discoveryPass": "legacy-wide-geophoto",
+                  "error": false,
+                  "field_sources": {
+                    "captureType": "metadata",
+                    "copyright": "metadata"
+                  },
+                  "historicPanoramas": [],
+                  "location": {
+                    "lat": 31.2285385,
+                    "lng": 121.4717102
+                  },
+                  "location_source": "image",
+                  "panoId": "gsvCliSouth00000000000"
+                },
+                {
+                  "adjacentPanoramas": [],
+                  "captureType": "current",
+                  "copyright": "Google",
+                  "current_pano_id": "gsvCliSouthEast0000000",
+                  "date": {
+                    "day": 0,
+                    "month": 0,
+                    "year": 0
+                  },
+                  "discoveryPass": "legacy-wide-geophoto",
+                  "error": false,
+                  "field_sources": {
+                    "captureType": "metadata",
+                    "copyright": "metadata"
+                  },
+                  "historicPanoramas": [],
+                  "location": {
+                    "lat": 31.2285385,
+                    "lng": 121.4744568
+                  },
+                  "location_source": "image",
+                  "panoId": "gsvCliSouthEast0000000"
+                }
+              ],
+              "terminationReason": null,
+              "uniquePanoIds": [
+                "gsvCliEast000000000000",
+                "gsvCliNorth00000000000",
+                "gsvCliNorthNext0000000",
+                "gsvCliSouth00000000000",
+                "gsvCliSouthEast0000000"
+              ]
+            }
+          },
+          "area-metadata-<time>.metadata.csv": {
+            "header": [
+              "panoid",
+              "lat",
+              "lng",
+              "year",
+              "month",
+              "day",
+              "copyright",
+              "source",
+              "status",
+              "error"
+            ],
+            "rows": [
+              {
+                "panoid": "gsvCliEast000000000000",
+                "lat": "31.23041740",
+                "lng": "121.47445680",
+                "year": "0",
+                "month": "0",
+                "day": "0",
+                "copyright": "Google",
+                "source": "area-metadata",
+                "status": "success",
+                "error": ""
+              },
+              {
+                "panoid": "gsvCliNorth00000000000",
+                "lat": "31.23041740",
+                "lng": "121.47171020",
+                "year": "0",
+                "month": "0",
+                "day": "0",
+                "copyright": "Google",
+                "source": "area-metadata",
+                "status": "success",
+                "error": ""
+              },
+              {
+                "panoid": "gsvCliNorthNext0000000",
+                "lat": "31.23041740",
+                "lng": "121.47203980",
+                "year": "0",
+                "month": "0",
+                "day": "0",
+                "copyright": "Google",
+                "source": "area-metadata",
+                "status": "success",
+                "error": ""
+              },
+              {
+                "panoid": "gsvCliSouth00000000000",
+                "lat": "31.22853850",
+                "lng": "121.47171020",
+                "year": "0",
+                "month": "0",
+                "day": "0",
+                "copyright": "Google",
+                "source": "area-metadata",
+                "status": "success",
+                "error": ""
+              },
+              {
+                "panoid": "gsvCliSouthEast0000000",
+                "lat": "31.22853850",
+                "lng": "121.47445680",
+                "year": "0",
+                "month": "0",
+                "day": "0",
+                "copyright": "Google",
+                "source": "area-metadata",
+                "status": "success",
+                "error": ""
+              }
+            ]
+          },
+          "area-metadata-<time>.panoids.txt": {
+            "lines": [
+              "gsvCliEast000000000000",
+              "gsvCliNorth00000000000",
+              "gsvCliNorthNext0000000",
+              "gsvCliSouth00000000000",
+              "gsvCliSouthEast0000000"
+            ]
+          },
+          "area-metadata-<time>.success.json": {
+            "json": [
+              {
+                "adjacentPanoramas": [],
+                "captureType": "current",
+                "copyright": "Google",
+                "current_pano_id": "gsvCliEast000000000000",
+                "date": {
+                  "day": 0,
+                  "month": 0,
+                  "year": 0
+                },
+                "discoveryPass": "legacy-wide-geophoto",
+                "error": false,
+                "field_sources": {
+                  "captureType": "metadata",
+                  "copyright": "metadata"
+                },
+                "historicPanoramas": [],
+                "location": {
+                  "lat": 31.2304174,
+                  "lng": 121.4744568
+                },
+                "location_source": "image",
+                "panoId": "gsvCliEast000000000000"
+              },
+              {
+                "adjacentPanoramas": [],
+                "captureType": "current",
+                "copyright": "Google",
+                "current_pano_id": "gsvCliNorth00000000000",
+                "date": {
+                  "day": 0,
+                  "month": 0,
+                  "year": 0
+                },
+                "discoveryPass": "legacy-wide-geophoto",
+                "error": false,
+                "field_sources": {
+                  "captureType": "metadata",
+                  "copyright": "metadata"
+                },
+                "historicPanoramas": [],
+                "location": {
+                  "lat": 31.2304174,
+                  "lng": 121.4717102
+                },
+                "location_source": "image",
+                "panoId": "gsvCliNorth00000000000"
+              },
+              {
+                "adjacentPanoramas": [],
+                "captureType": "current",
+                "copyright": "Google",
+                "current_pano_id": "gsvCliNorthNext0000000",
+                "date": {
+                  "day": 0,
+                  "month": 0,
+                  "year": 0
+                },
+                "discoveryPass": "legacy-wide-geophoto",
+                "error": false,
+                "field_sources": {
+                  "captureType": "metadata",
+                  "copyright": "metadata"
+                },
+                "historicPanoramas": [],
+                "location": {
+                  "lat": 31.2304174,
+                  "lng": 121.4720398
+                },
+                "location_source": "image",
+                "panoId": "gsvCliNorthNext0000000"
+              },
+              {
+                "adjacentPanoramas": [],
+                "captureType": "current",
+                "copyright": "Google",
+                "current_pano_id": "gsvCliSouth00000000000",
+                "date": {
+                  "day": 0,
+                  "month": 0,
+                  "year": 0
+                },
+                "discoveryPass": "legacy-wide-geophoto",
+                "error": false,
+                "field_sources": {
+                  "captureType": "metadata",
+                  "copyright": "metadata"
+                },
+                "historicPanoramas": [],
+                "location": {
+                  "lat": 31.2285385,
+                  "lng": 121.4717102
+                },
+                "location_source": "image",
+                "panoId": "gsvCliSouth00000000000"
+              },
+              {
+                "adjacentPanoramas": [],
+                "captureType": "current",
+                "copyright": "Google",
+                "current_pano_id": "gsvCliSouthEast0000000",
+                "date": {
+                  "day": 0,
+                  "month": 0,
+                  "year": 0
+                },
+                "discoveryPass": "legacy-wide-geophoto",
+                "error": false,
+                "field_sources": {
+                  "captureType": "metadata",
+                  "copyright": "metadata"
+                },
+                "historicPanoramas": [],
+                "location": {
+                  "lat": 31.2285385,
+                  "lng": 121.4744568
+                },
+                "location_source": "image",
+                "panoId": "gsvCliSouthEast0000000"
+              }
+            ]
+          },
+          "area-metadata-<time>.summary.json": {
+            "json": {
+              "counts": {
+                "checkedLocations": 20,
+                "errorResults": 0,
+                "successResults": 5,
+                "uniquePanoIds": 5
+              },
+              "coverage": {
+                "checkedLocations": 20,
+                "concurrency": 19,
+                "coveragePasses": [
+                  "streetviewdownload-multiscale-geophoto"
+                ],
+                "estimateSource": "server-plan",
+                "executionStrategy": "streetviewdownload-geophoto",
+                "geometryFingerprint": "sha256:f995c338eaa7c88979f8dc8ec338c2abbf9955c255981ed5c355370295ec875a",
+                "initialConcurrency": 19,
+                "maxConcurrency": 19,
+                "minConcurrency": 19,
+                "outdoorOnly": true,
+                "plannerVersion": "legacy-ring-v1",
+                "probeDensity": {
+                  "estimatedCoverageTiles": 3,
+                  "excessive": true,
+                  "probeCount": 20,
+                  "warningMultiple": 4
+                },
+                "probeSpacingMeters": 100,
+                "rangePreparation": {
+                  "originalAreaSquareMeters": 152640.5124782357,
+                  "originalVertexCount": 5,
+                  "toleranceMeters": 0,
+                  "version": 1,
+                  "workingAreaSquareMeters": 152640.5124782357,
+                  "workingVertexCount": 5
+                },
+                "schedulerMode": "fixed-concurrency",
+                "schedulerVersion": "p6.2-adaptive-v2",
+                "searchMode": "geophoto",
+                "serverFeatureFlags": [
+                  "area-strategy-contract",
+                  "coverage-qa-summary-v1",
+                  "coverage-gap-classification-v1",
+                  "streetviewdownload-compat-v1",
+                  "strategy:fast-geophoto",
+                  "strategy:dense-rpc-grid",
+                  "strategy:official-metadata",
+                  "strategy:hybrid",
+                  "strategy:custom"
+                ],
+                "strategy": "fast-geophoto",
+                "strategyVersion": "p2.2"
+              },
+              "coverageQa": {
+                "cellGrid": {
+                  "cellHeightDegrees": 0.0032881,
+                  "cellHeightMeters": 366.031,
+                  "cellWidthDegrees": 0.0021973,
+                  "cellWidthMeters": 209.16,
+                  "columnOrigin": "west",
+                  "columns": 2,
+                  "extent": {
+                    "east": 121.4752808,
+                    "north": 31.231122,
+                    "south": 31.2278339,
+                    "west": 121.4708862
+                  },
+                  "maxCells": 4096,
+                  "populatedCells": 2,
+                  "rowOrigin": "south",
+                  "rows": 1,
+                  "targetCellSizeMeters": 400,
+                  "totalCells": 2
+                },
+                "cells": [
+                  {
+                    "acceptedObservations": 18,
+                    "candidateObservations": 24,
+                    "cellId": "r0-c0",
+                    "checkedProbes": 12,
+                    "column": 0,
+                    "completedProbes": 12,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 3,
+                    "duplicateObservations": 15,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 6,
+                    "newUniquePanoIds": 3,
+                    "outsideAreaObservations": 6,
+                    "plannedProbes": 12,
+                    "probesWithCandidates": 12,
+                    "row": 0,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  },
+                  {
+                    "acceptedObservations": 8,
+                    "candidateObservations": 8,
+                    "cellId": "r0-c1",
+                    "checkedProbes": 8,
+                    "column": 1,
+                    "completedProbes": 8,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 2,
+                    "duplicateObservations": 6,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 0,
+                    "newUniquePanoIds": 2,
+                    "outsideAreaObservations": 0,
+                    "plannedProbes": 8,
+                    "probesWithCandidates": 8,
+                    "row": 0,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  }
+                ],
+                "gapClassification": {
+                  "cells": [
+                    {
+                      "bounds": {
+                        "east": 121.4730835,
+                        "north": 31.231122,
+                        "south": 31.2278339,
+                        "west": 121.4708862
+                      },
+                      "category": "covered",
+                      "cellId": "r0-c0",
+                      "center": {
+                        "lat": 31.2294779,
+                        "lng": 121.4719848
+                      },
+                      "column": 0,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 1,
+                      "isGap": false,
+                      "reasonCodes": [
+                        "distinct-panoids-observed"
+                      ],
+                      "retryRecommended": false,
+                      "row": 0
+                    },
+                    {
+                      "bounds": {
+                        "east": 121.4752808,
+                        "north": 31.231122,
+                        "south": 31.2278339,
+                        "west": 121.4730835
+                      },
+                      "category": "covered",
+                      "cellId": "r0-c1",
+                      "center": {
+                        "lat": 31.2294779,
+                        "lng": 121.4741821
+                      },
+                      "column": 1,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 1,
+                      "isGap": false,
+                      "reasonCodes": [
+                        "distinct-panoids-observed"
+                      ],
+                      "retryRecommended": false,
+                      "row": 0
+                    }
+                  ],
+                  "classifierVersion": "p6.3-gap-classifier-v1",
+                  "confidenceModel": "deterministic-evidence-v1",
+                  "context": {
+                    "outdoorOnly": true,
+                    "semanticLandContext": "unavailable"
+                  },
+                  "policy": {
+                    "coveredNeighborConnectivity": 8,
+                    "emptyComponentConnectivity": 4,
+                    "expectedEmptyMinimumCells": "max(3, ceil(sqrt(inAreaCells) / 2))",
+                    "expectedEmptyMinimumCellsResolved": 3,
+                    "highFailureRate": 0.5,
+                    "sparseMinimumCheckedProbes": 4,
+                    "sparseMinimumCoveredNeighbors": 2,
+                    "sparseRelativeDensity": 0.25
+                  },
+                  "schemaVersion": 1,
+                  "summary": {
+                    "byCategory": {
+                      "covered": 2,
+                      "duplicate-only": 0,
+                      "expected-empty": 0,
+                      "filtered-out": 0,
+                      "low-confidence-gap": 0,
+                      "no-probes-planned": 0,
+                      "no-street-view": 0,
+                      "probes-failed": 0,
+                      "unprocessed": 0
+                    },
+                    "byConfidence": {
+                      "high": 2,
+                      "low": 0,
+                      "medium": 0
+                    },
+                    "coveredCells": 2,
+                    "gapCells": 0,
+                    "inAreaCells": 2,
+                    "outsideAreaCells": 0,
+                    "retryRecommendedCells": 0
+                  }
+                },
+                "generatorVersion": "p6.3-probe-cell-summary-v1",
+                "historicalObservationStatisticsComplete": true,
+                "probeSummary": {
+                  "acceptedObservations": 26,
+                  "candidateObservations": 32,
+                  "checkedProbes": 20,
+                  "complete": true,
+                  "completedProbes": 20,
+                  "copyrightFilteredObservations": 0,
+                  "dateFilteredObservations": 0,
+                  "distinctAcceptedPanoIds": 5,
+                  "duplicateObservations": 21,
+                  "emptyProbes": 0,
+                  "failedProbes": 0,
+                  "filteredObservations": 6,
+                  "newUniquePanoIds": 5,
+                  "outsideAreaObservations": 6,
+                  "plannedProbes": 20,
+                  "probesWithCandidates": 20,
+                  "unattributedFilteredObservations": 0,
+                  "unprocessedProbes": 0
+                },
+                "resumedProbesWithoutObservations": 0,
+                "schemaVersion": 1
+              },
+              "createdAtMillis": "<volatile>",
+              "durationMillis": "<volatile>",
+              "finishedAtMillis": "<volatile>",
+              "input": {
+                "boundsCoordinates": [
+                  {
+                    "lat": 31.231122,
+                    "lng": 121.4708862
+                  },
+                  {
+                    "lat": 31.231122,
+                    "lng": 121.4752808
+                  },
+                  {
+                    "lat": 31.2278339,
+                    "lng": 121.4752808
+                  },
+                  {
+                    "lat": 31.2278339,
+                    "lng": 121.4708862
+                  },
+                  {
+                    "lat": 31.231122,
+                    "lng": 121.4708862
+                  }
+                ],
+                "crawlingDistanceMeters": 100,
+                "filters": {
+                  "copyright": "",
+                  "date": {
+                    "from": "",
+                    "to": ""
+                  },
+                  "includeOutOfBounds": false,
+                  "sampleSize": 0
+                },
+                "geometryFingerprint": "sha256:f995c338eaa7c88979f8dc8ec338c2abbf9955c255981ed5c355370295ec875a",
+                "options": {
+                  "includeHistory": true,
+                  "legacyCompatibility": true,
+                  "outdoorOnly": true,
+                  "searchMode": "geophoto",
+                  "searchType": "SVV_TILE_RPC_PHOTO"
+                },
+                "plannerVersion": "legacy-ring-v1",
+                "seedPointCount": 0,
+                "strategy": "fast-geophoto"
+              },
+              "jobId": "area_<clock>_1",
+              "schemaVersion": 1,
+              "type": "area-metadata-result"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "dense-rpc-grid",
+      "exitCode": 0,
+      "summary": [
+        "area job state=completed stage=completed checked=20/20 unique=5 errors=0",
+        "counts: checked=20 success=5 errors=0 uniquePanoids=5"
+      ],
+      "requests": [
+        "GET www.google.com/maps/photometa/ac/v1?pb=!1m1!1smaps_sv.tactile!6m3!1i109772!2i53556!3i17!8b1 -> 200",
+        "GET www.google.com/maps/photometa/ac/v1?pb=!1m1!1smaps_sv.tactile!6m3!1i109772!2i53557!3i17!8b1 -> 200",
+        "GET www.google.com/maps/photometa/ac/v1?pb=!1m1!1smaps_sv.tactile!6m3!1i109773!2i53556!3i17!8b1 -> 200",
+        "GET www.google.com/maps/photometa/ac/v1?pb=!1m1!1smaps_sv.tactile!6m3!1i109773!2i53557!3i17!8b1 -> 200"
+      ],
+      "output": {
+        "files": {
+          "area-metadata-<time>.errors.json": {
+            "json": []
+          },
+          "area-metadata-<time>.json": {
+            "json": {
+              "checkedLocations": 20,
+              "coverage": {
+                "checkedLocations": 20,
+                "concurrency": 20,
+                "coveragePasses": [
+                  "streetviewdownload-multiscale-geophoto"
+                ],
+                "estimateSource": "server-plan",
+                "executionStrategy": "streetviewdownload-geophoto",
+                "geometryFingerprint": "sha256:7f04b4c68f49cbe3d40e60ff46f0744bf915721196d8786fc80cd691690024ca",
+                "initialConcurrency": 20,
+                "maxConcurrency": 20,
+                "minConcurrency": 20,
+                "outdoorOnly": true,
+                "plannerVersion": "legacy-ring-v1",
+                "probeDensity": {
+                  "estimatedCoverageTiles": 3,
+                  "excessive": true,
+                  "probeCount": 20,
+                  "warningMultiple": 4
+                },
+                "probeSpacingMeters": 100,
+                "rangePreparation": {
+                  "originalAreaSquareMeters": 152637.03911298668,
+                  "originalVertexCount": 5,
+                  "toleranceMeters": 0,
+                  "version": 1,
+                  "workingAreaSquareMeters": 152637.03911298668,
+                  "workingVertexCount": 5
+                },
+                "schedulerMode": "fixed-concurrency",
+                "schedulerVersion": "p6.2-adaptive-v2",
+                "searchMode": "geophoto",
+                "serverFeatureFlags": [
+                  "area-strategy-contract",
+                  "coverage-qa-summary-v1",
+                  "coverage-gap-classification-v1",
+                  "streetviewdownload-compat-v1",
+                  "strategy:fast-geophoto",
+                  "strategy:dense-rpc-grid",
+                  "strategy:official-metadata",
+                  "strategy:hybrid",
+                  "strategy:custom"
+                ],
+                "strategy": "dense-rpc-grid",
+                "strategyVersion": "p2.2"
+              },
+              "coverageQa": {
+                "cellGrid": {
+                  "cellHeightDegrees": 0.0032881,
+                  "cellHeightMeters": 366.031,
+                  "cellWidthDegrees": 0.00219725,
+                  "cellWidthMeters": 209.155,
+                  "columnOrigin": "west",
+                  "columns": 2,
+                  "extent": {
+                    "east": 121.5027466,
+                    "north": 31.231122,
+                    "south": 31.2278339,
+                    "west": 121.4983521
+                  },
+                  "maxCells": 4096,
+                  "populatedCells": 2,
+                  "rowOrigin": "south",
+                  "rows": 1,
+                  "targetCellSizeMeters": 400,
+                  "totalCells": 2
+                },
+                "cells": [
+                  {
+                    "acceptedObservations": 18,
+                    "candidateObservations": 24,
+                    "cellId": "r0-c0",
+                    "checkedProbes": 12,
+                    "column": 0,
+                    "completedProbes": 12,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 3,
+                    "duplicateObservations": 15,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 6,
+                    "newUniquePanoIds": 3,
+                    "outsideAreaObservations": 6,
+                    "plannedProbes": 12,
+                    "probesWithCandidates": 12,
+                    "row": 0,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  },
+                  {
+                    "acceptedObservations": 8,
+                    "candidateObservations": 8,
+                    "cellId": "r0-c1",
+                    "checkedProbes": 8,
+                    "column": 1,
+                    "completedProbes": 8,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 2,
+                    "duplicateObservations": 6,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 0,
+                    "newUniquePanoIds": 2,
+                    "outsideAreaObservations": 0,
+                    "plannedProbes": 8,
+                    "probesWithCandidates": 8,
+                    "row": 0,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  }
+                ],
+                "gapClassification": {
+                  "cells": [
+                    {
+                      "bounds": {
+                        "east": 121.5005494,
+                        "north": 31.231122,
+                        "south": 31.2278339,
+                        "west": 121.4983521
+                      },
+                      "category": "covered",
+                      "cellId": "r0-c0",
+                      "center": {
+                        "lat": 31.2294779,
+                        "lng": 121.4994507
+                      },
+                      "column": 0,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 1,
+                      "isGap": false,
+                      "reasonCodes": [
+                        "distinct-panoids-observed"
+                      ],
+                      "retryRecommended": false,
+                      "row": 0
+                    },
+                    {
+                      "bounds": {
+                        "east": 121.5027466,
+                        "north": 31.231122,
+                        "south": 31.2278339,
+                        "west": 121.5005494
+                      },
+                      "category": "covered",
+                      "cellId": "r0-c1",
+                      "center": {
+                        "lat": 31.2294779,
+                        "lng": 121.501648
+                      },
+                      "column": 1,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 1,
+                      "isGap": false,
+                      "reasonCodes": [
+                        "distinct-panoids-observed"
+                      ],
+                      "retryRecommended": false,
+                      "row": 0
+                    }
+                  ],
+                  "classifierVersion": "p6.3-gap-classifier-v1",
+                  "confidenceModel": "deterministic-evidence-v1",
+                  "context": {
+                    "outdoorOnly": true,
+                    "semanticLandContext": "unavailable"
+                  },
+                  "policy": {
+                    "coveredNeighborConnectivity": 8,
+                    "emptyComponentConnectivity": 4,
+                    "expectedEmptyMinimumCells": "max(3, ceil(sqrt(inAreaCells) / 2))",
+                    "expectedEmptyMinimumCellsResolved": 3,
+                    "highFailureRate": 0.5,
+                    "sparseMinimumCheckedProbes": 4,
+                    "sparseMinimumCoveredNeighbors": 2,
+                    "sparseRelativeDensity": 0.25
+                  },
+                  "schemaVersion": 1,
+                  "summary": {
+                    "byCategory": {
+                      "covered": 2,
+                      "duplicate-only": 0,
+                      "expected-empty": 0,
+                      "filtered-out": 0,
+                      "low-confidence-gap": 0,
+                      "no-probes-planned": 0,
+                      "no-street-view": 0,
+                      "probes-failed": 0,
+                      "unprocessed": 0
+                    },
+                    "byConfidence": {
+                      "high": 2,
+                      "low": 0,
+                      "medium": 0
+                    },
+                    "coveredCells": 2,
+                    "gapCells": 0,
+                    "inAreaCells": 2,
+                    "outsideAreaCells": 0,
+                    "retryRecommendedCells": 0
+                  }
+                },
+                "generatorVersion": "p6.3-probe-cell-summary-v1",
+                "historicalObservationStatisticsComplete": true,
+                "probeSummary": {
+                  "acceptedObservations": 26,
+                  "candidateObservations": 32,
+                  "checkedProbes": 20,
+                  "complete": true,
+                  "completedProbes": 20,
+                  "copyrightFilteredObservations": 0,
+                  "dateFilteredObservations": 0,
+                  "distinctAcceptedPanoIds": 5,
+                  "duplicateObservations": 21,
+                  "emptyProbes": 0,
+                  "failedProbes": 0,
+                  "filteredObservations": 6,
+                  "newUniquePanoIds": 5,
+                  "outsideAreaObservations": 6,
+                  "plannedProbes": 20,
+                  "probesWithCandidates": 20,
+                  "unattributedFilteredObservations": 0,
+                  "unprocessedProbes": 0
+                },
+                "resumedProbesWithoutObservations": 0,
+                "schemaVersion": 1
+              },
+              "downloadTime": "<volatile>",
+              "durationMillis": "<volatile>",
+              "errorCount": 0,
+              "errorResults": [],
+              "errorSampleLimit": 200,
+              "errorSampleTruncated": false,
+              "executionId": "<uuid>",
+              "files": {
+                "json": "<workspace>/service/results/area_<clock>_2/area-metadata-area_<clock>_2.json",
+                "panoidsTxt": "<workspace>/service/results/area_<clock>_2/area-metadata-area_<clock>_2-panoids.txt"
+              },
+              "filters": {
+                "copyright": "",
+                "date": {
+                  "from": "",
+                  "to": ""
+                },
+                "includeOutOfBounds": false,
+                "sampleSize": 0
+              },
+              "input": {
+                "boundsCoordinates": [
+                  {
+                    "lat": 31.231122,
+                    "lng": 121.4983521
+                  },
+                  {
+                    "lat": 31.231122,
+                    "lng": 121.5027466
+                  },
+                  {
+                    "lat": 31.2278339,
+                    "lng": 121.5027466
+                  },
+                  {
+                    "lat": 31.2278339,
+                    "lng": 121.4983521
+                  },
+                  {
+                    "lat": 31.231122,
+                    "lng": 121.4983521
+                  }
+                ],
+                "crawlingDistanceMeters": 100,
+                "filters": {
+                  "copyright": "",
+                  "date": {
+                    "from": "",
+                    "to": ""
+                  },
+                  "includeOutOfBounds": false,
+                  "sampleSize": 0
+                },
+                "geometryFingerprint": "sha256:7f04b4c68f49cbe3d40e60ff46f0744bf915721196d8786fc80cd691690024ca",
+                "options": {
+                  "includeHistory": true,
+                  "legacyCompatibility": true,
+                  "outdoorOnly": true,
+                  "searchMode": "geophoto",
+                  "searchType": "SVV_TILE_RPC_PHOTO"
+                },
+                "plannerVersion": "legacy-ring-v1",
+                "seedPointCount": 0,
+                "strategy": "dense-rpc-grid"
+              },
+              "jobId": "area_<clock>_2",
+              "observationMetrics": {
+                "acceptedObservations": 26,
+                "candidateObservations": 32,
+                "duplicateObservations": 21,
+                "failedProbes": 0,
+                "filteredObservations": 6,
+                "probesWithCandidates": 20
+              },
+              "outputPath": "<workspace>/service/results/area_<clock>_2/area-metadata-area_<clock>_2.json",
+              "partialPath": "<workspace>/service/results/area_<clock>_2/.panoon-area/area_<clock>_2.ndjson",
+              "revision": "<volatile>",
+              "state": "completed",
+              "successResults": [
+                {
+                  "adjacentPanoramas": [],
+                  "captureType": "current",
+                  "copyright": "Google",
+                  "current_pano_id": "gsvCliRpcEast000000000",
+                  "date": {
+                    "day": 0,
+                    "month": 0,
+                    "year": 0
+                  },
+                  "discoveryPass": "legacy-wide-geophoto",
+                  "error": false,
+                  "field_sources": {
+                    "captureType": "metadata",
+                    "copyright": "metadata"
+                  },
+                  "historicPanoramas": [],
+                  "location": {
+                    "lat": 31.2304174,
+                    "lng": 121.5019226
+                  },
+                  "location_source": "image",
+                  "panoId": "gsvCliRpcEast000000000"
+                },
+                {
+                  "adjacentPanoramas": [],
+                  "captureType": "current",
+                  "copyright": "Google",
+                  "current_pano_id": "gsvCliRpcNorth00000000",
+                  "date": {
+                    "day": 0,
+                    "month": 0,
+                    "year": 0
+                  },
+                  "discoveryPass": "legacy-wide-geophoto",
+                  "error": false,
+                  "field_sources": {
+                    "captureType": "metadata",
+                    "copyright": "metadata"
+                  },
+                  "historicPanoramas": [],
+                  "location": {
+                    "lat": 31.2304174,
+                    "lng": 121.499176
+                  },
+                  "location_source": "image",
+                  "panoId": "gsvCliRpcNorth00000000"
+                },
+                {
+                  "adjacentPanoramas": [],
+                  "captureType": "current",
+                  "copyright": "Google",
+                  "current_pano_id": "gsvCliRpcNorthNext0000",
+                  "date": {
+                    "day": 0,
+                    "month": 0,
+                    "year": 0
+                  },
+                  "discoveryPass": "legacy-wide-geophoto",
+                  "error": false,
+                  "field_sources": {
+                    "captureType": "metadata",
+                    "copyright": "metadata"
+                  },
+                  "historicPanoramas": [],
+                  "location": {
+                    "lat": 31.2304174,
+                    "lng": 121.4995056
+                  },
+                  "location_source": "image",
+                  "panoId": "gsvCliRpcNorthNext0000"
+                },
+                {
+                  "adjacentPanoramas": [],
+                  "captureType": "current",
+                  "copyright": "Google",
+                  "current_pano_id": "gsvCliRpcSouth00000000",
+                  "date": {
+                    "day": 0,
+                    "month": 0,
+                    "year": 0
+                  },
+                  "discoveryPass": "legacy-wide-geophoto",
+                  "error": false,
+                  "field_sources": {
+                    "captureType": "metadata",
+                    "copyright": "metadata"
+                  },
+                  "historicPanoramas": [],
+                  "location": {
+                    "lat": 31.2285385,
+                    "lng": 121.499176
+                  },
+                  "location_source": "image",
+                  "panoId": "gsvCliRpcSouth00000000"
+                },
+                {
+                  "adjacentPanoramas": [],
+                  "captureType": "current",
+                  "copyright": "Google",
+                  "current_pano_id": "gsvCliRpcSouthEast0000",
+                  "date": {
+                    "day": 0,
+                    "month": 0,
+                    "year": 0
+                  },
+                  "discoveryPass": "legacy-wide-geophoto",
+                  "error": false,
+                  "field_sources": {
+                    "captureType": "metadata",
+                    "copyright": "metadata"
+                  },
+                  "historicPanoramas": [],
+                  "location": {
+                    "lat": 31.2285385,
+                    "lng": 121.5019226
+                  },
+                  "location_source": "image",
+                  "panoId": "gsvCliRpcSouthEast0000"
+                }
+              ],
+              "terminationReason": null,
+              "uniquePanoIds": [
+                "gsvCliRpcEast000000000",
+                "gsvCliRpcNorth00000000",
+                "gsvCliRpcNorthNext0000",
+                "gsvCliRpcSouth00000000",
+                "gsvCliRpcSouthEast0000"
+              ]
+            }
+          },
+          "area-metadata-<time>.metadata.csv": {
+            "header": [
+              "panoid",
+              "lat",
+              "lng",
+              "year",
+              "month",
+              "day",
+              "copyright",
+              "source",
+              "status",
+              "error"
+            ],
+            "rows": [
+              {
+                "panoid": "gsvCliRpcEast000000000",
+                "lat": "31.23041740",
+                "lng": "121.50192260",
+                "year": "0",
+                "month": "0",
+                "day": "0",
+                "copyright": "Google",
+                "source": "area-metadata",
+                "status": "success",
+                "error": ""
+              },
+              {
+                "panoid": "gsvCliRpcNorth00000000",
+                "lat": "31.23041740",
+                "lng": "121.49917600",
+                "year": "0",
+                "month": "0",
+                "day": "0",
+                "copyright": "Google",
+                "source": "area-metadata",
+                "status": "success",
+                "error": ""
+              },
+              {
+                "panoid": "gsvCliRpcNorthNext0000",
+                "lat": "31.23041740",
+                "lng": "121.49950560",
+                "year": "0",
+                "month": "0",
+                "day": "0",
+                "copyright": "Google",
+                "source": "area-metadata",
+                "status": "success",
+                "error": ""
+              },
+              {
+                "panoid": "gsvCliRpcSouth00000000",
+                "lat": "31.22853850",
+                "lng": "121.49917600",
+                "year": "0",
+                "month": "0",
+                "day": "0",
+                "copyright": "Google",
+                "source": "area-metadata",
+                "status": "success",
+                "error": ""
+              },
+              {
+                "panoid": "gsvCliRpcSouthEast0000",
+                "lat": "31.22853850",
+                "lng": "121.50192260",
+                "year": "0",
+                "month": "0",
+                "day": "0",
+                "copyright": "Google",
+                "source": "area-metadata",
+                "status": "success",
+                "error": ""
+              }
+            ]
+          },
+          "area-metadata-<time>.panoids.txt": {
+            "lines": [
+              "gsvCliRpcEast000000000",
+              "gsvCliRpcNorth00000000",
+              "gsvCliRpcNorthNext0000",
+              "gsvCliRpcSouth00000000",
+              "gsvCliRpcSouthEast0000"
+            ]
+          },
+          "area-metadata-<time>.success.json": {
+            "json": [
+              {
+                "adjacentPanoramas": [],
+                "captureType": "current",
+                "copyright": "Google",
+                "current_pano_id": "gsvCliRpcEast000000000",
+                "date": {
+                  "day": 0,
+                  "month": 0,
+                  "year": 0
+                },
+                "discoveryPass": "legacy-wide-geophoto",
+                "error": false,
+                "field_sources": {
+                  "captureType": "metadata",
+                  "copyright": "metadata"
+                },
+                "historicPanoramas": [],
+                "location": {
+                  "lat": 31.2304174,
+                  "lng": 121.5019226
+                },
+                "location_source": "image",
+                "panoId": "gsvCliRpcEast000000000"
+              },
+              {
+                "adjacentPanoramas": [],
+                "captureType": "current",
+                "copyright": "Google",
+                "current_pano_id": "gsvCliRpcNorth00000000",
+                "date": {
+                  "day": 0,
+                  "month": 0,
+                  "year": 0
+                },
+                "discoveryPass": "legacy-wide-geophoto",
+                "error": false,
+                "field_sources": {
+                  "captureType": "metadata",
+                  "copyright": "metadata"
+                },
+                "historicPanoramas": [],
+                "location": {
+                  "lat": 31.2304174,
+                  "lng": 121.499176
+                },
+                "location_source": "image",
+                "panoId": "gsvCliRpcNorth00000000"
+              },
+              {
+                "adjacentPanoramas": [],
+                "captureType": "current",
+                "copyright": "Google",
+                "current_pano_id": "gsvCliRpcNorthNext0000",
+                "date": {
+                  "day": 0,
+                  "month": 0,
+                  "year": 0
+                },
+                "discoveryPass": "legacy-wide-geophoto",
+                "error": false,
+                "field_sources": {
+                  "captureType": "metadata",
+                  "copyright": "metadata"
+                },
+                "historicPanoramas": [],
+                "location": {
+                  "lat": 31.2304174,
+                  "lng": 121.4995056
+                },
+                "location_source": "image",
+                "panoId": "gsvCliRpcNorthNext0000"
+              },
+              {
+                "adjacentPanoramas": [],
+                "captureType": "current",
+                "copyright": "Google",
+                "current_pano_id": "gsvCliRpcSouth00000000",
+                "date": {
+                  "day": 0,
+                  "month": 0,
+                  "year": 0
+                },
+                "discoveryPass": "legacy-wide-geophoto",
+                "error": false,
+                "field_sources": {
+                  "captureType": "metadata",
+                  "copyright": "metadata"
+                },
+                "historicPanoramas": [],
+                "location": {
+                  "lat": 31.2285385,
+                  "lng": 121.499176
+                },
+                "location_source": "image",
+                "panoId": "gsvCliRpcSouth00000000"
+              },
+              {
+                "adjacentPanoramas": [],
+                "captureType": "current",
+                "copyright": "Google",
+                "current_pano_id": "gsvCliRpcSouthEast0000",
+                "date": {
+                  "day": 0,
+                  "month": 0,
+                  "year": 0
+                },
+                "discoveryPass": "legacy-wide-geophoto",
+                "error": false,
+                "field_sources": {
+                  "captureType": "metadata",
+                  "copyright": "metadata"
+                },
+                "historicPanoramas": [],
+                "location": {
+                  "lat": 31.2285385,
+                  "lng": 121.5019226
+                },
+                "location_source": "image",
+                "panoId": "gsvCliRpcSouthEast0000"
+              }
+            ]
+          },
+          "area-metadata-<time>.summary.json": {
+            "json": {
+              "counts": {
+                "checkedLocations": 20,
+                "errorResults": 0,
+                "successResults": 5,
+                "uniquePanoIds": 5
+              },
+              "coverage": {
+                "checkedLocations": 20,
+                "concurrency": 20,
+                "coveragePasses": [
+                  "streetviewdownload-multiscale-geophoto"
+                ],
+                "estimateSource": "server-plan",
+                "executionStrategy": "streetviewdownload-geophoto",
+                "geometryFingerprint": "sha256:7f04b4c68f49cbe3d40e60ff46f0744bf915721196d8786fc80cd691690024ca",
+                "initialConcurrency": 20,
+                "maxConcurrency": 20,
+                "minConcurrency": 20,
+                "outdoorOnly": true,
+                "plannerVersion": "legacy-ring-v1",
+                "probeDensity": {
+                  "estimatedCoverageTiles": 3,
+                  "excessive": true,
+                  "probeCount": 20,
+                  "warningMultiple": 4
+                },
+                "probeSpacingMeters": 100,
+                "rangePreparation": {
+                  "originalAreaSquareMeters": 152637.03911298668,
+                  "originalVertexCount": 5,
+                  "toleranceMeters": 0,
+                  "version": 1,
+                  "workingAreaSquareMeters": 152637.03911298668,
+                  "workingVertexCount": 5
+                },
+                "schedulerMode": "fixed-concurrency",
+                "schedulerVersion": "p6.2-adaptive-v2",
+                "searchMode": "geophoto",
+                "serverFeatureFlags": [
+                  "area-strategy-contract",
+                  "coverage-qa-summary-v1",
+                  "coverage-gap-classification-v1",
+                  "streetviewdownload-compat-v1",
+                  "strategy:fast-geophoto",
+                  "strategy:dense-rpc-grid",
+                  "strategy:official-metadata",
+                  "strategy:hybrid",
+                  "strategy:custom"
+                ],
+                "strategy": "dense-rpc-grid",
+                "strategyVersion": "p2.2"
+              },
+              "coverageQa": {
+                "cellGrid": {
+                  "cellHeightDegrees": 0.0032881,
+                  "cellHeightMeters": 366.031,
+                  "cellWidthDegrees": 0.00219725,
+                  "cellWidthMeters": 209.155,
+                  "columnOrigin": "west",
+                  "columns": 2,
+                  "extent": {
+                    "east": 121.5027466,
+                    "north": 31.231122,
+                    "south": 31.2278339,
+                    "west": 121.4983521
+                  },
+                  "maxCells": 4096,
+                  "populatedCells": 2,
+                  "rowOrigin": "south",
+                  "rows": 1,
+                  "targetCellSizeMeters": 400,
+                  "totalCells": 2
+                },
+                "cells": [
+                  {
+                    "acceptedObservations": 18,
+                    "candidateObservations": 24,
+                    "cellId": "r0-c0",
+                    "checkedProbes": 12,
+                    "column": 0,
+                    "completedProbes": 12,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 3,
+                    "duplicateObservations": 15,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 6,
+                    "newUniquePanoIds": 3,
+                    "outsideAreaObservations": 6,
+                    "plannedProbes": 12,
+                    "probesWithCandidates": 12,
+                    "row": 0,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  },
+                  {
+                    "acceptedObservations": 8,
+                    "candidateObservations": 8,
+                    "cellId": "r0-c1",
+                    "checkedProbes": 8,
+                    "column": 1,
+                    "completedProbes": 8,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 2,
+                    "duplicateObservations": 6,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 0,
+                    "newUniquePanoIds": 2,
+                    "outsideAreaObservations": 0,
+                    "plannedProbes": 8,
+                    "probesWithCandidates": 8,
+                    "row": 0,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  }
+                ],
+                "gapClassification": {
+                  "cells": [
+                    {
+                      "bounds": {
+                        "east": 121.5005494,
+                        "north": 31.231122,
+                        "south": 31.2278339,
+                        "west": 121.4983521
+                      },
+                      "category": "covered",
+                      "cellId": "r0-c0",
+                      "center": {
+                        "lat": 31.2294779,
+                        "lng": 121.4994507
+                      },
+                      "column": 0,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 1,
+                      "isGap": false,
+                      "reasonCodes": [
+                        "distinct-panoids-observed"
+                      ],
+                      "retryRecommended": false,
+                      "row": 0
+                    },
+                    {
+                      "bounds": {
+                        "east": 121.5027466,
+                        "north": 31.231122,
+                        "south": 31.2278339,
+                        "west": 121.5005494
+                      },
+                      "category": "covered",
+                      "cellId": "r0-c1",
+                      "center": {
+                        "lat": 31.2294779,
+                        "lng": 121.501648
+                      },
+                      "column": 1,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 1,
+                      "isGap": false,
+                      "reasonCodes": [
+                        "distinct-panoids-observed"
+                      ],
+                      "retryRecommended": false,
+                      "row": 0
+                    }
+                  ],
+                  "classifierVersion": "p6.3-gap-classifier-v1",
+                  "confidenceModel": "deterministic-evidence-v1",
+                  "context": {
+                    "outdoorOnly": true,
+                    "semanticLandContext": "unavailable"
+                  },
+                  "policy": {
+                    "coveredNeighborConnectivity": 8,
+                    "emptyComponentConnectivity": 4,
+                    "expectedEmptyMinimumCells": "max(3, ceil(sqrt(inAreaCells) / 2))",
+                    "expectedEmptyMinimumCellsResolved": 3,
+                    "highFailureRate": 0.5,
+                    "sparseMinimumCheckedProbes": 4,
+                    "sparseMinimumCoveredNeighbors": 2,
+                    "sparseRelativeDensity": 0.25
+                  },
+                  "schemaVersion": 1,
+                  "summary": {
+                    "byCategory": {
+                      "covered": 2,
+                      "duplicate-only": 0,
+                      "expected-empty": 0,
+                      "filtered-out": 0,
+                      "low-confidence-gap": 0,
+                      "no-probes-planned": 0,
+                      "no-street-view": 0,
+                      "probes-failed": 0,
+                      "unprocessed": 0
+                    },
+                    "byConfidence": {
+                      "high": 2,
+                      "low": 0,
+                      "medium": 0
+                    },
+                    "coveredCells": 2,
+                    "gapCells": 0,
+                    "inAreaCells": 2,
+                    "outsideAreaCells": 0,
+                    "retryRecommendedCells": 0
+                  }
+                },
+                "generatorVersion": "p6.3-probe-cell-summary-v1",
+                "historicalObservationStatisticsComplete": true,
+                "probeSummary": {
+                  "acceptedObservations": 26,
+                  "candidateObservations": 32,
+                  "checkedProbes": 20,
+                  "complete": true,
+                  "completedProbes": 20,
+                  "copyrightFilteredObservations": 0,
+                  "dateFilteredObservations": 0,
+                  "distinctAcceptedPanoIds": 5,
+                  "duplicateObservations": 21,
+                  "emptyProbes": 0,
+                  "failedProbes": 0,
+                  "filteredObservations": 6,
+                  "newUniquePanoIds": 5,
+                  "outsideAreaObservations": 6,
+                  "plannedProbes": 20,
+                  "probesWithCandidates": 20,
+                  "unattributedFilteredObservations": 0,
+                  "unprocessedProbes": 0
+                },
+                "resumedProbesWithoutObservations": 0,
+                "schemaVersion": 1
+              },
+              "createdAtMillis": "<volatile>",
+              "durationMillis": "<volatile>",
+              "finishedAtMillis": "<volatile>",
+              "input": {
+                "boundsCoordinates": [
+                  {
+                    "lat": 31.231122,
+                    "lng": 121.4983521
+                  },
+                  {
+                    "lat": 31.231122,
+                    "lng": 121.5027466
+                  },
+                  {
+                    "lat": 31.2278339,
+                    "lng": 121.5027466
+                  },
+                  {
+                    "lat": 31.2278339,
+                    "lng": 121.4983521
+                  },
+                  {
+                    "lat": 31.231122,
+                    "lng": 121.4983521
+                  }
+                ],
+                "crawlingDistanceMeters": 100,
+                "filters": {
+                  "copyright": "",
+                  "date": {
+                    "from": "",
+                    "to": ""
+                  },
+                  "includeOutOfBounds": false,
+                  "sampleSize": 0
+                },
+                "geometryFingerprint": "sha256:7f04b4c68f49cbe3d40e60ff46f0744bf915721196d8786fc80cd691690024ca",
+                "options": {
+                  "includeHistory": true,
+                  "legacyCompatibility": true,
+                  "outdoorOnly": true,
+                  "searchMode": "geophoto",
+                  "searchType": "SVV_TILE_RPC_PHOTO"
+                },
+                "plannerVersion": "legacy-ring-v1",
+                "seedPointCount": 0,
+                "strategy": "dense-rpc-grid"
+              },
+              "jobId": "area_<clock>_2",
+              "schemaVersion": 1,
+              "type": "area-metadata-result"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "rpc-search",
+      "exitCode": 0,
+      "summary": [
+        "area job state=completed stage=completed checked=255/255 unique=5 errors=0",
+        "counts: checked=255 success=5 errors=0 uniquePanoids=5"
+      ],
+      "requests": [
+        "GET www.google.com/maps/photometa/ac/v1?pb=!1m1!1smaps_sv.tactile!6m3!1i109772!2i53556!3i17!8b1 -> 200",
+        "GET www.google.com/maps/photometa/ac/v1?pb=!1m1!1smaps_sv.tactile!6m3!1i109772!2i53557!3i17!8b1 -> 200",
+        "GET www.google.com/maps/photometa/ac/v1?pb=!1m1!1smaps_sv.tactile!6m3!1i109773!2i53556!3i17!8b1 -> 200",
+        "GET www.google.com/maps/photometa/ac/v1?pb=!1m1!1smaps_sv.tactile!6m3!1i109773!2i53557!3i17!8b1 -> 200",
+        "POST maps.googleapis.com/$rpc/google.internal.maps.mapsjs.v1.MapsJsInternalService/SingleImageSearch -> 404 x510"
+      ],
+      "output": {
+        "files": {
+          "area-metadata-<time>.errors.json": {
+            "json": []
+          },
+          "area-metadata-<time>.json": {
+            "json": {
+              "checkedLocations": 255,
+              "coverage": {
+                "checkedLocations": 255,
+                "concurrency": 32,
+                "coveragePasses": [
+                  "rpc"
+                ],
+                "estimateSource": "server-plan",
+                "executionStrategy": "dense-rpc-probe",
+                "geometryFingerprint": "sha256:7f04b4c68f49cbe3d40e60ff46f0744bf915721196d8786fc80cd691690024ca",
+                "initialConcurrency": 32,
+                "maxConcurrency": 512,
+                "minConcurrency": 4,
+                "outdoorOnly": true,
+                "plannerVersion": "legacy-ring-v1",
+                "probeDensity": {
+                  "estimatedCoverageTiles": 3,
+                  "excessive": true,
+                  "probeCount": 255,
+                  "warningMultiple": 4
+                },
+                "probeSpacingMeters": 25,
+                "rangePreparation": {
+                  "originalAreaSquareMeters": 152637.03911298668,
+                  "originalVertexCount": 5,
+                  "toleranceMeters": 0,
+                  "version": 1,
+                  "workingAreaSquareMeters": 152637.03911298668,
+                  "workingVertexCount": 5
+                },
+                "schedulerMode": "adaptive-concurrency",
+                "schedulerVersion": "p6.2-adaptive-v2",
+                "searchMode": "rpc",
+                "serverFeatureFlags": [
+                  "area-strategy-contract",
+                  "coverage-qa-summary-v1",
+                  "coverage-gap-classification-v1",
+                  "strategy:fast-geophoto",
+                  "strategy:dense-rpc-grid",
+                  "strategy:official-metadata",
+                  "strategy:hybrid",
+                  "strategy:custom"
+                ],
+                "strategy": "dense-rpc-grid",
+                "strategyVersion": "p2.2"
+              },
+              "coverageQa": {
+                "cellGrid": {
+                  "cellHeightDegrees": 0.00164405,
+                  "cellHeightMeters": 183.016,
+                  "cellWidthDegrees": 0.0014648333,
+                  "cellWidthMeters": 139.437,
+                  "columnOrigin": "west",
+                  "columns": 3,
+                  "extent": {
+                    "east": 121.5027466,
+                    "north": 31.231122,
+                    "south": 31.2278339,
+                    "west": 121.4983521
+                  },
+                  "maxCells": 4096,
+                  "populatedCells": 6,
+                  "rowOrigin": "south",
+                  "rows": 2,
+                  "targetCellSizeMeters": 200,
+                  "totalCells": 6
+                },
+                "cells": [
+                  {
+                    "acceptedObservations": 54,
+                    "candidateObservations": 60,
+                    "cellId": "r0-c0",
+                    "checkedProbes": 48,
+                    "column": 0,
+                    "completedProbes": 48,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 3,
+                    "duplicateObservations": 53,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 6,
+                    "newUniquePanoIds": 1,
+                    "outsideAreaObservations": 6,
+                    "plannedProbes": 48,
+                    "probesWithCandidates": 48,
+                    "row": 0,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  },
+                  {
+                    "acceptedObservations": 51,
+                    "candidateObservations": 54,
+                    "cellId": "r0-c1",
+                    "checkedProbes": 48,
+                    "column": 1,
+                    "completedProbes": 48,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 5,
+                    "duplicateObservations": 51,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 3,
+                    "newUniquePanoIds": 0,
+                    "outsideAreaObservations": 3,
+                    "plannedProbes": 48,
+                    "probesWithCandidates": 48,
+                    "row": 0,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  },
+                  {
+                    "acceptedObservations": 40,
+                    "candidateObservations": 40,
+                    "cellId": "r0-c2",
+                    "checkedProbes": 40,
+                    "column": 2,
+                    "completedProbes": 40,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 2,
+                    "duplicateObservations": 39,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 0,
+                    "newUniquePanoIds": 1,
+                    "outsideAreaObservations": 0,
+                    "plannedProbes": 40,
+                    "probesWithCandidates": 40,
+                    "row": 0,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  },
+                  {
+                    "acceptedObservations": 84,
+                    "candidateObservations": 126,
+                    "cellId": "r1-c0",
+                    "checkedProbes": 42,
+                    "column": 0,
+                    "completedProbes": 42,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 2,
+                    "duplicateObservations": 82,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 42,
+                    "newUniquePanoIds": 2,
+                    "outsideAreaObservations": 42,
+                    "plannedProbes": 42,
+                    "probesWithCandidates": 42,
+                    "row": 1,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  },
+                  {
+                    "acceptedObservations": 63,
+                    "candidateObservations": 84,
+                    "cellId": "r1-c1",
+                    "checkedProbes": 42,
+                    "column": 1,
+                    "completedProbes": 42,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 3,
+                    "duplicateObservations": 62,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 21,
+                    "newUniquePanoIds": 1,
+                    "outsideAreaObservations": 21,
+                    "plannedProbes": 42,
+                    "probesWithCandidates": 42,
+                    "row": 1,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  },
+                  {
+                    "acceptedObservations": 35,
+                    "candidateObservations": 35,
+                    "cellId": "r1-c2",
+                    "checkedProbes": 35,
+                    "column": 2,
+                    "completedProbes": 35,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 1,
+                    "duplicateObservations": 35,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 0,
+                    "newUniquePanoIds": 0,
+                    "outsideAreaObservations": 0,
+                    "plannedProbes": 35,
+                    "probesWithCandidates": 35,
+                    "row": 1,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  }
+                ],
+                "gapClassification": {
+                  "cells": [
+                    {
+                      "bounds": {
+                        "east": 121.4998169,
+                        "north": 31.2294779,
+                        "south": 31.2278339,
+                        "west": 121.4983521
+                      },
+                      "category": "covered",
+                      "cellId": "r0-c0",
+                      "center": {
+                        "lat": 31.2286559,
+                        "lng": 121.4990845
+                      },
+                      "column": 0,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 1,
+                      "isGap": false,
+                      "reasonCodes": [
+                        "distinct-panoids-observed"
+                      ],
+                      "retryRecommended": false,
+                      "row": 0
+                    },
+                    {
+                      "bounds": {
+                        "east": 121.5012818,
+                        "north": 31.2294779,
+                        "south": 31.2278339,
+                        "west": 121.4998169
+                      },
+                      "category": "filtered-out",
+                      "cellId": "r0-c1",
+                      "center": {
+                        "lat": 31.2286559,
+                        "lng": 121.5005494
+                      },
+                      "column": 1,
+                      "confidenceLevel": "medium",
+                      "confidenceScore": 0.78,
+                      "isGap": true,
+                      "reasonCodes": [
+                        "outside-area-observations-filtered",
+                        "filtered-and-duplicate-observations",
+                        "no-new-unique-panoids"
+                      ],
+                      "retryRecommended": false,
+                      "row": 0
+                    },
+                    {
+                      "bounds": {
+                        "east": 121.5027466,
+                        "north": 31.2294779,
+                        "south": 31.2278339,
+                        "west": 121.5012818
+                      },
+                      "category": "covered",
+                      "cellId": "r0-c2",
+                      "center": {
+                        "lat": 31.2286559,
+                        "lng": 121.5020142
+                      },
+                      "column": 2,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 1,
+                      "isGap": false,
+                      "reasonCodes": [
+                        "distinct-panoids-observed"
+                      ],
+                      "retryRecommended": false,
+                      "row": 0
+                    },
+                    {
+                      "bounds": {
+                        "east": 121.4998169,
+                        "north": 31.231122,
+                        "south": 31.2294779,
+                        "west": 121.4983521
+                      },
+                      "category": "covered",
+                      "cellId": "r1-c0",
+                      "center": {
+                        "lat": 31.2303,
+                        "lng": 121.4990845
+                      },
+                      "column": 0,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 1,
+                      "isGap": false,
+                      "reasonCodes": [
+                        "distinct-panoids-observed"
+                      ],
+                      "retryRecommended": false,
+                      "row": 1
+                    },
+                    {
+                      "bounds": {
+                        "east": 121.5012818,
+                        "north": 31.231122,
+                        "south": 31.2294779,
+                        "west": 121.4998169
+                      },
+                      "category": "covered",
+                      "cellId": "r1-c1",
+                      "center": {
+                        "lat": 31.2303,
+                        "lng": 121.5005494
+                      },
+                      "column": 1,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 1,
+                      "isGap": false,
+                      "reasonCodes": [
+                        "distinct-panoids-observed"
+                      ],
+                      "retryRecommended": false,
+                      "row": 1
+                    },
+                    {
+                      "bounds": {
+                        "east": 121.5027466,
+                        "north": 31.231122,
+                        "south": 31.2294779,
+                        "west": 121.5012818
+                      },
+                      "category": "duplicate-only",
+                      "cellId": "r1-c2",
+                      "center": {
+                        "lat": 31.2303,
+                        "lng": 121.5020142
+                      },
+                      "column": 2,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 0.95,
+                      "isGap": true,
+                      "reasonCodes": [
+                        "accepted-observations-all-duplicates",
+                        "no-new-unique-panoids"
+                      ],
+                      "retryRecommended": false,
+                      "row": 1
+                    }
+                  ],
+                  "classifierVersion": "p6.3-gap-classifier-v1",
+                  "confidenceModel": "deterministic-evidence-v1",
+                  "context": {
+                    "outdoorOnly": true,
+                    "semanticLandContext": "unavailable"
+                  },
+                  "policy": {
+                    "coveredNeighborConnectivity": 8,
+                    "emptyComponentConnectivity": 4,
+                    "expectedEmptyMinimumCells": "max(3, ceil(sqrt(inAreaCells) / 2))",
+                    "expectedEmptyMinimumCellsResolved": 3,
+                    "highFailureRate": 0.5,
+                    "sparseMinimumCheckedProbes": 4,
+                    "sparseMinimumCoveredNeighbors": 2,
+                    "sparseRelativeDensity": 0.25
+                  },
+                  "schemaVersion": 1,
+                  "summary": {
+                    "byCategory": {
+                      "covered": 4,
+                      "duplicate-only": 1,
+                      "expected-empty": 0,
+                      "filtered-out": 1,
+                      "low-confidence-gap": 0,
+                      "no-probes-planned": 0,
+                      "no-street-view": 0,
+                      "probes-failed": 0,
+                      "unprocessed": 0
+                    },
+                    "byConfidence": {
+                      "high": 5,
+                      "low": 0,
+                      "medium": 1
+                    },
+                    "coveredCells": 4,
+                    "gapCells": 2,
+                    "inAreaCells": 6,
+                    "outsideAreaCells": 0,
+                    "retryRecommendedCells": 0
+                  }
+                },
+                "generatorVersion": "p6.3-probe-cell-summary-v1",
+                "historicalObservationStatisticsComplete": true,
+                "probeSummary": {
+                  "acceptedObservations": 327,
+                  "candidateObservations": 399,
+                  "checkedProbes": 255,
+                  "complete": true,
+                  "completedProbes": 255,
+                  "copyrightFilteredObservations": 0,
+                  "dateFilteredObservations": 0,
+                  "distinctAcceptedPanoIds": 5,
+                  "duplicateObservations": 322,
+                  "emptyProbes": 0,
+                  "failedProbes": 0,
+                  "filteredObservations": 72,
+                  "newUniquePanoIds": 5,
+                  "outsideAreaObservations": 72,
+                  "plannedProbes": 255,
+                  "probesWithCandidates": 255,
+                  "unattributedFilteredObservations": 0,
+                  "unprocessedProbes": 0
+                },
+                "resumedProbesWithoutObservations": 0,
+                "schemaVersion": 1
+              },
+              "downloadTime": "<volatile>",
+              "durationMillis": "<volatile>",
+              "errorCount": 0,
+              "errorResults": [],
+              "errorSampleLimit": 200,
+              "errorSampleTruncated": false,
+              "executionId": "<uuid>",
+              "files": {
+                "json": "<workspace>/service/results/area_<clock>_3/area-metadata-area_<clock>_3.json",
+                "panoidsTxt": "<workspace>/service/results/area_<clock>_3/area-metadata-area_<clock>_3-panoids.txt"
+              },
+              "filters": {
+                "copyright": "",
+                "date": {
+                  "from": "",
+                  "to": ""
+                },
+                "includeOutOfBounds": false,
+                "sampleSize": 0
+              },
+              "input": {
+                "boundsCoordinates": [
+                  {
+                    "lat": 31.231122,
+                    "lng": 121.4983521
+                  },
+                  {
+                    "lat": 31.231122,
+                    "lng": 121.5027466
+                  },
+                  {
+                    "lat": 31.2278339,
+                    "lng": 121.5027466
+                  },
+                  {
+                    "lat": 31.2278339,
+                    "lng": 121.4983521
+                  },
+                  {
+                    "lat": 31.231122,
+                    "lng": 121.4983521
+                  }
+                ],
+                "crawlingDistanceMeters": 100,
+                "filters": {
+                  "copyright": "",
+                  "date": {
+                    "from": "",
+                    "to": ""
+                  },
+                  "includeOutOfBounds": false,
+                  "sampleSize": 0
+                },
+                "geometryFingerprint": "sha256:7f04b4c68f49cbe3d40e60ff46f0744bf915721196d8786fc80cd691690024ca",
+                "options": {
+                  "includeHistory": true,
+                  "legacyCompatibility": false,
+                  "outdoorOnly": true,
+                  "searchMode": "rpc",
+                  "searchType": "SVV_TILE_RPC_PHOTO"
+                },
+                "plannerVersion": "legacy-ring-v1",
+                "seedPointCount": 0,
+                "strategy": "dense-rpc-grid"
+              },
+              "jobId": "area_<clock>_3",
+              "observationMetrics": {
+                "acceptedObservations": 327,
+                "candidateObservations": 399,
+                "duplicateObservations": 322,
+                "failedProbes": 0,
+                "filteredObservations": 72,
+                "probesWithCandidates": 255
+              },
+              "outputPath": "<workspace>/service/results/area_<clock>_3/area-metadata-area_<clock>_3.json",
+              "partialPath": "<workspace>/service/results/area_<clock>_3/.panoon-area/area_<clock>_3.ndjson",
+              "revision": "<volatile>",
+              "state": "completed",
+              "successResults": [
+                {
+                  "adjacentPanoramas": [],
+                  "captureType": "current",
+                  "copyright": "Google",
+                  "current_pano_id": "gsvCliRpcEast000000000",
+                  "date": {
+                    "day": 0,
+                    "month": 0,
+                    "year": 0
+                  },
+                  "discoveryPass": "dense-geophoto",
+                  "error": false,
+                  "field_sources": {
+                    "captureType": "metadata",
+                    "copyright": "metadata"
+                  },
+                  "historicPanoramas": [],
+                  "location": {
+                    "lat": 31.2304174,
+                    "lng": 121.5019226
+                  },
+                  "location_source": "image",
+                  "panoId": "gsvCliRpcEast000000000"
+                },
+                {
+                  "adjacentPanoramas": [],
+                  "captureType": "current",
+                  "copyright": "Google",
+                  "current_pano_id": "gsvCliRpcNorth00000000",
+                  "date": {
+                    "day": 0,
+                    "month": 0,
+                    "year": 0
+                  },
+                  "discoveryPass": "dense-geophoto",
+                  "error": false,
+                  "field_sources": {
+                    "captureType": "metadata",
+                    "copyright": "metadata"
+                  },
+                  "historicPanoramas": [],
+                  "location": {
+                    "lat": 31.2304174,
+                    "lng": 121.499176
+                  },
+                  "location_source": "image",
+                  "panoId": "gsvCliRpcNorth00000000"
+                },
+                {
+                  "adjacentPanoramas": [],
+                  "captureType": "current",
+                  "copyright": "Google",
+                  "current_pano_id": "gsvCliRpcNorthNext0000",
+                  "date": {
+                    "day": 0,
+                    "month": 0,
+                    "year": 0
+                  },
+                  "discoveryPass": "dense-geophoto",
+                  "error": false,
+                  "field_sources": {
+                    "captureType": "metadata",
+                    "copyright": "metadata"
+                  },
+                  "historicPanoramas": [],
+                  "location": {
+                    "lat": 31.2304174,
+                    "lng": 121.4995056
+                  },
+                  "location_source": "image",
+                  "panoId": "gsvCliRpcNorthNext0000"
+                },
+                {
+                  "adjacentPanoramas": [],
+                  "captureType": "current",
+                  "copyright": "Google",
+                  "current_pano_id": "gsvCliRpcSouth00000000",
+                  "date": {
+                    "day": 0,
+                    "month": 0,
+                    "year": 0
+                  },
+                  "discoveryPass": "dense-geophoto",
+                  "error": false,
+                  "field_sources": {
+                    "captureType": "metadata",
+                    "copyright": "metadata"
+                  },
+                  "historicPanoramas": [],
+                  "location": {
+                    "lat": 31.2285385,
+                    "lng": 121.499176
+                  },
+                  "location_source": "image",
+                  "panoId": "gsvCliRpcSouth00000000"
+                },
+                {
+                  "adjacentPanoramas": [],
+                  "captureType": "current",
+                  "copyright": "Google",
+                  "current_pano_id": "gsvCliRpcSouthEast0000",
+                  "date": {
+                    "day": 0,
+                    "month": 0,
+                    "year": 0
+                  },
+                  "discoveryPass": "dense-geophoto",
+                  "error": false,
+                  "field_sources": {
+                    "captureType": "metadata",
+                    "copyright": "metadata"
+                  },
+                  "historicPanoramas": [],
+                  "location": {
+                    "lat": 31.2285385,
+                    "lng": 121.5019226
+                  },
+                  "location_source": "image",
+                  "panoId": "gsvCliRpcSouthEast0000"
+                }
+              ],
+              "terminationReason": null,
+              "uniquePanoIds": [
+                "gsvCliRpcEast000000000",
+                "gsvCliRpcNorth00000000",
+                "gsvCliRpcNorthNext0000",
+                "gsvCliRpcSouth00000000",
+                "gsvCliRpcSouthEast0000"
+              ]
+            }
+          },
+          "area-metadata-<time>.metadata.csv": {
+            "header": [
+              "panoid",
+              "lat",
+              "lng",
+              "year",
+              "month",
+              "day",
+              "copyright",
+              "source",
+              "status",
+              "error"
+            ],
+            "rows": [
+              {
+                "panoid": "gsvCliRpcEast000000000",
+                "lat": "31.23041740",
+                "lng": "121.50192260",
+                "year": "0",
+                "month": "0",
+                "day": "0",
+                "copyright": "Google",
+                "source": "area-metadata",
+                "status": "success",
+                "error": ""
+              },
+              {
+                "panoid": "gsvCliRpcNorth00000000",
+                "lat": "31.23041740",
+                "lng": "121.49917600",
+                "year": "0",
+                "month": "0",
+                "day": "0",
+                "copyright": "Google",
+                "source": "area-metadata",
+                "status": "success",
+                "error": ""
+              },
+              {
+                "panoid": "gsvCliRpcNorthNext0000",
+                "lat": "31.23041740",
+                "lng": "121.49950560",
+                "year": "0",
+                "month": "0",
+                "day": "0",
+                "copyright": "Google",
+                "source": "area-metadata",
+                "status": "success",
+                "error": ""
+              },
+              {
+                "panoid": "gsvCliRpcSouth00000000",
+                "lat": "31.22853850",
+                "lng": "121.49917600",
+                "year": "0",
+                "month": "0",
+                "day": "0",
+                "copyright": "Google",
+                "source": "area-metadata",
+                "status": "success",
+                "error": ""
+              },
+              {
+                "panoid": "gsvCliRpcSouthEast0000",
+                "lat": "31.22853850",
+                "lng": "121.50192260",
+                "year": "0",
+                "month": "0",
+                "day": "0",
+                "copyright": "Google",
+                "source": "area-metadata",
+                "status": "success",
+                "error": ""
+              }
+            ]
+          },
+          "area-metadata-<time>.panoids.txt": {
+            "lines": [
+              "gsvCliRpcEast000000000",
+              "gsvCliRpcNorth00000000",
+              "gsvCliRpcNorthNext0000",
+              "gsvCliRpcSouth00000000",
+              "gsvCliRpcSouthEast0000"
+            ]
+          },
+          "area-metadata-<time>.success.json": {
+            "json": [
+              {
+                "adjacentPanoramas": [],
+                "captureType": "current",
+                "copyright": "Google",
+                "current_pano_id": "gsvCliRpcEast000000000",
+                "date": {
+                  "day": 0,
+                  "month": 0,
+                  "year": 0
+                },
+                "discoveryPass": "dense-geophoto",
+                "error": false,
+                "field_sources": {
+                  "captureType": "metadata",
+                  "copyright": "metadata"
+                },
+                "historicPanoramas": [],
+                "location": {
+                  "lat": 31.2304174,
+                  "lng": 121.5019226
+                },
+                "location_source": "image",
+                "panoId": "gsvCliRpcEast000000000"
+              },
+              {
+                "adjacentPanoramas": [],
+                "captureType": "current",
+                "copyright": "Google",
+                "current_pano_id": "gsvCliRpcNorth00000000",
+                "date": {
+                  "day": 0,
+                  "month": 0,
+                  "year": 0
+                },
+                "discoveryPass": "dense-geophoto",
+                "error": false,
+                "field_sources": {
+                  "captureType": "metadata",
+                  "copyright": "metadata"
+                },
+                "historicPanoramas": [],
+                "location": {
+                  "lat": 31.2304174,
+                  "lng": 121.499176
+                },
+                "location_source": "image",
+                "panoId": "gsvCliRpcNorth00000000"
+              },
+              {
+                "adjacentPanoramas": [],
+                "captureType": "current",
+                "copyright": "Google",
+                "current_pano_id": "gsvCliRpcNorthNext0000",
+                "date": {
+                  "day": 0,
+                  "month": 0,
+                  "year": 0
+                },
+                "discoveryPass": "dense-geophoto",
+                "error": false,
+                "field_sources": {
+                  "captureType": "metadata",
+                  "copyright": "metadata"
+                },
+                "historicPanoramas": [],
+                "location": {
+                  "lat": 31.2304174,
+                  "lng": 121.4995056
+                },
+                "location_source": "image",
+                "panoId": "gsvCliRpcNorthNext0000"
+              },
+              {
+                "adjacentPanoramas": [],
+                "captureType": "current",
+                "copyright": "Google",
+                "current_pano_id": "gsvCliRpcSouth00000000",
+                "date": {
+                  "day": 0,
+                  "month": 0,
+                  "year": 0
+                },
+                "discoveryPass": "dense-geophoto",
+                "error": false,
+                "field_sources": {
+                  "captureType": "metadata",
+                  "copyright": "metadata"
+                },
+                "historicPanoramas": [],
+                "location": {
+                  "lat": 31.2285385,
+                  "lng": 121.499176
+                },
+                "location_source": "image",
+                "panoId": "gsvCliRpcSouth00000000"
+              },
+              {
+                "adjacentPanoramas": [],
+                "captureType": "current",
+                "copyright": "Google",
+                "current_pano_id": "gsvCliRpcSouthEast0000",
+                "date": {
+                  "day": 0,
+                  "month": 0,
+                  "year": 0
+                },
+                "discoveryPass": "dense-geophoto",
+                "error": false,
+                "field_sources": {
+                  "captureType": "metadata",
+                  "copyright": "metadata"
+                },
+                "historicPanoramas": [],
+                "location": {
+                  "lat": 31.2285385,
+                  "lng": 121.5019226
+                },
+                "location_source": "image",
+                "panoId": "gsvCliRpcSouthEast0000"
+              }
+            ]
+          },
+          "area-metadata-<time>.summary.json": {
+            "json": {
+              "counts": {
+                "checkedLocations": 255,
+                "errorResults": 0,
+                "successResults": 5,
+                "uniquePanoIds": 5
+              },
+              "coverage": {
+                "checkedLocations": 255,
+                "concurrency": 32,
+                "coveragePasses": [
+                  "rpc"
+                ],
+                "estimateSource": "server-plan",
+                "executionStrategy": "dense-rpc-probe",
+                "geometryFingerprint": "sha256:7f04b4c68f49cbe3d40e60ff46f0744bf915721196d8786fc80cd691690024ca",
+                "initialConcurrency": 32,
+                "maxConcurrency": 512,
+                "minConcurrency": 4,
+                "outdoorOnly": true,
+                "plannerVersion": "legacy-ring-v1",
+                "probeDensity": {
+                  "estimatedCoverageTiles": 3,
+                  "excessive": true,
+                  "probeCount": 255,
+                  "warningMultiple": 4
+                },
+                "probeSpacingMeters": 25,
+                "rangePreparation": {
+                  "originalAreaSquareMeters": 152637.03911298668,
+                  "originalVertexCount": 5,
+                  "toleranceMeters": 0,
+                  "version": 1,
+                  "workingAreaSquareMeters": 152637.03911298668,
+                  "workingVertexCount": 5
+                },
+                "schedulerMode": "adaptive-concurrency",
+                "schedulerVersion": "p6.2-adaptive-v2",
+                "searchMode": "rpc",
+                "serverFeatureFlags": [
+                  "area-strategy-contract",
+                  "coverage-qa-summary-v1",
+                  "coverage-gap-classification-v1",
+                  "strategy:fast-geophoto",
+                  "strategy:dense-rpc-grid",
+                  "strategy:official-metadata",
+                  "strategy:hybrid",
+                  "strategy:custom"
+                ],
+                "strategy": "dense-rpc-grid",
+                "strategyVersion": "p2.2"
+              },
+              "coverageQa": {
+                "cellGrid": {
+                  "cellHeightDegrees": 0.00164405,
+                  "cellHeightMeters": 183.016,
+                  "cellWidthDegrees": 0.0014648333,
+                  "cellWidthMeters": 139.437,
+                  "columnOrigin": "west",
+                  "columns": 3,
+                  "extent": {
+                    "east": 121.5027466,
+                    "north": 31.231122,
+                    "south": 31.2278339,
+                    "west": 121.4983521
+                  },
+                  "maxCells": 4096,
+                  "populatedCells": 6,
+                  "rowOrigin": "south",
+                  "rows": 2,
+                  "targetCellSizeMeters": 200,
+                  "totalCells": 6
+                },
+                "cells": [
+                  {
+                    "acceptedObservations": 54,
+                    "candidateObservations": 60,
+                    "cellId": "r0-c0",
+                    "checkedProbes": 48,
+                    "column": 0,
+                    "completedProbes": 48,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 3,
+                    "duplicateObservations": 53,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 6,
+                    "newUniquePanoIds": 1,
+                    "outsideAreaObservations": 6,
+                    "plannedProbes": 48,
+                    "probesWithCandidates": 48,
+                    "row": 0,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  },
+                  {
+                    "acceptedObservations": 51,
+                    "candidateObservations": 54,
+                    "cellId": "r0-c1",
+                    "checkedProbes": 48,
+                    "column": 1,
+                    "completedProbes": 48,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 5,
+                    "duplicateObservations": 51,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 3,
+                    "newUniquePanoIds": 0,
+                    "outsideAreaObservations": 3,
+                    "plannedProbes": 48,
+                    "probesWithCandidates": 48,
+                    "row": 0,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  },
+                  {
+                    "acceptedObservations": 40,
+                    "candidateObservations": 40,
+                    "cellId": "r0-c2",
+                    "checkedProbes": 40,
+                    "column": 2,
+                    "completedProbes": 40,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 2,
+                    "duplicateObservations": 39,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 0,
+                    "newUniquePanoIds": 1,
+                    "outsideAreaObservations": 0,
+                    "plannedProbes": 40,
+                    "probesWithCandidates": 40,
+                    "row": 0,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  },
+                  {
+                    "acceptedObservations": 84,
+                    "candidateObservations": 126,
+                    "cellId": "r1-c0",
+                    "checkedProbes": 42,
+                    "column": 0,
+                    "completedProbes": 42,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 2,
+                    "duplicateObservations": 82,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 42,
+                    "newUniquePanoIds": 2,
+                    "outsideAreaObservations": 42,
+                    "plannedProbes": 42,
+                    "probesWithCandidates": 42,
+                    "row": 1,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  },
+                  {
+                    "acceptedObservations": 63,
+                    "candidateObservations": 84,
+                    "cellId": "r1-c1",
+                    "checkedProbes": 42,
+                    "column": 1,
+                    "completedProbes": 42,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 3,
+                    "duplicateObservations": 62,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 21,
+                    "newUniquePanoIds": 1,
+                    "outsideAreaObservations": 21,
+                    "plannedProbes": 42,
+                    "probesWithCandidates": 42,
+                    "row": 1,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  },
+                  {
+                    "acceptedObservations": 35,
+                    "candidateObservations": 35,
+                    "cellId": "r1-c2",
+                    "checkedProbes": 35,
+                    "column": 2,
+                    "completedProbes": 35,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 1,
+                    "duplicateObservations": 35,
+                    "emptyProbes": 0,
+                    "failedProbes": 0,
+                    "filteredObservations": 0,
+                    "newUniquePanoIds": 0,
+                    "outsideAreaObservations": 0,
+                    "plannedProbes": 35,
+                    "probesWithCandidates": 35,
+                    "row": 1,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 0
+                  }
+                ],
+                "gapClassification": {
+                  "cells": [
+                    {
+                      "bounds": {
+                        "east": 121.4998169,
+                        "north": 31.2294779,
+                        "south": 31.2278339,
+                        "west": 121.4983521
+                      },
+                      "category": "covered",
+                      "cellId": "r0-c0",
+                      "center": {
+                        "lat": 31.2286559,
+                        "lng": 121.4990845
+                      },
+                      "column": 0,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 1,
+                      "isGap": false,
+                      "reasonCodes": [
+                        "distinct-panoids-observed"
+                      ],
+                      "retryRecommended": false,
+                      "row": 0
+                    },
+                    {
+                      "bounds": {
+                        "east": 121.5012818,
+                        "north": 31.2294779,
+                        "south": 31.2278339,
+                        "west": 121.4998169
+                      },
+                      "category": "filtered-out",
+                      "cellId": "r0-c1",
+                      "center": {
+                        "lat": 31.2286559,
+                        "lng": 121.5005494
+                      },
+                      "column": 1,
+                      "confidenceLevel": "medium",
+                      "confidenceScore": 0.78,
+                      "isGap": true,
+                      "reasonCodes": [
+                        "outside-area-observations-filtered",
+                        "filtered-and-duplicate-observations",
+                        "no-new-unique-panoids"
+                      ],
+                      "retryRecommended": false,
+                      "row": 0
+                    },
+                    {
+                      "bounds": {
+                        "east": 121.5027466,
+                        "north": 31.2294779,
+                        "south": 31.2278339,
+                        "west": 121.5012818
+                      },
+                      "category": "covered",
+                      "cellId": "r0-c2",
+                      "center": {
+                        "lat": 31.2286559,
+                        "lng": 121.5020142
+                      },
+                      "column": 2,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 1,
+                      "isGap": false,
+                      "reasonCodes": [
+                        "distinct-panoids-observed"
+                      ],
+                      "retryRecommended": false,
+                      "row": 0
+                    },
+                    {
+                      "bounds": {
+                        "east": 121.4998169,
+                        "north": 31.231122,
+                        "south": 31.2294779,
+                        "west": 121.4983521
+                      },
+                      "category": "covered",
+                      "cellId": "r1-c0",
+                      "center": {
+                        "lat": 31.2303,
+                        "lng": 121.4990845
+                      },
+                      "column": 0,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 1,
+                      "isGap": false,
+                      "reasonCodes": [
+                        "distinct-panoids-observed"
+                      ],
+                      "retryRecommended": false,
+                      "row": 1
+                    },
+                    {
+                      "bounds": {
+                        "east": 121.5012818,
+                        "north": 31.231122,
+                        "south": 31.2294779,
+                        "west": 121.4998169
+                      },
+                      "category": "covered",
+                      "cellId": "r1-c1",
+                      "center": {
+                        "lat": 31.2303,
+                        "lng": 121.5005494
+                      },
+                      "column": 1,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 1,
+                      "isGap": false,
+                      "reasonCodes": [
+                        "distinct-panoids-observed"
+                      ],
+                      "retryRecommended": false,
+                      "row": 1
+                    },
+                    {
+                      "bounds": {
+                        "east": 121.5027466,
+                        "north": 31.231122,
+                        "south": 31.2294779,
+                        "west": 121.5012818
+                      },
+                      "category": "duplicate-only",
+                      "cellId": "r1-c2",
+                      "center": {
+                        "lat": 31.2303,
+                        "lng": 121.5020142
+                      },
+                      "column": 2,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 0.95,
+                      "isGap": true,
+                      "reasonCodes": [
+                        "accepted-observations-all-duplicates",
+                        "no-new-unique-panoids"
+                      ],
+                      "retryRecommended": false,
+                      "row": 1
+                    }
+                  ],
+                  "classifierVersion": "p6.3-gap-classifier-v1",
+                  "confidenceModel": "deterministic-evidence-v1",
+                  "context": {
+                    "outdoorOnly": true,
+                    "semanticLandContext": "unavailable"
+                  },
+                  "policy": {
+                    "coveredNeighborConnectivity": 8,
+                    "emptyComponentConnectivity": 4,
+                    "expectedEmptyMinimumCells": "max(3, ceil(sqrt(inAreaCells) / 2))",
+                    "expectedEmptyMinimumCellsResolved": 3,
+                    "highFailureRate": 0.5,
+                    "sparseMinimumCheckedProbes": 4,
+                    "sparseMinimumCoveredNeighbors": 2,
+                    "sparseRelativeDensity": 0.25
+                  },
+                  "schemaVersion": 1,
+                  "summary": {
+                    "byCategory": {
+                      "covered": 4,
+                      "duplicate-only": 1,
+                      "expected-empty": 0,
+                      "filtered-out": 1,
+                      "low-confidence-gap": 0,
+                      "no-probes-planned": 0,
+                      "no-street-view": 0,
+                      "probes-failed": 0,
+                      "unprocessed": 0
+                    },
+                    "byConfidence": {
+                      "high": 5,
+                      "low": 0,
+                      "medium": 1
+                    },
+                    "coveredCells": 4,
+                    "gapCells": 2,
+                    "inAreaCells": 6,
+                    "outsideAreaCells": 0,
+                    "retryRecommendedCells": 0
+                  }
+                },
+                "generatorVersion": "p6.3-probe-cell-summary-v1",
+                "historicalObservationStatisticsComplete": true,
+                "probeSummary": {
+                  "acceptedObservations": 327,
+                  "candidateObservations": 399,
+                  "checkedProbes": 255,
+                  "complete": true,
+                  "completedProbes": 255,
+                  "copyrightFilteredObservations": 0,
+                  "dateFilteredObservations": 0,
+                  "distinctAcceptedPanoIds": 5,
+                  "duplicateObservations": 322,
+                  "emptyProbes": 0,
+                  "failedProbes": 0,
+                  "filteredObservations": 72,
+                  "newUniquePanoIds": 5,
+                  "outsideAreaObservations": 72,
+                  "plannedProbes": 255,
+                  "probesWithCandidates": 255,
+                  "unattributedFilteredObservations": 0,
+                  "unprocessedProbes": 0
+                },
+                "resumedProbesWithoutObservations": 0,
+                "schemaVersion": 1
+              },
+              "createdAtMillis": "<volatile>",
+              "durationMillis": "<volatile>",
+              "finishedAtMillis": "<volatile>",
+              "input": {
+                "boundsCoordinates": [
+                  {
+                    "lat": 31.231122,
+                    "lng": 121.4983521
+                  },
+                  {
+                    "lat": 31.231122,
+                    "lng": 121.5027466
+                  },
+                  {
+                    "lat": 31.2278339,
+                    "lng": 121.5027466
+                  },
+                  {
+                    "lat": 31.2278339,
+                    "lng": 121.4983521
+                  },
+                  {
+                    "lat": 31.231122,
+                    "lng": 121.4983521
+                  }
+                ],
+                "crawlingDistanceMeters": 100,
+                "filters": {
+                  "copyright": "",
+                  "date": {
+                    "from": "",
+                    "to": ""
+                  },
+                  "includeOutOfBounds": false,
+                  "sampleSize": 0
+                },
+                "geometryFingerprint": "sha256:7f04b4c68f49cbe3d40e60ff46f0744bf915721196d8786fc80cd691690024ca",
+                "options": {
+                  "includeHistory": true,
+                  "legacyCompatibility": false,
+                  "outdoorOnly": true,
+                  "searchMode": "rpc",
+                  "searchType": "SVV_TILE_RPC_PHOTO"
+                },
+                "plannerVersion": "legacy-ring-v1",
+                "seedPointCount": 0,
+                "strategy": "dense-rpc-grid"
+              },
+              "jobId": "area_<clock>_3",
+              "schemaVersion": 1,
+              "type": "area-metadata-result"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "failing-tile",
+      "exitCode": 0,
+      "summary": [
+        "area job state=failed stage=failed checked=1/2 unique=0 errors=1",
+        "counts: checked=1 success=0 errors=1 uniquePanoids=0"
+      ],
+      "requests": [
+        "GET www.google.com/maps/photometa/ac/v1?pb=!1m1!1smaps_sv.tactile!6m3!1i109782!2i53556!3i17!8b1 -> 500"
+      ],
+      "output": {
+        "files": {
+          "area-metadata-<time>.errors.json": {
+            "json": [
+              {
+                "diagnostics": {
+                  "bytesRead": 0,
+                  "elapsedMs": "<volatile>",
+                  "endpoint": "https://www.google.com/maps/photometa/ac/v1",
+                  "error": "AreaProbeHttpError: Google coverage tile HTTP 500",
+                  "location": {
+                    "lat": 31.2299477,
+                    "lng": 121.5260925
+                  },
+                  "method": "GET",
+                  "network": "direct",
+                  "networkSource": "none",
+                  "phase": "等待响应",
+                  "status": 500,
+                  "tile": "17/109782/53556",
+                  "timeoutMs": 6000
+                },
+                "error": true,
+                "location": {
+                  "lat": 31.2299477,
+                  "lng": 121.5260925,
+                  "searchProfile": "legacy-wide-geophoto",
+                  "searchRadiusMeters": 400
+                },
+                "message": "Google coverage tile 请求失败（endpoint=https://www.google.com/maps/photometa/ac/v1, method=GET, phase=等待响应, timeoutMs=6000, location={\"lat\":31.2299477,\"lng\":121.5260925}, network=direct, networkSource=none, tile=17/109782/53556, bytesRead=0, status=500, elapsedMs=<volatile>）：AreaProbeHttpError: Google coverage tile HTTP 500"
+              }
+            ]
+          },
+          "area-metadata-<time>.json": {
+            "json": {
+              "checkedLocations": 1,
+              "coverage": {
+                "checkedLocations": 2,
+                "concurrency": 4,
+                "coveragePasses": [
+                  "streetviewdownload-multiscale-geophoto"
+                ],
+                "estimateSource": "server-plan",
+                "executionStrategy": "streetviewdownload-geophoto",
+                "geometryFingerprint": "sha256:134c1e948206aa7f8b424382865f849ca62782ebf79bfe22fe2be949c30b0955",
+                "initialConcurrency": 4,
+                "maxConcurrency": 4,
+                "minConcurrency": 4,
+                "outdoorOnly": true,
+                "plannerVersion": "legacy-ring-v1",
+                "probeDensity": {
+                  "estimatedCoverageTiles": 1,
+                  "excessive": false,
+                  "probeCount": 2,
+                  "warningMultiple": 4
+                },
+                "probeSpacingMeters": 100,
+                "rangePreparation": {
+                  "originalAreaSquareMeters": 10902.620478055947,
+                  "originalVertexCount": 5,
+                  "toleranceMeters": 0,
+                  "version": 1,
+                  "workingAreaSquareMeters": 10902.620478055947,
+                  "workingVertexCount": 5
+                },
+                "schedulerMode": "fixed-concurrency",
+                "schedulerVersion": "p6.2-adaptive-v2",
+                "searchMode": "geophoto",
+                "serverFeatureFlags": [
+                  "area-strategy-contract",
+                  "coverage-qa-summary-v1",
+                  "coverage-gap-classification-v1",
+                  "streetviewdownload-compat-v1",
+                  "strategy:fast-geophoto",
+                  "strategy:dense-rpc-grid",
+                  "strategy:official-metadata",
+                  "strategy:hybrid",
+                  "strategy:custom"
+                ],
+                "strategy": "fast-geophoto",
+                "strategyVersion": "p2.2"
+              },
+              "coverageQa": {
+                "cellGrid": {
+                  "cellHeightDegrees": 0.0009394,
+                  "cellHeightMeters": 104.574,
+                  "cellWidthDegrees": 0.0010987,
+                  "cellWidthMeters": 104.584,
+                  "columnOrigin": "west",
+                  "columns": 1,
+                  "extent": {
+                    "east": 121.5271912,
+                    "north": 31.2308871,
+                    "south": 31.2299477,
+                    "west": 121.5260925
+                  },
+                  "maxCells": 4096,
+                  "populatedCells": 1,
+                  "rowOrigin": "south",
+                  "rows": 1,
+                  "targetCellSizeMeters": 400,
+                  "totalCells": 1
+                },
+                "cells": [
+                  {
+                    "acceptedObservations": 0,
+                    "candidateObservations": 0,
+                    "cellId": "r0-c0",
+                    "checkedProbes": 1,
+                    "column": 0,
+                    "completedProbes": 0,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 0,
+                    "duplicateObservations": 0,
+                    "emptyProbes": 0,
+                    "failedProbes": 1,
+                    "filteredObservations": 0,
+                    "newUniquePanoIds": 0,
+                    "outsideAreaObservations": 0,
+                    "plannedProbes": 2,
+                    "probesWithCandidates": 0,
+                    "row": 0,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 1
+                  }
+                ],
+                "gapClassification": {
+                  "cells": [
+                    {
+                      "bounds": {
+                        "east": 121.5271912,
+                        "north": 31.2308871,
+                        "south": 31.2299477,
+                        "west": 121.5260925
+                      },
+                      "category": "unprocessed",
+                      "cellId": "r0-c0",
+                      "center": {
+                        "lat": 31.2304174,
+                        "lng": 121.5266419
+                      },
+                      "column": 0,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 1,
+                      "isGap": true,
+                      "reasonCodes": [
+                        "planned-probes-present",
+                        "partial-probes-unprocessed"
+                      ],
+                      "retryRecommended": true,
+                      "row": 0
+                    }
+                  ],
+                  "classifierVersion": "p6.3-gap-classifier-v1",
+                  "confidenceModel": "deterministic-evidence-v1",
+                  "context": {
+                    "outdoorOnly": true,
+                    "semanticLandContext": "unavailable"
+                  },
+                  "policy": {
+                    "coveredNeighborConnectivity": 8,
+                    "emptyComponentConnectivity": 4,
+                    "expectedEmptyMinimumCells": "max(3, ceil(sqrt(inAreaCells) / 2))",
+                    "expectedEmptyMinimumCellsResolved": 3,
+                    "highFailureRate": 0.5,
+                    "sparseMinimumCheckedProbes": 4,
+                    "sparseMinimumCoveredNeighbors": 2,
+                    "sparseRelativeDensity": 0.25
+                  },
+                  "schemaVersion": 1,
+                  "summary": {
+                    "byCategory": {
+                      "covered": 0,
+                      "duplicate-only": 0,
+                      "expected-empty": 0,
+                      "filtered-out": 0,
+                      "low-confidence-gap": 0,
+                      "no-probes-planned": 0,
+                      "no-street-view": 0,
+                      "probes-failed": 0,
+                      "unprocessed": 1
+                    },
+                    "byConfidence": {
+                      "high": 1,
+                      "low": 0,
+                      "medium": 0
+                    },
+                    "coveredCells": 0,
+                    "gapCells": 1,
+                    "inAreaCells": 1,
+                    "outsideAreaCells": 0,
+                    "retryRecommendedCells": 1
+                  }
+                },
+                "generatorVersion": "p6.3-probe-cell-summary-v1",
+                "historicalObservationStatisticsComplete": true,
+                "probeSummary": {
+                  "acceptedObservations": 0,
+                  "candidateObservations": 0,
+                  "checkedProbes": 1,
+                  "complete": false,
+                  "completedProbes": 0,
+                  "copyrightFilteredObservations": 0,
+                  "dateFilteredObservations": 0,
+                  "distinctAcceptedPanoIds": 0,
+                  "duplicateObservations": 0,
+                  "emptyProbes": 0,
+                  "failedProbes": 1,
+                  "filteredObservations": 0,
+                  "newUniquePanoIds": 0,
+                  "outsideAreaObservations": 0,
+                  "plannedProbes": 2,
+                  "probesWithCandidates": 0,
+                  "unattributedFilteredObservations": 0,
+                  "unprocessedProbes": 1
+                },
+                "resumedProbesWithoutObservations": 0,
+                "schemaVersion": 1
+              },
+              "downloadTime": "<volatile>",
+              "durationMillis": "<volatile>",
+              "errorCount": 1,
+              "errorResults": [
+                {
+                  "diagnostics": {
+                    "bytesRead": 0,
+                    "elapsedMs": "<volatile>",
+                    "endpoint": "https://www.google.com/maps/photometa/ac/v1",
+                    "error": "AreaProbeHttpError: Google coverage tile HTTP 500",
+                    "location": {
+                      "lat": 31.2299477,
+                      "lng": 121.5260925
+                    },
+                    "method": "GET",
+                    "network": "direct",
+                    "networkSource": "none",
+                    "phase": "等待响应",
+                    "status": 500,
+                    "tile": "17/109782/53556",
+                    "timeoutMs": 6000
+                  },
+                  "error": true,
+                  "location": {
+                    "lat": 31.2299477,
+                    "lng": 121.5260925,
+                    "searchProfile": "legacy-wide-geophoto",
+                    "searchRadiusMeters": 400
+                  },
+                  "message": "Google coverage tile 请求失败（endpoint=https://www.google.com/maps/photometa/ac/v1, method=GET, phase=等待响应, timeoutMs=6000, location={\"lat\":31.2299477,\"lng\":121.5260925}, network=direct, networkSource=none, tile=17/109782/53556, bytesRead=0, status=500, elapsedMs=<volatile>）：AreaProbeHttpError: Google coverage tile HTTP 500"
+                }
+              ],
+              "errorSampleLimit": 200,
+              "errorSampleTruncated": false,
+              "executionId": "<uuid>",
+              "files": {
+                "json": "<workspace>/service/results/area_<clock>_4/area-metadata-area_<clock>_4.json",
+                "panoidsTxt": "<workspace>/service/results/area_<clock>_4/area-metadata-area_<clock>_4-panoids.txt"
+              },
+              "filters": {
+                "copyright": "",
+                "date": {
+                  "from": "",
+                  "to": ""
+                },
+                "includeOutOfBounds": false,
+                "sampleSize": 0
+              },
+              "input": {
+                "boundsCoordinates": [
+                  {
+                    "lat": 31.2308871,
+                    "lng": 121.5260925
+                  },
+                  {
+                    "lat": 31.2308871,
+                    "lng": 121.5271912
+                  },
+                  {
+                    "lat": 31.2299477,
+                    "lng": 121.5271912
+                  },
+                  {
+                    "lat": 31.2299477,
+                    "lng": 121.5260925
+                  },
+                  {
+                    "lat": 31.2308871,
+                    "lng": 121.5260925
+                  }
+                ],
+                "crawlingDistanceMeters": 100,
+                "filters": {
+                  "copyright": "",
+                  "date": {
+                    "from": "",
+                    "to": ""
+                  },
+                  "includeOutOfBounds": false,
+                  "sampleSize": 0
+                },
+                "geometryFingerprint": "sha256:134c1e948206aa7f8b424382865f849ca62782ebf79bfe22fe2be949c30b0955",
+                "options": {
+                  "includeHistory": true,
+                  "legacyCompatibility": true,
+                  "outdoorOnly": true,
+                  "searchMode": "geophoto",
+                  "searchType": "SVV_TILE_RPC_PHOTO"
+                },
+                "plannerVersion": "legacy-ring-v1",
+                "seedPointCount": 0,
+                "strategy": "fast-geophoto"
+              },
+              "jobId": "area_<clock>_4",
+              "observationMetrics": {
+                "acceptedObservations": 0,
+                "candidateObservations": 0,
+                "duplicateObservations": 0,
+                "failedProbes": 1,
+                "filteredObservations": 0,
+                "probesWithCandidates": 0
+              },
+              "outputPath": "<workspace>/service/results/area_<clock>_4/area-metadata-area_<clock>_4.json",
+              "partialPath": "<workspace>/service/results/area_<clock>_4/.panoon-area/area_<clock>_4.ndjson",
+              "revision": "<volatile>",
+              "state": "failed",
+              "successResults": [],
+              "terminationReason": "transport-error",
+              "uniquePanoIds": []
+            }
+          },
+          "area-metadata-<time>.metadata.csv": {
+            "header": [
+              "panoid",
+              "lat",
+              "lng",
+              "year",
+              "month",
+              "day",
+              "copyright",
+              "source",
+              "status",
+              "error"
+            ],
+            "rows": []
+          },
+          "area-metadata-<time>.panoids.txt": {
+            "lines": []
+          },
+          "area-metadata-<time>.success.json": {
+            "json": []
+          },
+          "area-metadata-<time>.summary.json": {
+            "json": {
+              "counts": {
+                "checkedLocations": 1,
+                "errorResults": 1,
+                "successResults": 0,
+                "uniquePanoIds": 0
+              },
+              "coverage": {
+                "checkedLocations": 2,
+                "concurrency": 4,
+                "coveragePasses": [
+                  "streetviewdownload-multiscale-geophoto"
+                ],
+                "estimateSource": "server-plan",
+                "executionStrategy": "streetviewdownload-geophoto",
+                "geometryFingerprint": "sha256:134c1e948206aa7f8b424382865f849ca62782ebf79bfe22fe2be949c30b0955",
+                "initialConcurrency": 4,
+                "maxConcurrency": 4,
+                "minConcurrency": 4,
+                "outdoorOnly": true,
+                "plannerVersion": "legacy-ring-v1",
+                "probeDensity": {
+                  "estimatedCoverageTiles": 1,
+                  "excessive": false,
+                  "probeCount": 2,
+                  "warningMultiple": 4
+                },
+                "probeSpacingMeters": 100,
+                "rangePreparation": {
+                  "originalAreaSquareMeters": 10902.620478055947,
+                  "originalVertexCount": 5,
+                  "toleranceMeters": 0,
+                  "version": 1,
+                  "workingAreaSquareMeters": 10902.620478055947,
+                  "workingVertexCount": 5
+                },
+                "schedulerMode": "fixed-concurrency",
+                "schedulerVersion": "p6.2-adaptive-v2",
+                "searchMode": "geophoto",
+                "serverFeatureFlags": [
+                  "area-strategy-contract",
+                  "coverage-qa-summary-v1",
+                  "coverage-gap-classification-v1",
+                  "streetviewdownload-compat-v1",
+                  "strategy:fast-geophoto",
+                  "strategy:dense-rpc-grid",
+                  "strategy:official-metadata",
+                  "strategy:hybrid",
+                  "strategy:custom"
+                ],
+                "strategy": "fast-geophoto",
+                "strategyVersion": "p2.2"
+              },
+              "coverageQa": {
+                "cellGrid": {
+                  "cellHeightDegrees": 0.0009394,
+                  "cellHeightMeters": 104.574,
+                  "cellWidthDegrees": 0.0010987,
+                  "cellWidthMeters": 104.584,
+                  "columnOrigin": "west",
+                  "columns": 1,
+                  "extent": {
+                    "east": 121.5271912,
+                    "north": 31.2308871,
+                    "south": 31.2299477,
+                    "west": 121.5260925
+                  },
+                  "maxCells": 4096,
+                  "populatedCells": 1,
+                  "rowOrigin": "south",
+                  "rows": 1,
+                  "targetCellSizeMeters": 400,
+                  "totalCells": 1
+                },
+                "cells": [
+                  {
+                    "acceptedObservations": 0,
+                    "candidateObservations": 0,
+                    "cellId": "r0-c0",
+                    "checkedProbes": 1,
+                    "column": 0,
+                    "completedProbes": 0,
+                    "copyrightFilteredObservations": 0,
+                    "dateFilteredObservations": 0,
+                    "distinctAcceptedPanoIds": 0,
+                    "duplicateObservations": 0,
+                    "emptyProbes": 0,
+                    "failedProbes": 1,
+                    "filteredObservations": 0,
+                    "newUniquePanoIds": 0,
+                    "outsideAreaObservations": 0,
+                    "plannedProbes": 2,
+                    "probesWithCandidates": 0,
+                    "row": 0,
+                    "unattributedFilteredObservations": 0,
+                    "unprocessedProbes": 1
+                  }
+                ],
+                "gapClassification": {
+                  "cells": [
+                    {
+                      "bounds": {
+                        "east": 121.5271912,
+                        "north": 31.2308871,
+                        "south": 31.2299477,
+                        "west": 121.5260925
+                      },
+                      "category": "unprocessed",
+                      "cellId": "r0-c0",
+                      "center": {
+                        "lat": 31.2304174,
+                        "lng": 121.5266419
+                      },
+                      "column": 0,
+                      "confidenceLevel": "high",
+                      "confidenceScore": 1,
+                      "isGap": true,
+                      "reasonCodes": [
+                        "planned-probes-present",
+                        "partial-probes-unprocessed"
+                      ],
+                      "retryRecommended": true,
+                      "row": 0
+                    }
+                  ],
+                  "classifierVersion": "p6.3-gap-classifier-v1",
+                  "confidenceModel": "deterministic-evidence-v1",
+                  "context": {
+                    "outdoorOnly": true,
+                    "semanticLandContext": "unavailable"
+                  },
+                  "policy": {
+                    "coveredNeighborConnectivity": 8,
+                    "emptyComponentConnectivity": 4,
+                    "expectedEmptyMinimumCells": "max(3, ceil(sqrt(inAreaCells) / 2))",
+                    "expectedEmptyMinimumCellsResolved": 3,
+                    "highFailureRate": 0.5,
+                    "sparseMinimumCheckedProbes": 4,
+                    "sparseMinimumCoveredNeighbors": 2,
+                    "sparseRelativeDensity": 0.25
+                  },
+                  "schemaVersion": 1,
+                  "summary": {
+                    "byCategory": {
+                      "covered": 0,
+                      "duplicate-only": 0,
+                      "expected-empty": 0,
+                      "filtered-out": 0,
+                      "low-confidence-gap": 0,
+                      "no-probes-planned": 0,
+                      "no-street-view": 0,
+                      "probes-failed": 0,
+                      "unprocessed": 1
+                    },
+                    "byConfidence": {
+                      "high": 1,
+                      "low": 0,
+                      "medium": 0
+                    },
+                    "coveredCells": 0,
+                    "gapCells": 1,
+                    "inAreaCells": 1,
+                    "outsideAreaCells": 0,
+                    "retryRecommendedCells": 1
+                  }
+                },
+                "generatorVersion": "p6.3-probe-cell-summary-v1",
+                "historicalObservationStatisticsComplete": true,
+                "probeSummary": {
+                  "acceptedObservations": 0,
+                  "candidateObservations": 0,
+                  "checkedProbes": 1,
+                  "complete": false,
+                  "completedProbes": 0,
+                  "copyrightFilteredObservations": 0,
+                  "dateFilteredObservations": 0,
+                  "distinctAcceptedPanoIds": 0,
+                  "duplicateObservations": 0,
+                  "emptyProbes": 0,
+                  "failedProbes": 1,
+                  "filteredObservations": 0,
+                  "newUniquePanoIds": 0,
+                  "outsideAreaObservations": 0,
+                  "plannedProbes": 2,
+                  "probesWithCandidates": 0,
+                  "unattributedFilteredObservations": 0,
+                  "unprocessedProbes": 1
+                },
+                "resumedProbesWithoutObservations": 0,
+                "schemaVersion": 1
+              },
+              "createdAtMillis": "<volatile>",
+              "durationMillis": "<volatile>",
+              "finishedAtMillis": "<volatile>",
+              "input": {
+                "boundsCoordinates": [
+                  {
+                    "lat": 31.2308871,
+                    "lng": 121.5260925
+                  },
+                  {
+                    "lat": 31.2308871,
+                    "lng": 121.5271912
+                  },
+                  {
+                    "lat": 31.2299477,
+                    "lng": 121.5271912
+                  },
+                  {
+                    "lat": 31.2299477,
+                    "lng": 121.5260925
+                  },
+                  {
+                    "lat": 31.2308871,
+                    "lng": 121.5260925
+                  }
+                ],
+                "crawlingDistanceMeters": 100,
+                "filters": {
+                  "copyright": "",
+                  "date": {
+                    "from": "",
+                    "to": ""
+                  },
+                  "includeOutOfBounds": false,
+                  "sampleSize": 0
+                },
+                "geometryFingerprint": "sha256:134c1e948206aa7f8b424382865f849ca62782ebf79bfe22fe2be949c30b0955",
+                "options": {
+                  "includeHistory": true,
+                  "legacyCompatibility": true,
+                  "outdoorOnly": true,
+                  "searchMode": "geophoto",
+                  "searchType": "SVV_TILE_RPC_PHOTO"
+                },
+                "plannerVersion": "legacy-ring-v1",
+                "seedPointCount": 0,
+                "strategy": "fast-geophoto"
+              },
+              "jobId": "area_<clock>_4",
+              "schemaVersion": 1,
+              "type": "area-metadata-result"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "unmatchedRequests": []
+}

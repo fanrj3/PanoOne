@@ -1,0 +1,42 @@
+.about-workbench { width: min(100%, 1020px); min-width: 0; }
+/* styles.css stretches every [data-view-transition] page; About keeps the download page's column. */
+.app-shell .about-workbench[data-view-transition] { width: min(100%, 1020px); max-width: 1020px; margin-inline: auto; }
+.about-layout { display: grid; gap: 24px; }
+.about-workbench [data-slot="item-content"] { min-width: 0; }
+.about-workbench [data-slot="item-title"],
+.about-workbench [data-slot="item-description"] { display: block; overflow: visible; -webkit-line-clamp: unset; overflow-wrap: anywhere; }
+.about-workbench [data-slot="item-actions"] { flex-wrap: wrap; }
+.about-identity [data-slot="item-title"] { font-size: 20px; font-weight: 700; }
+.about-version-details { display: grid; width: 100%; grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr) minmax(100px, 1fr); gap: 16px; margin: 4px 0 0; }
+.about-version-details > div { min-width: 0; }
+.about-version-details dt { color: var(--muted-foreground); font-size: 12px; line-height: 1.5; }
+.about-version-details dd { margin: 4px 0 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; user-select: text; }
+.about-version-details dd.about-build-id { color: var(--muted-foreground); font-family: var(--app-font-mono); font-size: 12px; overflow-wrap: anywhere; }
+.about-version-state[data-slot="item-footer"], .about-update-feedback[data-slot="item-footer"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+}
+.about-version-state > *, .about-update-feedback > * { grid-area: 1 / 1; }
+.about-version-state > [aria-hidden="true"], .about-update-problem[aria-hidden="true"] { visibility: hidden; }
+.about-version-error [data-slot="alert-description"], .about-update-problem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+}
+.about-version-error p { margin: 0; }
+.about-update-problem { color: var(--destructive); }
+.about-update-details { display: grid; gap: .75rem; width: min(24rem, calc(100vw - 2rem)); max-height: var(--radix-popover-content-available-height); overflow: auto; overscroll-behavior: contain; }
+.about-update-feedback [data-slot="item-description"] { font-variant-numeric: tabular-nums; }
+.about-update-details > button { justify-self: start; }
+.about-identity [role="status"] { display: flex; align-items: center; gap: 8px; }
+.about-error-details { min-height: 96px; margin-top: 8px; resize: vertical; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .about-version-details { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+}
+@media (max-width: 560px) {
+  .about-version-details { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .about-workbench [data-slot="item-actions"] { flex-basis: 100%; }
+}

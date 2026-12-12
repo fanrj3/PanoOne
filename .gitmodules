@@ -1,0 +1,15 @@
+[submodule "extensions/panoone.gsv"]
+	path = extensions/panoone.gsv
+	url = https://github.com/the-bluespace/panoone.gsv.git
+[submodule "extensions/panoone.mapillary"]
+	path = extensions/panoone.mapillary
+	url = https://github.com/the-bluespace/panoone.mapillary.git
+[submodule "extensions/panoone.gsv-depth"]
+	path = extensions/panoone.gsv-depth
+	url = https://github.com/the-bluespace/panoone.gsv-depth.git
+[submodule "extensions/panoone.ops-core"]
+	path = extensions/panoone.ops-core
+	url = https://github.com/the-bluespace/panoone.ops-core.git
+[submodule "extensions/panoone.autoremote"]
+	path = extensions/panoone.autoremote
+	url = https://github.com/the-bluespace/panoone.autoremote.git

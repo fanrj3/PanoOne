@@ -1,0 +1,18 @@
+{
+  "planVersion": 1,
+  "asset": { "kind": "depth/gsv" },
+  "stages": [ {
+    "id": "meta",
+    "concurrency": { "scope": "executor", "limit": "kernel.metadataConcurrency" },
+    "request": { "method": "GET", "url": "https://www.google.com/maps/photometa/v1?pb=!1s{record.id}",
+                 "headerChoices": { "User-Agent": ["agent-1", "agent-2"] } },
+    "response": { "format": "json", "minBytes": { "value": 100, "failure": "no_streetview" }, "skipBytes": 5 },
+    "extract": { "depthPayload": { "pointer": "/1/0/5/0/5/1/2", "type": "string", "optional": true } },
+    "failures": [ { "when": "status 4xx except 408, 429", "code": "no_streetview", "category": "not_found", "retryable": false },
+                  { "when": "status 5xx", "code": "failed", "category": "network", "retryable": true } ],
+    "retries": { "attempts": "settings.metadataRetries", "backoffMs": 500, "exhausted": "failed" }
+  } ],
+  "fetch": { "strategy": "multi", "parts": [ { "name": "depth.raw", "fromVar": "depthPayload", "contentType": "application/octet-stream" } ] },
+  "postprocess": [ { "op": "invoke", "postprocessor": "panoone.gsv-depth:decode", "where": "controller" } ],
+  "output": { "template": "settings.namingTemplate" }
+}

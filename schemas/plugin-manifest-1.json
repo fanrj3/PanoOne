@@ -1,0 +1,329 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:panoone:schema:plugin-manifest-1",
+  "title": "PanoOne plugin manifest (plugin.json), manifestVersion 1 (draft)",
+  "description": "Design: docs/architecture/all-in-plugin.md section 7.1 and Appendix A.",
+  "type": "object",
+  "required": [
+    "manifestVersion", "id", "version", "displayName", "publisher", "license",
+    "engines", "platforms", "runtime", "activation", "files"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "manifestVersion": { "const": 1 },
+    "id": {
+      "description": "publisher.name, lowercase.",
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9.-]*$"
+    },
+    "version": { "$ref": "#/$defs/semver" },
+    "displayName": { "$ref": "#/$defs/localized" },
+    "description": { "$ref": "#/$defs/localized" },
+    "publisher": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "publisherKey": {
+      "description": "The publisher's minisign public key (the base64 line of its .pub file). plugin.json.minisig must then sign plugin.json with it. Trusted on first install and remembered per plugin ID (design §15.2).",
+      "type": "string",
+      "pattern": "^RW[A-Za-z0-9+/]{54}$"
+    },
+    "license": {
+      "description": "An SPDX expression or LicenseRef-*.",
+      "type": "string",
+      "minLength": 1
+    },
+    "engines": {
+      "type": "object",
+      "required": ["panoone", "pluginApi"],
+      "additionalProperties": false,
+      "properties": {
+        "panoone": { "$ref": "#/$defs/range" },
+        "pluginApi": { "$ref": "#/$defs/range" }
+      }
+    },
+    "platforms": {
+      "oneOf": [
+        { "type": "array", "const": ["any"] },
+        {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["win32-x64", "darwin-arm64", "linux-x64"] }
+        }
+      ]
+    },
+    "runtime": {
+      "type": "object",
+      "required": ["type", "entry"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "description": "wasm is reserved and not accepted in manifestVersion 1.",
+          "enum": ["python", "node", "exec"]
+        },
+        "entry": { "$ref": "#/$defs/relativePath" },
+        "python": { "$ref": "#/$defs/range" },
+        "lock": { "$ref": "#/$defs/relativePath" },
+        "wheels": { "$ref": "#/$defs/relativePath" },
+        "args": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "activation": {
+      "description": "Activation events. May be empty for declarative-only plugins.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^on[A-Z][A-Za-z]*(:\\S+)?$" }
+    },
+    "requires": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "plugins": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/pluginId" },
+          "additionalProperties": { "$ref": "#/$defs/range" }
+        },
+        "services": { "$ref": "#/$defs/names" }
+      }
+    },
+    "provides": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "services": { "$ref": "#/$defs/names" } }
+    },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "network": {
+          "type": "object",
+          "required": ["mode", "hosts"],
+          "additionalProperties": false,
+          "properties": {
+            "mode": { "enum": ["gateway", "direct"] },
+            "hosts": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^(\\*\\.)?[a-z0-9-]+(\\.[a-z0-9-]+)*(:[0-9]{1,5})?$" }
+            }
+          }
+        },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "inject": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/localId" } },
+            "read": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["id", "justification"],
+                "additionalProperties": false,
+                "properties": {
+                  "id": { "$ref": "#/$defs/localId" },
+                  "justification": { "$ref": "#/$defs/localized" }
+                }
+              }
+            }
+          }
+        },
+        "filesystem": { "enum": ["scoped", "read-any"] },
+        "exec": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "native": { "type": "boolean" } }
+        }
+      }
+    },
+    "credentials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "label"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/localId" },
+          "kind": { "enum": ["token", "apiKey", "password", "oauth"] },
+          "env": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+          "label": { "$ref": "#/$defs/localized" },
+          "check": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*(\\.[a-z][A-Za-z0-9]*)+$" }
+        }
+      }
+    },
+    "contributes": { "$ref": "#/$defs/contributes" },
+    "files": {
+      "description": "Every shipped file except plugin.json, with its SHA-256.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/relativePath" },
+      "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+    }
+  },
+  "$defs": {
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "range": { "description": "A semver range.", "type": "string", "minLength": 1, "maxLength": 128 },
+    "pluginId": { "type": "string", "maxLength": 64, "pattern": "^[a-z][a-z0-9-]*\\.[a-z][a-z0-9.-]*$" },
+    "localId": { "type": "string", "pattern": "^[a-z][A-Za-z0-9_-]{0,63}$" },
+    "names": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][A-Za-z0-9_.-]*$" } },
+    "relativePath": {
+      "description": "A path inside the package: forward slashes, no leading slash, no '..' segment.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![/\\\\])(?!.*(^|/)\\.\\.(/|$))[^\\\\:*?\"<>|]+$"
+    },
+    "localized": {
+      "type": "object",
+      "required": ["en"],
+      "propertyNames": { "pattern": "^[a-z]{2}(-[A-Z]{2})?$" },
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "pathOrList": {
+      "anyOf": [
+        { "$ref": "#/$defs/relativePath" },
+        { "type": "array", "items": { "anyOf": [{ "$ref": "#/$defs/relativePath" }, { "type": "object" }] } }
+      ]
+    },
+    "contributes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } },
+        "importers": { "$ref": "#/$defs/pathOrList" },
+        "exporters": { "$ref": "#/$defs/pathOrList" },
+        "operations": { "$ref": "#/$defs/pathOrList" },
+        "postprocessors": { "$ref": "#/$defs/pathOrList" },
+        "crs": { "$ref": "#/$defs/pathOrList" },
+        "mapLayers": { "$ref": "#/$defs/pathOrList" },
+        "tools": { "$ref": "#/$defs/pathOrList" },
+        "prompts": { "$ref": "#/$defs/pathOrList" },
+        "resources": { "$ref": "#/$defs/pathOrList" },
+        "skills": { "$ref": "#/$defs/pathOrList" },
+        "settings": { "$ref": "#/$defs/pathOrList" },
+        "commands": { "$ref": "#/$defs/pathOrList" },
+        "workflows": { "$ref": "#/$defs/pathOrList" },
+        "i18n": { "$ref": "#/$defs/relativePath" }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["namespace", "capabilities", "fields"],
+      "additionalProperties": false,
+      "properties": {
+        "namespace": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}$" },
+        "legacyProvider": {
+          "description": "Accepted only from bundled plugins.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "capabilities": {
+          "type": "object",
+          "required": ["geometry", "assets", "acquire"],
+          "additionalProperties": false,
+          "properties": {
+            "discover": {
+              "type": "object",
+              "required": ["region"],
+              "additionalProperties": false,
+              "properties": {
+                "region": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": { "enum": ["Polygon", "MultiPolygon"] }
+                },
+                "resume": { "enum": ["cursor", "checkpoint", "none"] }
+              }
+            },
+            "estimate": { "type": "boolean" },
+            "import": {
+              "type": "object",
+              "required": ["formats"],
+              "additionalProperties": false,
+              "properties": {
+                "formats": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z0-9]+$" } }
+              }
+            },
+            "ids": {
+              "oneOf": [
+                { "const": false },
+                {
+                  "type": "object",
+                  "required": ["lookup"],
+                  "additionalProperties": false,
+                  "properties": { "lookup": { "type": "boolean" } }
+                }
+              ]
+            },
+            "geometry": {
+              "type": "object",
+              "required": ["type", "required"],
+              "additionalProperties": false,
+              "properties": {
+                "type": { "enum": ["point", "none"] },
+                "required": { "type": "boolean" }
+              }
+            },
+            "assets": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(/[a-z0-9-]+)?$" }
+            },
+            "acquire": {
+              "type": "object",
+              "required": ["strategies"],
+              "additionalProperties": false,
+              "properties": {
+                "strategies": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": { "enum": ["single", "tiles", "multi", "plugin"] }
+                },
+                "idsWithoutLookup": { "type": "boolean" },
+                "expiringUrls": { "type": "boolean" },
+                "distributable": { "type": "boolean" }
+              }
+            }
+          }
+        },
+        "settings": { "$ref": "#/$defs/relativePath" },
+        "acquireSettings": { "$ref": "#/$defs/relativePath" },
+        "fields": { "$ref": "#/$defs/relativePath" },
+        "naming": {
+          "type": "object",
+          "required": ["default"],
+          "additionalProperties": false,
+          "properties": { "default": { "type": "string", "minLength": 1 } }
+        },
+        "politeness": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "maxConcurrency": { "type": "integer", "minimum": 1 },
+            "hosts": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": { "requestsPerSecond": { "type": "number", "exclusiveMinimum": 0 } }
+              }
+            }
+          }
+        },
+        "terms": {
+          "type": "object",
+          "required": ["url"],
+          "additionalProperties": false,
+          "properties": {
+            "url": { "type": "string", "pattern": "^https://" },
+            "attribution": { "type": "string" }
+          }
+        },
+        "mapStyle": { "$ref": "#/$defs/relativePath" },
+        "regionConstraints": { "type": "object" }
+      }
+    }
+  }
+}

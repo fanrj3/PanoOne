@@ -1,0 +1,15 @@
+{
+  "format": "panoone-workflow",
+  "schemaVersion": 1,
+  "name": "Mapillary panoramas in a region",
+  "parameters": [
+    { "name": "region", "type": "geojson", "required": true, "label": { "en": "Region", "zh-CN": "区域" } },
+    { "name": "output", "type": "string", "required": true, "label": { "en": "Output folder" } }
+  ],
+  "source": { "namespace": "mapillary", "plugin": "panoone.mapillary", "version": "^1.0.0", "mode": "region", "settings": {} },
+  "region": { "parameter": "region" },
+  "flow": { "format": "panoone-flow", "schemaVersion": 3, "steps": [ { "name": "filter_image_type", "image_type": "panorama" } ] },
+  "acquisition": { "assets": [ { "kind": "image", "variant": "2048" } ], "execution": "standalone",
+                   "settings": { "jpegQuality": 90 }, "outputDir": { "parameter": "output" } },
+  "requires": { "plugins": { "panoone.mapillary": "^1.0.0" } }
+}
