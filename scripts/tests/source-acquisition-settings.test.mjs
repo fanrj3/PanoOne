@@ -106,14 +106,19 @@ test("内置街景插件通过实际插件进程解析下载计划", async t => 
     const field = acquireSettingsSchema?.properties?.[key];
     assert.deepEqual(sourceSizeOptions(acquireSettingsSchema, provider), field?.enum.map(String));
     assert.equal(sourceFormSchema(acquireSettingsSchema, provider, "acquire")?.properties?.[key], undefined);
+    const resolvePlan = acquireSettings => service.resolveAcquisition(namespace, { assets: [{ kind: "image" }], acquireSettings });
+    const invalid = { data: { category: "invalid_data", code: "invalid_acquisition_settings" } };
+    await assert.rejects(resolvePlan({ plugin: [] }), invalid);
     if (field) {
-      const resolvePlan = acquireSettings => service.resolveAcquisition(namespace, { assets: [{ kind: "image" }], acquireSettings });
       assert.equal((await resolvePlan({})).acquireSettings.plugin[key], field.default);
       for (const value of field.enum) {
         assert.equal((await resolvePlan({ [key]: value })).acquireSettings.plugin[key], value);
         assert.equal((await resolvePlan({ plugin: { [key]: value } })).acquireSettings.plugin[key], value);
+        const combined = await resolvePlan({ [key]: field.default, plugin: { [key]: value } });
+        assert.equal(combined.acquireSettings.plugin[key], value);
       }
-      await assert.rejects(resolvePlan({ plugin: { [key]: false } }), { data: { code: "invalid_acquisition_settings" } });
+      await assert.rejects(resolvePlan({ plugin: { [key]: false } }), invalid);
+      await assert.rejects(resolvePlan({ plugin: { [key]: namespace === "gsv" ? -1 : "unknown" } }), invalid);
     }
     for (const usage of ["region", "image", "ids"]) {
       const entry = sourceOptions({ sources }, "zh", usage).find(option => option.namespace === namespace);
