@@ -15,13 +15,18 @@ import { normalizeStoredRecentTasks, type RecentTaskSummary } from "../stores/re
 import { workspaceImageDir } from "./workspace";
 import { defaultNetworkConfig, type NetworkConfig } from "./networkProxy";
 
+export function isSourceName(value: unknown): value is string {
+  return typeof value === "string" && /^[a-z][a-z0-9_-]{0,63}$/.test(value) && !(value in Object.prototype);
+}
+
 export type JobConfig = ProfileSettings & {
+  pluginAcquireSettings?: Record<string, Record<string, unknown>>;
   network?: NetworkConfig;
   proxyUrl?: string | null;
-  customDownloadSettings?: Partial<Record<"google" | "mapillary", ProfileSettings>>;
-  providerDownloadSettings?: Partial<Record<"google" | "mapillary", { profileId: string; settings: ProfileSettings }>>;
+  customDownloadSettings?: Partial<Record<string, ProfileSettings>>;
+  providerDownloadSettings?: Partial<Record<string, { profileId: string; settings: ProfileSettings }>>;
   activeDownloadProfileId?: string;
-  provider: "google" | "mapillary";
+  provider: string;
   mapillary: { accessToken: string; imageSize: "256" | "1024" | "2048" | "original"; bbox: [number, number, number, number] | null; proxyPort?: number | null; metadataDir?: string | null; metadataFile?: string | null; imageSubdir?: string };
   inputPaths: string[];
   inlinePanoids: string;
@@ -38,6 +43,7 @@ export type StoredConfig = Pick<
   | "provider"
   | "customDownloadSettings"
   | "providerDownloadSettings"
+  | "pluginAcquireSettings"
   | "activeDownloadProfileId"
   | "network"
   | "workspaceRoot"
@@ -446,6 +452,7 @@ export function toStoredConfig(config: JobConfig): StoredConfig {
     network: config.network,
     customDownloadSettings: config.customDownloadSettings,
     providerDownloadSettings: config.providerDownloadSettings,
+    pluginAcquireSettings: config.pluginAcquireSettings,
     activeDownloadProfileId: config.activeDownloadProfileId,
     mapillary: { imageSize: config.mapillary.imageSize, bbox: config.mapillary.bbox, proxyPort: config.mapillary.proxyPort ?? null },
     outputDir: config.outputDir,
@@ -479,6 +486,7 @@ function sameStoredConfig(left: JobConfig, right: JobConfig) {
     && left.network === right.network
     && left.customDownloadSettings === right.customDownloadSettings
     && left.providerDownloadSettings === right.providerDownloadSettings
+    && left.pluginAcquireSettings === right.pluginAcquireSettings
     && left.activeDownloadProfileId === right.activeDownloadProfileId
     && left.mapillary.imageSize === right.mapillary.imageSize
     && left.mapillary.bbox === right.mapillary.bbox
@@ -571,16 +579,19 @@ export function normalizeConfig(input: unknown): JobConfig {
     ...original,
   };
   return {
-    provider: stored.provider === "mapillary" ? "mapillary" : "google",
+    provider: isSourceName(stored.provider) ? stored.provider : "google",
+    pluginAcquireSettings: isRecord(stored.pluginAcquireSettings) ? Object.fromEntries(
+      Object.entries(stored.pluginAcquireSettings).filter(([key, value]) => isSourceName(key) && isRecord(value)),
+    ) as JobConfig["pluginAcquireSettings"] : undefined,
     network: isRecord(stored.network) && ["auto", "manual", "direct"].includes(String(stored.network.mode))
       ? stored.network as NetworkConfig : defaultNetworkConfig,
     customDownloadSettings: isRecord(stored.customDownloadSettings) ? Object.fromEntries(
-      Object.entries(stored.customDownloadSettings).filter(([key]) => ["google", "mapillary"].includes(key))
+      Object.entries(stored.customDownloadSettings).filter(([key, value]) => isSourceName(key) && isRecord(value))
         .map(([key, value]) => [key, profileSettingsFromConfig(value as Partial<ProfileSettings>)]),
     ) : undefined,
     providerDownloadSettings: isRecord(stored.providerDownloadSettings) ? Object.fromEntries(
       Object.entries(stored.providerDownloadSettings)
-        .filter(([key, value]) => ["google", "mapillary"].includes(key) && isRecord(value) && isRecord(value.settings))
+        .filter(([key, value]) => isSourceName(key) && isRecord(value) && isRecord(value.settings))
         .map(([key, value]) => {
           const saved = value as { profileId?: string; settings: Partial<ProfileSettings> };
           return [key, { profileId: typeof saved.profileId === "string" ? saved.profileId : "custom", settings: profileSettingsFromConfig(saved.settings) }];

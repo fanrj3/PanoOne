@@ -694,7 +694,14 @@ fn dispatch(
             let config: crate::core::JobConfig =
                 serde_json::from_value(args.get("config").cloned().unwrap_or(Value::Null))
                     .map_err(|error| format!("下载配置无效: {error}"))?;
-            crate::commands::download::inspect_download_config_inner(&config, None)
+            let parsed = if config.provider == "mapillary" {
+                None
+            } else {
+                let port = u16_arg(args, "controllerPort")?;
+                let client = crate::commands::kernel::client_for(&state.app, port)?;
+                Some(runtime.block_on(crate::core::parse_plugin_ids(&client, &config))?)
+            };
+            crate::commands::download::inspect_download_config_inner(&config, parsed)
         }
         "preflight_download" => {
             let config: crate::core::JobConfig =

@@ -67,6 +67,7 @@
     "test:workers-contracts": "node scripts/checks/check-workers-contracts.mjs",
     "test:ui-contracts": "node scripts/checks/check-ui-contracts.mjs",
     "test:download-preferences": "node --experimental-webstorage --test scripts/tests/download-preferences.test.mjs",
+    "test:source-settings": "node --experimental-webstorage --test --test-concurrency=1 scripts/tests/download-preferences.test.mjs scripts/tests/collection-review.test.mjs scripts/tests/session-download-presentation.test.mjs scripts/tests/source-acquisition-settings.test.mjs",
     "test:collection-recovery": "node --test service-runtime/collection-recovery.test.js",
     "test:app-storage": "node scripts/checks/check-app-storage.mjs",
     "test:frontend-loading": "node scripts/checks/check-frontend-loading.mjs",

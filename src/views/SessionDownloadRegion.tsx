@@ -41,11 +41,14 @@ function downloadStateBadgeVariant(state: string) {
   return "outline" as const;
 }
 
-import { sourcePluginText, type SourcePluginStatus } from "../lib/sourcePlugins";
+import { providerLabel, requiresLocalAcquisition, sourcePluginText, type SourcePluginStatus } from "../lib/sourcePlugins";
+import { useAcquisitionFields } from "./SourceSettingFields";
+import type { JobConfig } from "../lib/appStorage";
 
 export type SessionDownloadRegionProps = {
   downloadSourceAvailable: boolean;
   sourcePlugins: SourcePluginStatus;
+  onSetConfig: Dispatch<SetStateAction<JobConfig>>;
   workspace: MetadataWorkspaceData;
   inputName: string;
   activeView: ActiveView;
@@ -171,6 +174,7 @@ export function SessionDownloadRegion(props: SessionDownloadRegionProps) {
     inputCard,
   } = props;
   const { downloadSourceAvailable, sourcePlugins } = props;
+  const { fields, ready: settingsReady } = useAcquisitionFields(sourcePlugins, downloadSettings, props.onSetConfig, text("zh", "en", "es", "ja"));
   const pluginText = sourcePluginText[text("zh", "en", "es", "ja") as keyof typeof sourcePluginText];
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<DownloadFieldKey, string>>>({});
   const [manualOpen, setManualOpen] = useState(false);
@@ -232,8 +236,9 @@ export function SessionDownloadRegion(props: SessionDownloadRegionProps) {
   }
   const form = useRef<HTMLFieldSetElement>(null);
   const webRuntime = isWebRuntime();
-  const gsvProject = workspace.provider === "google";
-  const effectiveMode = !webRuntime && workspace.provider === "mapillary" && executionChoice === "auto" ? "controller" : "local";
+  const usesLocalKernel = workspace.provider !== "mapillary";
+  const localOnly = sourcePlugins && sourcePlugins !== "error" && requiresLocalAcquisition(sourcePlugins.sources, downloadSettingsProvider);
+  const effectiveMode = !webRuntime && !localOnly && workspace.provider === "mapillary" && executionChoice === "auto" ? "controller" : "local";
   const specification = downloadSpecification(downloadSettings, text, effectiveMode);
   const validationInput = { mode: effectiveMode as "local" | "controller", nodeCount: downloadNodeCount, workerConcurrency: workersSetup.maxWorkers, controllerUrl: workerControllerUrl, pairingCode: workerPairingCode, controllerPairingCode: workersSetup.pairingCode };
   function clearField(key: DownloadFieldKey) { setFieldErrors(current => ({ ...current, [key]: undefined })); }
@@ -257,18 +262,22 @@ export function SessionDownloadRegion(props: SessionDownloadRegionProps) {
   }
   const outputParent = `${workspace.workspaceDir.replace(/[\\/]$/, "")}/downloads`;
 
-  const executionChoices: { value: ExecutionChoice; title: string; description: string }[] = !downloadSourceAvailable ? [] : [
+  const executionChoices: { value: ExecutionChoice; title: string; description: string }[] = !downloadSourceAvailable ? [] : localOnly ? [
+    { value: "local", title: text("主控电脑", "Controller", "Controlador", "コントローラー"),
+      description: text("此数据源仅支持在主控电脑上下载。", "This source downloads on the controller only.",
+        "Este origen solo admite descargas en el controlador.", "この取得元ではコントローラー上でのみダウンロードできます。") },
+  ] : [
     { value: "auto", title: text("自动（推荐）", "Automatic (recommended)", "Automático (recomendado)", "自動（推奨）"), description: webRuntime
       ? text("由服务器下载全部影像。", "The server downloads every image.", "El servidor descarga todas las imágenes.", "サーバーがすべての画像を取得します。")
-      : gsvProject
+      : usesLocalKernel
       ? text("在本机下载。要让其他电脑参与，请选择远程执行器。", "Downloads on this device. To let other computers help, choose Remote executors.", "Descarga en este equipo. Para que otros equipos ayuden, elige Ejecutores remotos.", "この端末で取得します。他のコンピューターにも処理させるには、リモート実行ノードを選んでください。")
       : lanSharingEnabled
       ? text("本机先开始下载，已配对的工作节点可以中途加入。", "This device starts downloading immediately, and paired Workers can join during the download.", "Este equipo empieza a descargar de inmediato y los nodos emparejados pueden unirse durante la descarga.", "この端末でダウンロードを開始し、ペアリング済みのワーカーは途中から参加できます。")
       : text("本机先开始下载。下载中也可以在节点页开启主控，让工作节点参与。", "This device starts downloading immediately. Open the controller on the Nodes page at any time to let Workers join.", "Este equipo empieza a descargar de inmediato. Activa el controlador en Nodos en cualquier momento para que se unan otros nodos.", "この端末でダウンロードを開始します。途中でもノード画面からコントローラーを公開してワーカーを参加させられます。") },
-    ...(!webRuntime && !gsvProject ? [{ value: "local" as const, title: text("只在本机下载", "This device only", "Solo este equipo", "この端末のみ"), description: text("全部影像由本机下载。", "This device downloads every image.", "Este equipo descarga todas las imágenes.", "この端末ですべての画像を取得します。") }] : []),
+    ...(!webRuntime && !usesLocalKernel ? [{ value: "local" as const, title: text("只在本机下载", "This device only", "Solo este equipo", "この端末のみ"), description: text("全部影像由本机下载。", "This device downloads every image.", "Este equipo descarga todas las imágenes.", "この端末ですべての画像を取得します。") }] : []),
     ...(desktop ? [{ value: "p4" as const, title: text("远程执行器", "Remote executors", "Ejecutores remotos", "リモート実行ノード"), description: text("任务进入队列，等待已注册的远程执行器领取。", "The task waits in a queue until a registered remote executor claims it.", "La tarea espera en cola hasta que un ejecutor remoto registrado la tome.", "タスクはキューで待機し、登録済みのリモート実行ノードが引き受けます。") }] : []),
   ];
-  const chosenExecution = executionChoices.some(choice => choice.value === executionChoice) ? executionChoice : "auto";
+  const chosenExecution = executionChoices.some(choice => choice.value === executionChoice) ? executionChoice : executionChoices[0]?.value;
   function startDownload() {
     if (chosenExecution === "auto" && !webRuntime) {
       validated("launch", () => launchDownload(undefined, undefined, undefined, queueNewDownloads));
@@ -307,8 +316,9 @@ export function SessionDownloadRegion(props: SessionDownloadRegionProps) {
             <Field><FieldLabel htmlFor="download-name">{text("下载任务名称", "Download name", "Nombre de descarga", "ダウンロード名")}</FieldLabel><Input id="download-name" value={downloadName} placeholder={text("留空自动编号", "Automatic name if empty", "Vacío: nombre automático", "空欄で自動命名")} onChange={event => setDownloadName(event.target.value)} /></Field>
             <Field><FieldLabel htmlFor="download-preset">{text("档位", "Download preset", "Preajuste de descarga", "取得プリセット")}</FieldLabel><Select value={downloadSettingsProfileId} onValueChange={value => onSelectProfile(value, downloadSettingsProvider)}><SelectTrigger id="download-preset"><SelectValue /></SelectTrigger><SelectContent position="popper"><SelectGroup>{profileOptions.map(profile => <SelectItem key={profile.id} value={profile.id}>{profile.name}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>
           </FieldGroup>
+          {downloadSourceAvailable && fields}
           <ItemGroup className="session-download-summary" aria-label={text("启动前核对", "Review before starting", "Revisar antes de iniciar", "開始前の確認")}>
-            <Item variant="muted" size="sm"><ItemContent><ItemTitle>{text("输入与来源", "Input and source", "Entrada y origen", "入力・取得元")}</ItemTitle><ItemDescription>{inputName} · {countText(text, workspace.summary.count, recordForms)} · {countText(text, workspace.summary.uniqueImages, uniqueIdForms)} · {source === "google" ? "Google Street View" : "Mapillary"}</ItemDescription></ItemContent></Item>
+            <Item variant="muted" size="sm"><ItemContent><ItemTitle>{text("输入与来源", "Input and source", "Entrada y origen", "入力・取得元")}</ItemTitle><ItemDescription>{inputName} · {countText(text, workspace.summary.count, recordForms)} · {countText(text, workspace.summary.uniqueImages, uniqueIdForms)} · {providerLabel(downloadSettingsProvider, sourcePlugins, text("zh", "en", "es", "ja"))}</ItemDescription></ItemContent></Item>
             <Item variant="muted" size="sm"><ItemContent><ItemTitle>{outputLocation}</ItemTitle><ItemDescription>{destination ? text(
               `${destination.host}:${destination.remoteRoot} 下按任务建子目录。本地缓存位于 ${destination.cacheRoot}。`,
               `Task folders under ${destination.host}:${destination.remoteRoot}. Local cache in ${destination.cacheRoot}.`,
@@ -333,7 +343,7 @@ export function SessionDownloadRegion(props: SessionDownloadRegionProps) {
             {sourcePlugins === undefined ? pluginText.loading : sourcePlugins === "error" ? pluginText.loadFailed : pluginText.unavailable}
           </p>}
           <div className="session-actions session-download-submit">
-            <Button type="button" data-download-submit disabled={!workspace.summary.count || !downloadSourceAvailable} onClick={startDownload}>
+            <Button type="button" data-download-submit disabled={!workspace.summary.count || !downloadSourceAvailable || !settingsReady} onClick={startDownload}>
               {metadataPending ? text("正在准备下载…", "Preparing download…", "Preparando descarga…", "取得を準備中…")
                 : queueNewDownloads ? text("加入下载队列", "Add to download queue", "Añadir a la cola", "取得キューに追加")
                 : text("开始下载", "Start download", "Iniciar descarga", "ダウンロード開始")}

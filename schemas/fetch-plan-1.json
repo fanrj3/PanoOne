@@ -399,6 +399,8 @@
       "properties": {
         "strategy": { "const": "tiles" },
         "urlTemplate": { "$ref": "#/$defs/template" },
+        "headers": { "type": "object", "additionalProperties": { "$ref": "#/$defs/template" } },
+        "exactTileSize": { "type": "boolean", "default": false },
         "tileWidth": { "type": "integer", "minimum": 1 },
         "tileHeight": { "type": "integer", "minimum": 1 },
         "cols": { "$ref": "#/$defs/expr" },

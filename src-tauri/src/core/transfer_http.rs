@@ -1,9 +1,11 @@
 //! HTTP transport for rendered transfer requests.
 
 use super::download::download_client_builder;
-use super::transfer_execution::{StageExecutor, StageResponse, TransportFailure};
+use super::transfer_execution::{cancelled, StageExecutor, StageResponse, TransportFailure};
+use super::transfer_fetch::FetchStrategy;
 use super::transfer_manifest::ManifestRecord;
 use super::transfer_plan::TransferPlan;
+use super::transfer_plugin::{PluginAssets, PluginError};
 use super::transfer_postprocess::ProcessedTransfer;
 use super::transfer_publication::PublishedTransfer;
 use super::transfer_stage::{bindings, fail, http_bindings, StageFailure, StageRequest};
@@ -27,6 +29,17 @@ pub struct PublicationOptions<'a> {
     pub resume_variant: Option<&'a str>,
     pub overwrite: bool,
     pub stage_variables: Option<Map<String, Value>>,
+    pub plugin_assets: Option<PluginAssets>,
+    pub plugin_error: Option<PluginError>,
+}
+
+pub enum PublicationStep {
+    Published(PublishedTransfer),
+    Acquire {
+        stage_variables: Map<String, Value>,
+        variables: Map<String, Value>,
+        output_filename: String,
+    },
 }
 
 fn network_failure(error: reqwest::Error) -> TransportFailure {
@@ -180,7 +193,16 @@ impl TransferHttp {
         output_dir: &Path,
         cancel: watch::Receiver<bool>,
         options: PublicationOptions<'_>,
-    ) -> Result<PublishedTransfer> {
+    ) -> Result<PublicationStep> {
+        let has_reply = options.plugin_assets.is_some() || options.plugin_error.is_some();
+        if has_reply {
+            ensure!(
+                plan.document()["fetch"]["strategy"] == "plugin"
+                    && options.stage_variables.is_some()
+                    && options.plugin_assets.is_none() != options.plugin_error.is_none(),
+                "invalid source.acquire reply"
+            );
+        }
         let transport = |request| self.send(request);
         let metadata = match options.stage_variables {
             Some(variables) => Ok(variables),
@@ -205,26 +227,60 @@ impl TransferHttp {
         };
         let result = match prepared {
             Ok(prepared) => {
-                if !options.overwrite && options.resume_variant.is_none() && !*cancel.borrow() {
+                if !has_reply
+                    && !options.overwrite
+                    && options.resume_variant.is_none()
+                    && !*cancel.borrow()
+                {
                     if let Some(mut existing) =
                         plan.existing_output(record, context, output_dir, &prepared)?
                     {
                         existing.stage_variables = stage_variables;
-                        return Ok(existing);
+                        return Ok(PublicationStep::Published(existing));
                     }
                 }
-                match executor
-                    .acquire_prepared(
-                        plan,
-                        context,
-                        &self.hosts,
-                        prepared,
-                        cancel.clone(),
-                        options.resume_variant,
-                        &transport,
-                    )
-                    .await?
-                {
+                let acquired = if *cancel.borrow() {
+                    Err(cancelled().with_variables(prepared.variables))
+                } else if matches!(prepared.strategy, FetchStrategy::Plugin) {
+                    if let Some(error) = options.plugin_error {
+                        Err(error.failure(prepared.variables))
+                    } else if let Some(assets) = options.plugin_assets {
+                        assets
+                            .receive(
+                                plan,
+                                output_dir,
+                                self.max_response_bytes,
+                                prepared.variables,
+                                cancel.clone(),
+                            )
+                            .await
+                    } else {
+                        let output_filename = plan.output_name(
+                            context,
+                            &prepared.variables,
+                            record.identity,
+                            plan.plugin_content_type(),
+                        )?;
+                        return Ok(PublicationStep::Acquire {
+                            stage_variables: stage_variables.unwrap_or_default(),
+                            variables: prepared.variables,
+                            output_filename,
+                        });
+                    }
+                } else {
+                    executor
+                        .acquire_prepared(
+                            plan,
+                            context,
+                            &self.hosts,
+                            prepared,
+                            cancel.clone(),
+                            options.resume_variant,
+                            &transport,
+                        )
+                        .await?
+                };
+                match acquired {
                     Ok(acquired) => plan.postprocess_async(acquired, context, cancel).await?,
                     Err(failure) => Err(failure),
                 }
@@ -235,7 +291,7 @@ impl TransferHttp {
             Ok(processed) => {
                 let mut published = plan.publish(record, context, output_dir, processed)?;
                 published.stage_variables = stage_variables;
-                Ok(published)
+                Ok(PublicationStep::Published(published))
             }
             Err(failure) => {
                 let mut no_credential_manifest = None;
@@ -251,7 +307,7 @@ impl TransferHttp {
                             Some(plan.manifest_failure(record, context, &auth)?);
                     }
                 }
-                Ok(PublishedTransfer {
+                Ok(PublicationStep::Published(PublishedTransfer {
                     artifacts: Vec::new(),
                     manifest: plan.manifest_failure(record, context, &failure)?,
                     controller_postprocessors: Vec::new(),
@@ -260,7 +316,7 @@ impl TransferHttp {
                     no_credential_manifest,
                     output_name: None,
                     stage_variables,
-                })
+                }))
             }
         }
     }
@@ -361,7 +417,7 @@ mod tests {
             },
             key: "test.photos/capture",
         };
-        let result = transport
+        let PublicationStep::Published(result) = transport
             .execute_and_publish(
                 &StageExecutor::new(Default::default()),
                 &plan,
@@ -372,7 +428,9 @@ mod tests {
                 PublicationOptions::default(),
             )
             .await
-            .unwrap();
+            .unwrap() else {
+                panic!("single fetch requested a plugin")
+            };
         assert_eq!(result.manifest.legacy.status, "success");
         assert_eq!(result.manifest.legacy.width, "3");
         assert_eq!(result.artifacts[0].relative_path, "capture.jpg");
@@ -381,7 +439,7 @@ mod tests {
             .unwrap()
             .starts_with(&[0xff, 0xd8]));
         fixture.await.unwrap();
-        let result = transport
+        let PublicationStep::Published(result) = transport
             .execute_and_publish(
                 &StageExecutor::new(Default::default()),
                 &plan,
@@ -392,7 +450,9 @@ mod tests {
                 PublicationOptions::default(),
             )
             .await
-            .unwrap();
+            .unwrap() else {
+                panic!("existing file requested a plugin")
+            };
         assert_eq!(result.manifest.legacy.status, "exists");
         assert_eq!(result.artifacts[0].relative_path, "capture.jpg");
     }

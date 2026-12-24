@@ -118,7 +118,7 @@
     },
     "area": {
       "title": "Collect metadata",
-      "description": "Choose Google or Mapillary, define an area, and save the metadata as one task dataset."
+      "description": "Choose an enabled source, define an area, and save the metadata as one task dataset."
     },
     "activity": {
       "title": "Activity",
@@ -370,14 +370,14 @@
     "outputSizeInvalid": "Enter whole numbers: width 1–{widthMax}, height 1–{heightMax}.",
     "applyOutputSize": "Apply dimensions",
     "providerSettings": "Download settings by source",
-    "providerSettingsHelp": "Save Google and Mapillary settings separately. Each download uses the settings for its metadata batch’s source.",
+    "providerSettingsHelp": "Save settings separately for each source. Each download uses the settings for its metadata batch’s source.",
     "customOutputBounds": "Limit output dimensions",
     "maxOutputWidth": "Maximum width",
     "maxOutputHeight": "Maximum height",
     "lockAspectRatio": "Lock width : height to 2 : 1",
     "outputRatioInvalid": "For a 2:1 image, enter an even width and an integer height equal to half the width.",
     "sourceIdTemplate": "Image ID",
-    "sourceIdTemplateHelp": "Name each file with its Mapillary image ID.",
+    "sourceIdTemplateHelp": "Name each file with the image ID supplied by the source.",
     "mapillaryProfiles": {
       "quick-preview": "1024 source images for a quick inspection",
       "balanced": "2048 source images for everyday downloads",

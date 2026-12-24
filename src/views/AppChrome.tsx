@@ -274,7 +274,7 @@ export type AppSidebarProps = {
   activeView: ActiveView;
   resource: I18nResource;
   activeProfileLabel: string;
-  provider: "google" | "mapillary";
+  provider: string;
   sourceSizeMode: "manual" | "auto";
   mapillaryImageSize: string;
   zoom: number;
@@ -312,7 +312,7 @@ export const AppSidebar = memo(function AppSidebar({
   const [profileOpen, setProfileOpen] = useState(false);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const toggleLabel = state === "collapsed" ? resource.appShell.expandSidebar : resource.appShell.collapseSidebar;
-  const sourceLabel = sourceSizeMode === "auto"
+  const sourceLabel = provider !== "google" && provider !== "mapillary" ? provider : sourceSizeMode === "auto"
     ? resource.preferences.sourceSizeAuto
     : provider === "mapillary"
       ? `Mapillary ${mapillaryImageSize}`

@@ -8,7 +8,7 @@ use super::transfer_execution::{
 };
 use super::transfer_plan::TransferPlan;
 use super::transfer_stage::{bindings, StageFailure, StageRequest};
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{ensure, Context, Result};
 use image::{codecs::jpeg::JpegEncoder, imageops, DynamicImage, ImageFormat, ImageReader};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
@@ -443,9 +443,6 @@ impl Postprocess {
                     file.finish(image_steps, self.checksum)
                 })
                 .collect::<Result<Vec<_>>>()?,
-            AcquiredPayload::Plugin => {
-                bail!("source.acquire must supply an asset before post-processing")
-            }
         };
         Ok(ProcessedTransfer {
             files,

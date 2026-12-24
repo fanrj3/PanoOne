@@ -297,6 +297,7 @@ assert.deepEqual(runtimeExports, expectedRuntimeExports);
 
 const controllerImports = controllerFile.statements.filter((node) => ts.isImportDeclaration(node));
 assert.deepEqual(controllerImports.map(moduleName).sort(), [
+  "../lib/acquisitionSettings",
   "../lib/appStorage",
   "../lib/kernelApi",
   "../lib/mapillaryInput",
@@ -389,6 +390,7 @@ assert.deepEqual(
   [
     "controllerPort",
     "config.provider",
+    "config.pluginAcquireSettings",
     "config.mapillary",
     "config.network",
     "config.inputPaths",

@@ -3487,6 +3487,7 @@ dependencies = [
  "reqwest 0.12.28",
  "rolling-file",
  "rusqlite",
+ "rustix 1.1.4",
  "rustls",
  "serde",
  "serde_json",

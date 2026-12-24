@@ -30,11 +30,12 @@ function sourceConstant(path, name) {
   return statement.getText(source).replace(/^export /, "");
 }
 const runnerPath = "src/views/sessionDownloadRunner.ts";
+const acquisitionSource = sourceFunction("src/lib/acquisitionSettings.ts", "acquisitionSettings");
 const namingSource = ["isMapillaryAcquisitionNamingTemplate", "supportsMapillaryAutomaticWorkers"]
   .map((name) => sourceFunction("src/lib/profiles.ts", name)).join("\n");
 // Checkouts with core.autocrlf have CRLF sources.
 const pluginSource = readFileSync("src/lib/sourcePlugins.ts", "utf8").replace(/^import.*\r?\n/gm, "").replace(/^export /gm, "");
-const runnerSource = ts.transpileModule([pluginSource,
+const runnerSource = ts.transpileModule([pluginSource, acquisitionSource,
   sourceFunction("src/views/sessionDownloadSnapshot.ts", "isQueuedSessionDownload"),
   sourceFunction(runnerPath, "createSessionDownloadRunner")].join("\n"),
   { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
@@ -280,7 +281,7 @@ test("saved controller reconnects through its stored address instead of UDP disc
 });
 
 const controllerLaunchSource = ts.transpileModule(
-  namingSource + "\n" + pluginSource + "\n" + sourceConstant("src/controllers/downloadController.ts", "GSV_STANDALONE_ID_LIMIT") + "\n" + ["localLanSharingEnabled", "supportsStandaloneAcquisition", "standaloneAcquisitionRequest", "normalizeStandaloneAcquisition",
+  namingSource + "\n" + pluginSource + "\n" + acquisitionSource + "\n" + sourceConstant("src/controllers/downloadController.ts", "STANDALONE_ID_LIMIT") + "\n" + ["localLanSharingEnabled", "supportsStandaloneAcquisition", "standaloneAcquisitionRequest", "normalizeStandaloneAcquisition",
     "shouldContinueDownloadPolling", "executeDownloadLaunch", "setJobPaused", "cancelJob", "markSnapshotCancelling"]
     .map((name) => sourceFunction("src/controllers/downloadController.ts", name)).join("\n"),
   { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } },

@@ -1,7 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import { Check, ChevronDown, FileInput, FolderKanban, FolderOpen, LoaderCircle, Plus } from "lucide-react";
 import { PressBusyIcon } from "../components/feedback/LoadingStates";
-import { invoke } from "../lib/invoke";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Badge } from "@/components/ui/badge";
@@ -43,6 +42,7 @@ export type SessionStatusRegionProps = {
   progressStepLabel: (step?: string) => string;
   progressStartedAt: number;
   metadataPending: boolean;
+  cancelOperation: () => Promise<unknown>;
   downloadNotice: string;
   etaSeconds: number | null;
 };
@@ -147,7 +147,7 @@ export function SessionStatusRegion(props: SessionStatusRegionProps) {
           {typeof progress.rate === "number" && progress.rate > 0 ? ` · ${progress.rate.toFixed(1)}/s` : ""}
           {etaSeconds !== null ? ` · ${["building_metadata_index", "saving_metadata"].includes(displayStage ?? "") ? text("本阶段预计还需", "Stage ETA", "Tiempo restante de la etapa", "この段階の残り") : text("预计还需", "ETA", "Tiempo restante", "残り")} ${formatEta(etaSeconds, text)}` : ""}
           {progressStartedAt ? <> · <Elapsed since={progressStartedAt} /></> : null}
-        </span><Button variant="outline" disabled={progress.state === "cancelling"} onClick={() => void invoke("cancel_metadata").catch((reason) => setError(String(reason)))}>{text("取消操作", "Cancel operation", "Cancelar", "キャンセル")}</Button></div>
+        </span><Button variant="outline" disabled={progress.state === "cancelling"} onClick={() => void props.cancelOperation().catch((reason) => setError(String(reason)))}>{text("取消操作", "Cancel operation", "Cancelar", "キャンセル")}</Button></div>
         {progress.stage === "checking_journal"
           ? progress.journalCheckProgress?.totalBytes
             ? <Progress value={Math.min(100, (progress.journalCheckProgress.checkedBytes / progress.journalCheckProgress.totalBytes) * 100)} />

@@ -1,0 +1,3 @@
+[
+  { "name": "original_filename", "type": "string", "label": { "en": "Original filename", "zh-CN": "原始文件名" } }
+]

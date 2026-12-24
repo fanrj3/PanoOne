@@ -3,7 +3,7 @@
 // UI route allowlist (src-tauri/src/commands/kernel.rs).
 import { invoke } from "./invoke";
 import type { RegionGeometry } from "./regionGeometry";
-import type { AcquisitionExecutionMode } from "../models/metadataSession";
+import type { AcquisitionExecutionMode, MetadataWorkspaceData } from "../models/metadataSession";
 
 export type Localized = string | Record<string, string>;
 
@@ -13,6 +13,8 @@ export type PluginSettingSchema = boolean | {
   description?: Localized;
   enum?: unknown[];
   default?: unknown;
+  minimum?: number;
+  maximum?: number;
 };
 
 export type PluginSettings = {
@@ -24,10 +26,30 @@ export type PluginSettings = {
   config: Record<string, unknown>;
 };
 
+export type SourceSettingsSchema = {
+  properties?: PluginSettings["properties"];
+  required?: string[];
+  additionalProperties?: boolean | object;
+};
+
 export type KernelSource = {
   namespace: string;
+  pluginId: string;
+  version?: string;
   displayName: Localized;
-  capabilities: { discover?: { region?: string[] }; assets?: string[]; estimate?: boolean; acquire?: { idsWithoutLookup?: boolean } };
+  capabilities: {
+    discover?: { region?: string[] }; assets?: string[]; estimate?: boolean;
+    ids?: false | { lookup: boolean };
+    acquire?: { idsWithoutLookup?: boolean; strategies?: string[]; distributable?: boolean };
+  };
+};
+
+export type DiscoveryJob = {
+  jobId: string;
+  state: string;
+  error?: { message: string };
+  progress?: { stage?: string; done?: number; total?: number | null; records?: number | null };
+  result?: { workspace: MetadataWorkspaceData | null; records: number; result?: { summary?: { completeness?: string } } };
 };
 
 export type InstallProblem = { code: string; path?: string; detail?: string; message?: string };
@@ -213,6 +235,19 @@ export const kernelApi = {
     (await kernelRequest<{ status: CredentialCheckStatus }>(port, "POST", `/v2/credentials/${encodeURIComponent(namespace)}/${encodeURIComponent(id)}/check`)).status,
   sources: async (port: number) =>
     (await kernelRequest<{ sources: KernelSource[] }>(port, "GET", "/v2/sources")).sources,
+  sourceDetail: (port: number, namespace: string) => kernelRequest<KernelSource & {
+    settingsSchema: SourceSettingsSchema | null;
+    acquireSettingsSchema: SourceSettingsSchema | null;
+  }>(port, "GET", `/v2/sources/${encodeURIComponent(namespace)}`),
+  startDiscovery: (port: number, namespace: string, body: Record<string, unknown>) =>
+    kernelRequest<DiscoveryJob>(port, "POST", `/v2/sources/${encodeURIComponent(namespace)}/discover`, { ...body, background: true }),
+  discoveryJob: (port: number, id: string) =>
+    kernelRequest<DiscoveryJob>(port, "GET", `/v2/discovery/jobs/${encodeURIComponent(id)}`),
+  cancelDiscovery: (port: number, id: string) =>
+    kernelRequest<DiscoveryJob>(port, "POST", `/v2/discovery/jobs/${encodeURIComponent(id)}/cancel`, {}),
+  estimateSource: async (port: number, namespace: string, region: RegionGeometry, settings: Record<string, unknown>) =>
+    (await kernelRequest<{ estimate: { requests?: number; records?: number; bytes?: number; duration?: number } }>(
+      port, "POST", `/v2/sources/${encodeURIComponent(namespace)}/estimate`, { region, settings })).estimate,
   estimateGsvCollection: async <Preview>(port: number, region: RegionGeometry, settings: Record<string, unknown>) =>
     (await kernelRequest<{ estimate: { preview: Preview } }>(port, "POST", "/v2/sources/gsv/estimate", { region, settings })).estimate.preview,
   postprocessors: async (port: number) =>

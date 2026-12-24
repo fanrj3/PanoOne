@@ -163,9 +163,8 @@ pub fn parse_panoids_from_config(config: &JobConfig) -> Result<ParseResult> {
     Err(anyhow!("不支持的数据来源：{}", config.provider))
 }
 
-/// GSV IDs from the input files and inline text, read by the GSV plugin on the
-/// local service (M5). Reading the files stays here.
-pub async fn parse_gsv_ids(client: &crate::kernel_api::KernelClient, config: &JobConfig) -> Result<ParseResult, String> {
+/// 主程序读取输入文件，数据源插件解析影像 ID。
+pub async fn parse_plugin_ids(client: &crate::kernel_api::KernelClient, config: &JobConfig) -> Result<ParseResult, String> {
     let mut texts = Vec::new();
     for path in &config.input_paths {
         let text = tokio::fs::read_to_string(path).await.map_err(|error| format!("failed to read {path}: {error}"))?;
@@ -175,7 +174,7 @@ pub async fn parse_gsv_ids(client: &crate::kernel_api::KernelClient, config: &Jo
     if !config.inline_panoids.trim().is_empty() {
         texts.push((None, config.inline_panoids.clone()));
     }
-    let parsed = crate::kernel_api::parse_source_ids(client, "gsv", &texts).await?;
+    let parsed = crate::kernel_api::parse_source_ids(client, &config.provider, &texts).await?;
     let invalid_lines = parsed.invalid.iter().take(MAX_INVALID_PANOID_LINES).map(|line| InvalidPanoIdLine {
         line: line.line,
         source: line.label.clone(),
@@ -196,13 +195,13 @@ pub async fn parse_gsv_ids(client: &crate::kernel_api::KernelClient, config: &Jo
 /// reported in `invalid_count` when this cap is hit.
 const MAX_INVALID_PANOID_LINES: usize = 50;
 
-/// `parsed` holds IDs read elsewhere: GSV IDs come from the GSV plugin.
+/// 插件提供了 ID 时保留本次输入，下载计划使用这些 ID 查询任务。
 pub fn inspect_download_config(config: &JobConfig, parsed: Option<ParseResult>) -> Result<(ParseResult, ConfigPreflight)> {
-    let parsed = if let Some(job) = DownloadIndex::find_job(Path::new(&config.output_dir), config, None)? {
+    let parsed = if let Some(value) = parsed {
+        value
+    } else if let Some(job) = DownloadIndex::find_job(Path::new(&config.output_dir), config, None)? {
         ParseResult { count: job.summary.total, duplicate_count: 0, invalid_count: 0,
             sample: Vec::new(), panoids: Vec::new(), invalid_lines: Vec::new() }
-    } else if let Some(parsed) = parsed {
-        parsed
     } else {
         parse_panoids_from_config(config)?
     };
@@ -237,8 +236,9 @@ pub fn preflight_config(config: &JobConfig, parsed: &ParseResult) -> ConfigPrefl
     let normalized_workers = effective_worker_count(config, parsed.count);
     let normalized_jpeg_quality = config.jpeg_quality.clamp(50, 100);
     let normalized_timeout_secs = config.request_timeout_secs.max(5);
-    let estimated_tile_requests = if config.provider == "mapillary" { parsed.count } else if config.source_size_mode == "auto" { 0 } else { estimate_tiles_per_panoid(config.zoom) * parsed.count };
-    let estimated_pixels_per_panoid = if config.provider == "mapillary" || config.source_size_mode == "auto" { 0 } else { estimate_pixels_per_panoid(config.zoom) };
+    let fixed_google_size = config.provider == "google" && config.source_size_mode != "auto";
+    let estimated_tile_requests = if config.provider == "mapillary" { parsed.count } else if fixed_google_size { estimate_tiles_per_panoid(config.zoom) * parsed.count } else { 0 };
+    let estimated_pixels_per_panoid = if fixed_google_size { estimate_pixels_per_panoid(config.zoom) } else { 0 };
     let mut warnings = Vec::new();
     if let Some(error) = &index_error { warnings.push(error.clone()); }
     if config.source_size_mode == "auto" {

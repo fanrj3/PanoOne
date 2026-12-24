@@ -115,6 +115,14 @@ test("Google auto derives sizes from image metadata and ignores the inactive man
   assert.match(native.source, /最大可用规格/);
 });
 
+test("核对下载配置时显示当前数据源的嵌套参数", () => {
+  const source = "localphotos";
+  const options = { quality: "original", years: [2019, 2023], filters: { dates: { from: "2019-01" } } };
+  const settings = { ...config, provider: source, pluginAcquireSettings: { [source]: options } };
+  assert.equal(downloadSpecification(settings, zh).source,
+    'localphotos · quality = original · years = [2019,2023] · filters = {"dates":{"from":"2019-01"}}');
+});
+
 test("Mapillary manual source size and output resizing remain distinct", () => {
   const settings = { ...config, provider: "mapillary" };
   const native = downloadSpecification(settings, zh);

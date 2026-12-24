@@ -23,6 +23,8 @@ pub struct SingleFetch {
 
 #[derive(Debug)]
 pub struct TileFetch {
+    pub headers: HeaderMap,
+    pub exact_tile_size: bool,
     pub columns: u32,
     pub rows: u32,
     pub tile_size: (u32, u32),
@@ -131,12 +133,7 @@ impl TransferPlan {
     }
 }
 
-fn single(
-    plan: &TransferPlan,
-    fetch: &Value,
-    context: &Value,
-    hosts: &[String],
-) -> Result<Result<SingleFetch, StageFailure>> {
+fn fetch_headers(plan: &TransferPlan, fetch: &Value, context: &Value) -> Result<HeaderMap> {
     let mut headers = HeaderMap::new();
     if let Some(configured) = fetch["headers"].as_object() {
         for key in configured.keys() {
@@ -152,9 +149,18 @@ fn single(
             headers.insert(name, value);
         }
     }
+    Ok(headers)
+}
+
+fn single(
+    plan: &TransferPlan,
+    fetch: &Value,
+    context: &Value,
+    hosts: &[String],
+) -> Result<Result<SingleFetch, StageFailure>> {
     let mut resolved = SingleFetch {
         candidates: Vec::new(),
-        headers,
+        headers: fetch_headers(plan, fetch, context)?,
         target_size: None,
         too_small_failure: None,
     };
@@ -311,6 +317,8 @@ fn tiles(plan: &TransferPlan, fetch: &Value, context: &Value) -> Result<TileFetc
         "tile crop exceeds the grid size"
     );
     Ok(TileFetch {
+        headers: fetch_headers(plan, fetch, context)?,
+        exact_tile_size: fetch["exactTileSize"] == true,
         columns,
         rows,
         tile_size,
@@ -405,6 +413,32 @@ mod tests {
     }
 
     #[test]
+    fn rejects_routing_headers_and_undeclared_credentials_in_tile_plans() {
+        let hosts = ["assets.example.test".into()];
+        let mut document = json!({
+            "planVersion":1, "asset":{"kind":"image"}, "stages":[],
+            "fetch":{
+                "strategy":"tiles", "urlTemplate":"https://assets.example.test/{x}/{y}",
+                "tileWidth":512, "tileHeight":512, "cols":"2", "rows":"1", "missingTile":"fail"
+            }
+        });
+        for header in ["Host", "pRoXy-AuThOrIzAtIoN"] {
+            document["fetch"]["headers"] = json!({(header):"example.test"});
+            let plan = TransferPlan::parse(&serde_json::to_vec(&document).unwrap()).unwrap();
+            let Err(error) = plan.prepare_fetch(&json!({}), Map::new(), &hosts) else {
+                panic!("routing header accepted");
+            };
+            assert!(error.to_string().contains("routing header"));
+        }
+        document["fetch"]["headers"] = json!({"Referer":"{record.url}"});
+        let plan = TransferPlan::parse(&serde_json::to_vec(&document).unwrap()).unwrap();
+        let context = json!({"record":{"url":"https://assets.example.test/\r\nX-Other: 1"}});
+        assert!(plan.prepare_fetch(&context, Map::new(), &hosts).is_err());
+        document["fetch"]["headers"] = json!({"Authorization":"Bearer {secret.token}"});
+        assert!(TransferPlan::parse(&serde_json::to_vec(&document).unwrap()).is_err());
+    }
+
+    #[test]
     fn validates_tile_dimensions_and_resolves_only_in_range_coordinates() {
         let plan = TransferPlan::parse(
             br#"{
@@ -425,6 +459,8 @@ mod tests {
             panic!("wrong strategy");
         };
         assert_eq!(fetch.crop, (199, 128));
+        assert!(fetch.headers.is_empty());
+        assert!(!fetch.exact_tile_size);
         assert!(fetch.blank_missing);
         assert_eq!(
             fetch

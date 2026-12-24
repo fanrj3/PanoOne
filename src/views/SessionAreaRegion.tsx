@@ -13,17 +13,17 @@ import { collectionReviewSettings } from "../lib/collectionReview";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SessionMap, type MapMode } from "./SessionMap";
 import { regionAreaKm2 } from "./sessionMapRegion";
-import type { MetadataProvider } from "../models/metadataSession";
+import { discoveryParameters, type GsvCollectionSettings, type MetadataProvider, type MetadataWorkspaceData } from "../models/metadataSession";
 import type { ActiveView } from "./AppChrome";
 import type { JobConfig } from "../lib/appStorage";
-import type { MetadataWorkspaceData } from "../models/metadataSession";
 import { MapillaryCredentialField } from "../components/MapillaryCredentialField";
 import { kernelApi } from "../lib/kernelApi";
-import { sourceOptions, supportedSources, sourcePluginText, type SourcePluginStatus } from "../lib/sourcePlugins";
+import { providerLabel, sourceOptions, sourcePluginText, type SourcePluginStatus } from "../lib/sourcePlugins";
+import { collectionSource, sourceDefaults, sourceFormSchema, sourceFormState, usesPluginDiscovery } from "../lib/sourceSettings";
+import { SourceSettingFields, useSourceDetail } from "./SourceSettingFields";
 import { regionCounts, type RegionGeometry } from "../lib/regionGeometry";
 import type { MetadataProgress, ProjectLoadState, SessionRangeMode } from "./sessionWorkspaceTypes";
 import type { Text } from "./sessionWorkspaceText";
-import type { GsvCollectionSettings } from "../models/metadataSession";
 import { GsvCollectionControls } from "./GsvCollectionControls";
 import { GsvCollectionPreview, type GsvCollectionPlanPreview } from "./GsvCollectionPreview";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from "@/components/ui/select";
@@ -75,7 +75,7 @@ export type SessionAreaRegionProps = {
   workerLocked: boolean;
   updateMapCoordinates: (value: RegionGeometry | null) => void;
   hasRegion: boolean;
-  fetchSession: () => Promise<void>;
+  fetchSession: (settings?: Record<string, unknown>) => Promise<void>;
   refetchSession: () => Promise<void>;
   importFiles: () => Promise<void>;
   onNavigate: (view: ActiveView) => void;
@@ -164,19 +164,52 @@ export function SessionAreaRegion(props: SessionAreaRegionProps) {
   const pluginText = sourcePluginText[text("zh", "en", "es", "ja") as keyof typeof sourcePluginText];
   const options = sourceOptions(sourcePlugins, languageTag, "region");
   const selectedSource = options.find((option) => option.provider === source);
+  const sourceEntry = sourcePlugins && sourcePlugins !== "error"
+    ? sourcePlugins.sources.find(entry => entry.namespace === selectedSource?.namespace) : undefined;
+  const unsupportedArea = Boolean(sourceEntry && regionGeometry && !sourceEntry.capabilities.discover?.region?.includes(regionGeometry.type));
+  const result = useSourceDetail(controllerPort, sourceEntry?.namespace, sourceEntry?.version);
+  const settingsKey = JSON.stringify([result?.key, source, sourceEntry?.pluginId, captureBatch?.id]);
+  const [draft, setDraft] = useState<{ key: string; json: string }>();
+  const [estimate, setEstimate] = useState<{ key: string; label: string }>();
+  const builtin = source === "google" || source === "mapillary";
+  const stored = captureBatch?.source.discoverySettings;
+  const schema = sourceFormSchema(result?.detail?.settingsSchema ?? null, source, "discovery");
+  const json = draft?.key === settingsKey && !captureBatch ? draft.json
+    : JSON.stringify(stored ?? (builtin ? {} : sourceDefaults(schema)), null, 2);
+  const form = sourceFormState(schema, json);
+  const pluginSource = Boolean(stored) || usesPluginDiscovery(source, form.values ?? {});
+  const discoverySettings = (sourcePlugins === null || result?.detail) && form.valid && form.values
+    ? stored ?? discoveryParameters(source, form.values, gsvCollection, distance, includeHistory, outdoorOnly)
+    : undefined;
+  const fields = schema && (!captureBatch || stored) && <SourceSettingFields mode="discovery" schema={schema}
+    language={languageTag} readOnly={Boolean(captureBatch)} json={json} onChange={json => setDraft({ key: settingsKey, json })} />;
+  const estimateKey = JSON.stringify([settingsKey, regionGeometry, discoverySettings]);
+  async function estimateDiscovery() {
+    if (!regionGeometry || !discoverySettings || !selectedSource) return;
+    await props.onBeforeFetch();
+    const result = await kernelApi.estimateSource(controllerPort, selectedSource.namespace, regionGeometry, discoverySettings);
+    const values = [
+      [result.requests, result.requests === 1 ? text("次请求", "request", "solicitud", "リクエスト") : text("次请求", "requests", "solicitudes", "リクエスト")],
+      [result.records, result.records === 1 ? text("条记录", "record", "registro", "件") : text("条记录", "records", "registros", "件")],
+      [result.bytes, result.bytes === 1 ? text("字节", "byte", "byte", "バイト") : text("字节", "bytes", "bytes", "バイト")],
+      [result.duration, result.duration === 1 ? text("秒", "second", "segundo", "秒") : text("秒", "seconds", "segundos", "秒")],
+    ].filter(([value]) => value !== undefined).map(([value, label]) => `${value} ${label}`);
+    setEstimate({ key: estimateKey, label: values.join(" · ") || text("插件未提供估算值", "No estimate available", "No hay estimación", "推定値はありません") });
+  }
   const sourceUnavailable = !selectedSource;
   const sourceNotice = sourcePlugins === undefined ? pluginText.loading
     : sourcePlugins === "error" ? pluginText.loadFailed : pluginText.unavailable;
-  const previewKey = JSON.stringify([source, captureBatch?.id, hasRegion, regionGeometry, gsvCollection, distance, includeHistory, props.serviceUrl, props.servicePairingCode]);
+  const previewKey = JSON.stringify([source, captureBatch?.id, hasRegion, regionGeometry, gsvCollection, distance, includeHistory, json, props.serviceUrl, props.servicePairingCode]);
   const previewKernelPort = props.serviceUrl === `http://127.0.0.1:${controllerPort}`
     && sourcePlugins && sourcePlugins !== "error"
     && sourcePlugins.sources.some(({ namespace, capabilities }) => namespace === "gsv" && capabilities.estimate)
     ? controllerPort : undefined;
   const settingsValid = sourceUnavailable || source !== "google" || Boolean(captureBatch)
     || (Number.isFinite(distance) && distance >= 10 && distance <= 5000);
-  const sourceLabel = selectedSource?.label ?? (captureBatch ? supportedSources.find((option) => option.provider === source)?.label : null) ?? "—";
+  const sourceLabel = selectedSource?.label ?? (captureBatch ? providerLabel(source, sourcePlugins, languageTag) : "—");
   const editableArea = !workspace || draftProject;
-  const review = collectionReviewSettings(captureBatch, gsvCollection, distance, includeHistory, outdoorOnly);
+  const reviewBatch = captureBatch && { ...captureBatch, source: collectionSource(captureBatch)! };
+  const review = collectionReviewSettings(reviewBatch, gsvCollection, distance, includeHistory, outdoorOnly);
   const known = (value: boolean | null) => value === null
     ? text("未记录", "Not recorded", "No registrado", "未記録")
     : value ? text("包含", "Included", "Incluido", "含む") : text("不包含", "Excluded", "Excluido", "含まない");
@@ -211,7 +244,7 @@ export function SessionAreaRegion(props: SessionAreaRegionProps) {
                   <SelectTrigger id="area-range-batch" className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent position="popper"><SelectGroup>
                     <SelectItem value="value:">{text("选择已有批次", "Choose a batch", "Elige un lote", "バッチを選択")}</SelectItem>
-                    {reusableRangeBatches.map(batch => <SelectItem key={batch.id} value={"value:" + batch.id}>{batch.name} · {batch.provider === "google" ? "GSV" : "Mapillary"}</SelectItem>)}
+                    {reusableRangeBatches.map(batch => <SelectItem key={batch.id} value={"value:" + batch.id}>{batch.name} · {providerLabel(batch.provider, sourcePlugins, languageTag)}</SelectItem>)}
                   </SelectGroup></SelectContent>
                 </Select>
               </Field>}
@@ -272,14 +305,26 @@ export function SessionAreaRegion(props: SessionAreaRegionProps) {
               <Field><FieldLabel htmlFor="area-project-name-input">{text("项目名称", "Project name", "Nombre del proyecto", "プロジェクト名")}</FieldLabel><Input id="area-project-name-input" value={sessionName} onChange={event => setSessionName(event.target.value)} /></Field>
               <Field><FieldLabel htmlFor="area-parent-dir">{text("输出父目录", "Parent directory", "Directorio principal", "親ディレクトリ")}</FieldLabel><div className="session-path"><Input id="area-parent-dir" value={parentDir} onChange={event => setParentDir(event.target.value)} /><Button variant="outline" onClick={() => void execute(() => chooseDirectory("parent"))}>{text("选择目录", "Choose folder", "Elegir carpeta", "フォルダーを選択")}</Button></div></Field>
             </>}
-            {!sourceUnavailable && (source === "mapillary" ? <MapillaryCredentialField text={text} checkCredential={async () => {
+            {!sourceUnavailable && source === "mapillary" && <MapillaryCredentialField text={text} checkCredential={async () => {
               await props.onBeforeFetch();
               return kernelApi.checkCredential(props.controllerPort, "mapillary", "accessToken");
-            }} />
-              : <GsvCollectionControls text={text} settings={gsvCollection} setSettings={setGsvCollection} distance={distance} setDistance={setDistance} includeHistory={includeHistory} setIncludeHistory={setIncludeHistory} outdoorOnly={outdoorOnly} setOutdoorOnly={setOutdoorOnly} disabled={Boolean(captureBatch)} />)}
+            }} />}
+            {!sourceUnavailable && source === "google" && <GsvCollectionControls text={text} settings={gsvCollection} setSettings={setGsvCollection} distance={distance} setDistance={setDistance} includeHistory={includeHistory} setIncludeHistory={setIncludeHistory} outdoorOnly={outdoorOnly} setOutdoorOnly={setOutdoorOnly} disabled={Boolean(captureBatch)} />}
+            {unsupportedArea && <p role="alert">{text("该数据源不支持当前区域类型。", "This source does not support this area type.", "La fuente no admite este tipo de área.", "この範囲の種類は対応していません。")}</p>}
+            {sourceEntry && !result && <p role="status">{pluginText.loading}</p>}
+            {result?.error && <p role="alert">{result.error}</p>}
+            {fields && (builtin ? <details open={Boolean(captureBatch)}>
+              <summary>{text("插件采集参数", "Plugin collection settings", "Ajustes de recopilación del plugin", "プラグインの取得設定")}</summary>
+              {fields}
+            </details> : fields)}
+            {sourceEntry?.capabilities.estimate && source !== "google" && !captureBatch && <Button variant="outline" disabled={!hasRegion || unsupportedArea || !discoverySettings}
+              onClick={() => void execute(estimateDiscovery)}>{text("估算采集量", "Estimate collection", "Estimar la recopilación", "取得量を見積もる")}</Button>}
+            {estimate?.key === estimateKey && <p role="status">{estimate.label}</p>}
+            {captureBatch?.source.discoveryCompleteness && captureBatch.source.discoveryCompleteness !== "complete" &&
+              <p role="status">{text("上次采集仅返回了部分结果。", "The previous collection returned partial results.", "La recopilación anterior devolvió resultados parciales.", "前回の取得結果は一部のみです。")}</p>}
             {!settingsValid && <Alert variant="destructive"><AlertDescription>{text("采集间距需为 10–5000 米，请修改后再规划或开始。", "Spacing must be 10–5000 meters. Correct it before planning or collecting.", "La separación debe ser de 10 a 5000 m. Corrígela antes de planificar o recopilar.", "間隔は 10～5000 m にしてください。修正してから計画・取得してください。")}</AlertDescription></Alert>}
             {captureBatch && <p className="session-description">{text("继续采集使用该批次保存的范围与参数。", "Resume uses this batch’s saved area and settings.", "Continuar usa el área y los ajustes guardados del lote.", "再開時はバッチに保存された範囲と設定を使用します。")}</p>}
-            {!sourceUnavailable && source === "google" && !captureBatch && <GsvCollectionPreview key={previewKey} text={text} region={hasRegion ? regionGeometry : null} settings={gsvCollection} distance={distance} includeHistory={includeHistory} serviceUrl={props.serviceUrl} servicePairingCode={props.servicePairingCode} kernelPort={previewKernelPort} ensureService={props.onBeforeFetch} onResult={value => setCollectionPreview(value ? { key: previewKey, value } : null)} disabled={metadataPending || busy || !settingsValid || sourceUnavailable} />}
+            {!sourceUnavailable && source === "google" && !captureBatch && <GsvCollectionPreview key={previewKey} text={text} region={hasRegion ? regionGeometry : null} settings={gsvCollection} distance={distance} includeHistory={includeHistory} discoverySettings={discoverySettings} serviceUrl={props.serviceUrl} servicePairingCode={props.servicePairingCode} kernelPort={previewKernelPort} ensureService={props.onBeforeFetch} onResult={value => setCollectionPreview(value ? { key: previewKey, value } : null)} disabled={metadataPending || busy || !settingsValid || !discoverySettings} />}
           </CardContent>
         </Card>
       </div>
@@ -306,9 +351,12 @@ export function SessionAreaRegion(props: SessionAreaRegionProps) {
           <div className="session-area-launch-copy"><p className="session-description">{!hasRegion ? regionInputError ? text("请先应用或修正区域输入。", "Apply or correct the area input first.", "Aplica o corrige el área primero.", "範囲入力を適用または修正してください。") : text("请先在地图上选择区域，或输入坐标。", "Select an area on the map or enter coordinates first.", "Selecciona un área o introduce coordenadas.", "地図で範囲を選択するか座標を入力してください。")
             : text("范围与参数已列出。采集结果取决于来源实际覆盖。", "Review the area and settings above. Results depend on source coverage.", "Revisa el área y los ajustes; el resultado depende de la cobertura.", "範囲と設定を確認してください。結果はソースのカバレッジによります。")}</p></div>
           <div className="session-actions">
-            <Button data-area-submit disabled={!hasRegion || !settingsValid || sourceUnavailable || (!workspace && !parentDir.trim())} onClick={() => void execute(fetchSession)}>{metadataPending ? text("正在执行…", "Working…", "Procesando…", "実行中…") : captureBatch ? text("继续采集当前批次", "Resume selected batch", "Continuar lote", "選択バッチを再開") : text("开始采集新批次", "Collect new batch", "Iniciar lote nuevo", "新しいバッチを取得")}</Button>
+            <Button data-area-submit disabled={!hasRegion || !settingsValid || sourceUnavailable || unsupportedArea || !discoverySettings || (!workspace && !parentDir.trim())}
+              onClick={() => void execute(() => fetchSession(discoverySettings))}>{metadataPending ? text("正在执行…", "Working…", "Procesando…", "実行中…") : captureBatch && pluginSource
+                ? text("重新采集当前范围", "Re-collect this area", "Volver a obtener el área", "現在の範囲を再取得")
+                : captureBatch ? text("继续采集当前批次", "Resume selected batch", "Continuar lote", "選択バッチを再開") : text("开始采集新批次", "Collect new batch", "Iniciar lote nuevo", "新しいバッチを取得")}</Button>
             <Button variant="ghost" disabled={!!captureBatch || (!workspace && !parentDir.trim())} onClick={() => void execute(importFiles)}>{text("导入元信息文件", "Import metadata files", "Importar metadatos", "メタデータを取り込む")}</Button>
-            {captureBatch && source === "google" && <Button variant="outline" disabled={busy || metadataPending || sourceUnavailable} onClick={() => void execute(refetchSession)}>{text("重新采集当前范围", "Re-collect this area", "Volver a obtener el área", "現在の範囲を再取得")}</Button>}
+            {captureBatch && source === "google" && !pluginSource && <Button variant="outline" disabled={busy || metadataPending || sourceUnavailable} onClick={() => void execute(refetchSession)}>{text("重新采集当前范围", "Re-collect this area", "Volver a obtener el área", "現在の範囲を再取得")}</Button>}
             {workspace?.revision && <Button data-area-process variant="outline" onClick={() => onNavigate("metadata")}>{text("处理当前结果", "Process this result", "Procesar resultado", "結果を処理")}</Button>}
           </div>
         </CardFooter>

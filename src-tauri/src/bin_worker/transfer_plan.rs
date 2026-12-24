@@ -2,10 +2,11 @@
 
 use anyhow::{ensure, Context, Result};
 use panoon_lib::core::transfer_execution::StageExecutor;
-use panoon_lib::core::transfer_http::{PublicationOptions, TransferHttp};
+use panoon_lib::core::transfer_http::{PublicationOptions, PublicationStep, TransferHttp};
 use panoon_lib::core::transfer_manifest::ManifestRecord;
 use panoon_lib::core::transfer_output::OutputIdentity;
 use panoon_lib::core::transfer_plan::TransferPlan;
+use panoon_lib::core::transfer_plugin::{PluginAssets, PluginError};
 use panoon_lib::network::{resolve_proxy, NetworkConfig};
 use panoon_lib::node_p4_pairing::NodeP4Client;
 use serde::{de::DeserializeOwned, Deserialize};
@@ -40,6 +41,8 @@ struct TransferInput {
     #[serde(default)]
     overwrite: bool,
     stage_variables: Option<Map<String, Value>>,
+    plugin_assets: Option<PluginAssets>,
+    plugin_error: Option<PluginError>,
 }
 
 fn read_input<T: DeserializeOwned>(reader: impl Read) -> Result<T> {
@@ -124,9 +127,26 @@ async fn run(input: TransferInput, cancel: watch::Receiver<bool>) -> Result<Valu
                 resume_variant: input.resume_variant.as_deref(),
                 overwrite: input.overwrite,
                 stage_variables: input.stage_variables,
+                plugin_assets: input.plugin_assets,
+                plugin_error: input.plugin_error,
             },
         )
         .await?;
+    let output = match output {
+        PublicationStep::Published(output) => output,
+        PublicationStep::Acquire {
+            stage_variables,
+            variables,
+            output_filename,
+        } => {
+            return Ok(json!({
+                "outcome": "acquire",
+                "stageVariables": stage_variables,
+                "vars": variables,
+                "outputFilename": output_filename,
+            }))
+        }
+    };
     let outcome = match output.manifest.legacy.status.as_str() {
         "success" | "exists" => "success",
         _ if output.manifest.kernel_category == "expired" => "expired",
@@ -358,6 +378,8 @@ pub async fn run_p4_group(
                     resume_variant: task.resume_variant,
                     overwrite: false,
                     stage_variables: None,
+                    plugin_assets: None,
+                    plugin_error: None,
                 },
                 cancellation.clone(),
             )

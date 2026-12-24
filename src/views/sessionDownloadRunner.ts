@@ -1,4 +1,5 @@
 import { invoke, isTauri } from "../lib/invoke";
+import { acquisitionSettings } from "../lib/acquisitionSettings";
 import { pairLanController } from "../lib/lanPairing";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import type { JobConfig } from "../lib/appStorage";
@@ -154,20 +155,7 @@ export function createSessionDownloadRunner(deps: SessionDownloadRunnerDeps) {
       if (provider === "google" && (settings.saveDepthMaps || settings.saveDepthMapMetadata)) assets.push({ kind: "depth/gsv" });
       task = await kernelApi.startAcquisition(port, current.manifest.id, {
         taskId: id, workspaceDir: current.workspaceDir, revision: prepared.revision, assets,
-        acquireSettings: {
-          sourceSizeMode: settings.sourceSizeMode,
-          zoom: settings.zoom, imageSize: settings.mapillary.imageSize,
-          imageSubdir: prepared.imageSubdir,
-          resizeWidth: settings.resizeWidth ?? 0, resizeHeight: settings.resizeHeight ?? 0,
-          jpegQuality: settings.jpegQuality, namingTemplate: settings.namingTemplate,
-          workers: settings.workers, metadataRetries: settings.metadataRetries, tileRetries: settings.tileRetries,
-          ...(settings.autoWorkers ? { autoWorkers: true } : {}),
-          saveDepthMaps: settings.saveDepthMaps, saveDepthMapMetadata: settings.saveDepthMapMetadata,
-          panoramaMetadata: {
-            xmp360: settings.writeXmp360, panoId: settings.writePanoId,
-            copyright: settings.writeCopyright, software: settings.writeSoftware,
-          },
-        },
+        acquireSettings: acquisitionSettings(settings, { kind: "project", imageSubdir: prepared.imageSubdir }),
         output: { directory: prepared.outputDir, overwrite: settings.overwrite },
         execution: { mode: executionMode, network: settings.network, requestTimeoutSecs: settings.requestTimeoutSecs },
       });
@@ -202,18 +190,15 @@ export function createSessionDownloadRunner(deps: SessionDownloadRunnerDeps) {
       await launchAcquisition(current, resume?.acquisitionExecution ?? acquisition ?? "local", resume?.config ?? currentSettings, resume, retryCategories, queue);
       return;
     }
-    // GSV downloads run only as Kernel tasks (M5): an open LAN room does not
-    // take them, and worker mode would run them on another controller. A
-    // record the legacy engine started resumes as a Kernel task with the
-    // record's ID in its folder, where finished images count as existing.
-    if (downloadProvider === "google") {
+    // 数据源插件在本机主控解析项目记录，并将计划交给下载引擎。
+    if (downloadProvider !== "mapillary") {
       const remote = resume
         ? resume.mode === "distributed" && isRemoteControllerUrl(resume.serverUrl ?? "")
         : downloadMode === "worker";
       if (remote) throw new Error(sourcePluginText[text("zh", "en", "es", "ja") as keyof typeof sourcePluginText].remoteController);
       assertMetadataUnlocked();
       await launchAcquisition(current, "local",
-        resume ? { ...(resume.config ?? currentSettings), provider: "google", overwrite: false } : currentSettings,
+        resume ? { ...(resume.config ?? currentSettings), provider: downloadProvider, overwrite: false } : currentSettings,
         resume ? { ...resume, jobId: undefined, engine: "acquisition", acquisitionExecution: "local" } : undefined,
         retryCategories, queue);
       return;

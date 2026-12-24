@@ -373,8 +373,13 @@ impl TransferPlan {
             &document["output"]["vars"],
             &mut bindings,
         )?;
+        let plugin = document["fetch"]["strategy"] == "plugin";
         ensure!(
-            bindings.len() <= MAX_VARIABLES,
+            !plugin || !bindings.contains("pluginMetadata"),
+            "pluginMetadata is reserved for source.acquire"
+        );
+        ensure!(
+            bindings.len() + usize::from(plugin) <= MAX_VARIABLES,
             "transfer plan exceeds 64 variables"
         );
         for (key, value) in document.as_object().unwrap() {
@@ -389,7 +394,13 @@ impl TransferPlan {
                     )?;
                 }
             } else if key != "stages" {
-                syntax.visit(&pointer("", key), "", key, value, &bindings)?;
+                if plugin && matches!(key.as_str(), "postprocess" | "manifest") {
+                    let mut available = bindings.clone();
+                    available.insert("pluginMetadata".into());
+                    syntax.visit(&pointer("", key), "", key, value, &available)?;
+                } else {
+                    syntax.visit(&pointer("", key), "", key, value, &bindings)?;
+                }
             }
         }
         Ok(Self {
@@ -489,23 +500,18 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn compiles_the_architecture_examples_and_depth_fixture() {
-        let design =
-            include_str!("../../../docs/architecture/all-in-plugin.md").replace("\r\n", "\n");
-        let appendix = design
-            .split("## Appendix G. Fetch plan schema outline")
-            .nth(1)
-            .unwrap();
-        let examples: Vec<_> = appendix
-            .split("```json\n")
-            .skip(1)
-            .take(2)
-            .map(|example| example.split("```").next().unwrap())
-            .collect();
-        assert_eq!(examples.len(), 2);
-        for example in examples {
-            TransferPlan::parse(example.as_bytes()).unwrap();
+    fn compiles_bundled_image_plans() -> Result<()> {
+        let plugins = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../plugins");
+        for (plugin, strategy) in [("panoone.gsv", "tiles"), ("panoone.mapillary", "single")] {
+            let file = std::fs::File::open(plugins.join(plugin).join("image-plan.json"))?;
+            let plan = TransferPlan::read(file)?;
+            assert_eq!(plan.document()["fetch"]["strategy"], strategy);
         }
+        Ok(())
+    }
+
+    #[test]
+    fn compiles_plan_schema_examples() {
         let fixtures =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../schemas/examples/valid");
         for entry in std::fs::read_dir(fixtures).unwrap() {

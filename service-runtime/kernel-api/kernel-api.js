@@ -50,6 +50,8 @@ import { finished } from "node:stream/promises";
 
 import { InstallError } from "../plugins/plugin-installer.js";
 import { DRAIN_MODES } from "../plugins/plugin-service.js";
+import { openDiscoveryCheckpoint } from "../plugins/discovery-checkpoint.js";
+import { validateCollectionProxy } from "../network-proxy.js";
 import { PluginCallError } from "../plugins/ppp-connection.js";
 import { ApprovalBroker, ApprovalError } from "./approval-broker.js";
 import { hasScope, PrincipalRegistry, writeTokenFile } from "./principals.js";
@@ -393,9 +395,23 @@ export function createKernelApi({ kernel, autoRemote = null, installer = null, p
       return fail(response, 400, "invalid_name", "the source namespace is not valid percent-encoding");
     }
     const lookup = action === "lookup";
-    const body = await readBody(request, action === "parse-ids" ? MAX_ID_TEXT_BODY_BYTES : MAX_BODY_BYTES);
+    const body = await readBody(request, action === "parse-ids" ? MAX_ID_TEXT_BODY_BYTES
+      : action === "discover" || action === "estimate" ? MAX_ACQUISITION_BODY_BYTES : MAX_BODY_BYTES);
     if (readOnly) return readSource(action, namespace, body, response);
     const { project, background, ...params } = body ?? {};
+    if (params.network !== undefined) {
+      if (!["auto", "direct", "manual"].includes(params.network?.mode)) {
+        return fail(response, 400, "invalid_network", "invalid network mode");
+      }
+      if (params.network.mode === "manual") {
+        try {
+          const proxy = new URL(validateCollectionProxy(params.network.url));
+          if (proxy.username || proxy.password) throw new Error("proxy credentials are not supported");
+        } catch (error) {
+          return fail(response, 400, "invalid_network", error.message);
+        }
+      }
+    }
     if (!project || typeof project !== "object" || !(project.workspaceDir || (project.parentDir && project.name))) {
       return fail(response, 400, "invalid_project", "project needs workspaceDir, or parentDir and name");
     }
@@ -459,13 +475,14 @@ export function createKernelApi({ kernel, autoRemote = null, installer = null, p
     }
   }
 
-  async function collectIntoProject(namespace, params, project, { signal, lookup, onProgress, timeoutMs }) {
+  async function collectIntoProject(namespace, { network, ...params }, project, { signal, lookup, onProgress, timeoutMs }) {
     signal.throwIfAborted();
     // Records go to a JSON Lines file as they stream in; the data engine imports it afterwards.
     const dir = await mkdtemp(join(tmpdir(), "panoone-source-import-"));
     const file = join(dir, "records.jsonl");
     const out = createWriteStream(file);
     let count = 0;
+    let checkpoint, complete = false;
     const controller = new AbortController();
     const operationSignal = AbortSignal.any([signal, controller.signal]);
     let writeError;
@@ -477,8 +494,14 @@ export function createKernelApi({ kernel, autoRemote = null, installer = null, p
       operationSignal.throwIfAborted();
       let source;
       const callbacks = {
+        network,
+        checkpointFor: !lookup && params.region && kernel.kernelDir ? (identity, settings) => {
+          checkpoint = openDiscoveryCheckpoint(kernel.kernelDir, identity, project, { region: params.region, settings });
+          return checkpoint;
+        } : undefined,
         signal: operationSignal,
-        onProgress,
+        onProgress: progress => onProgress?.(count > 0 && progress.records === undefined
+          ? { ...progress, records: count } : progress),
         timeoutMs,
         onSource: (value) => { source = value; },
         onRecords: ({ records }) => {
@@ -496,10 +519,19 @@ export function createKernelApi({ kernel, autoRemote = null, installer = null, p
       await written;
       if (writeError) throw writeError;
       operationSignal.throwIfAborted();
-      if (!count) return { records: 0, result, workspace: null };
+      const finishedRegion = !lookup && (!result.summary?.completeness || result.summary.completeness === "complete");
+      if (!count) {
+        complete = finishedRegion;
+        return { records: 0, result, workspace: null };
+      }
       const { workspaceDir, parentDir, name, batchName } = project;
       onProgress?.({ stage: "importing", records: count });
       const job = metadata.submit("session_import", { workspaceDir, parentDir, name, batchName,
+        ...(!lookup && params.region ? {
+          regionGeometry: params.region, discoverySettings: source.settings,
+          discoveryCompleteness: result.summary?.completeness, batchId: project.batchId,
+          rangeSourceBatchId: project.rangeSourceBatchId,
+        } : {}),
         provider: source.provider, sourcePlugin: source.identity,
         inputPaths: [file], pluginRecords: true });
       const cancelImport = () => { void metadata.cancel(job.jobId).catch(() => {}); };
@@ -513,6 +545,7 @@ export function createKernelApi({ kernel, autoRemote = null, installer = null, p
       } finally {
         operationSignal.removeEventListener("abort", cancelImport);
       }
+      complete = finishedRegion;
       return { records: workspace.summary?.count ?? count,
         rejectedRecords: workspace.source?.rejectedRecords ?? {}, result, workspace };
     } catch (error) {
@@ -520,7 +553,11 @@ export function createKernelApi({ kernel, autoRemote = null, installer = null, p
     } finally {
       out.destroy();
       await written;
-      await rm(dir, { recursive: true, force: true });
+      try {
+        await rm(dir, { recursive: true, force: true });
+      } finally {
+        checkpoint?.close(complete);
+      }
     }
   }
 

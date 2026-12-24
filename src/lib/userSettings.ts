@@ -1,6 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { isSupportedLocale, languageStorageKey, type Locale } from "../i18n";
-import { normalizeConfig, storageKeys, type JobConfig } from "./appStorage";
+import { isSourceName, normalizeConfig, storageKeys, type JobConfig } from "./appStorage";
 import { downloadConfigForProvider } from "./downloadPreferences";
 import { defaultNetworkConfig, type NetworkConfig } from "./networkProxy";
 import { findBuiltInProfile, normalizeProfileSettings, normalizeStoredProfiles, profileSettingsFromConfig, type ProfileSettings, type WorkflowProfile } from "./profiles";
@@ -41,7 +41,8 @@ function profileForFile(settings: ProfileSettings, provider: JobConfig["provider
   const { mapillaryImageSize, saveDepthMaps, saveDepthMapMetadata, zoom, writeXmp360, writePanoId, writeCopyright, writeSoftware, ...common } = settings;
   return provider === "google"
     ? { ...common, zoom, writeXmp360, writePanoId, writeCopyright, writeSoftware }
-    : { ...common, mapillaryImageSize };
+    : provider === "mapillary" ? { ...common, mapillaryImageSize }
+      : { ...common, writeXmp360, writePanoId, writeCopyright, writeSoftware };
 }
 
 export function userSettingsSnapshot(config: JobConfig, savedProfiles: WorkflowProfile[], language: Locale, appearance: {
@@ -49,11 +50,17 @@ export function userSettingsSnapshot(config: JobConfig, savedProfiles: WorkflowP
 }) {
   const google = downloadConfigForProvider(config, "google");
   const mapillary = downloadConfigForProvider(config, "mapillary");
+  const namespaces = new Set([config.provider, ...Object.keys(config.providerDownloadSettings ?? {}),
+    ...Object.keys(config.customDownloadSettings ?? {}), ...Object.keys(config.pluginAcquireSettings ?? {})]);
+  namespaces.delete("google");
+  namespaces.delete("mapillary");
   const source = (value: JobConfig) => {
     const custom = config.customDownloadSettings?.[value.provider];
+    const acquire = config.pluginAcquireSettings?.[value.provider];
     return {
       activeProfile: value.activeDownloadProfileId ?? "custom",
       download: profileForFile(profileSettingsFromConfig(value), value.provider),
+      ...(acquire ? { acquire } : {}),
       ...(custom ? { custom: profileForFile(custom, value.provider) } : {}),
     };
   };
@@ -62,6 +69,7 @@ export function userSettingsSnapshot(config: JobConfig, savedProfiles: WorkflowP
     application: {
       language,
       downloadSource: config.provider,
+      sourcePreferences: Object.fromEntries([...namespaces].map(name => [name, source(downloadConfigForProvider(config, name))])),
       network: networkSettings(config.network),
       progressOverlay: config.progressOverlayEnabled,
     },
@@ -108,8 +116,11 @@ export function userSettingsValues(document: SettingsRecord, previous: SettingsR
   const depthFlags = (value: unknown) => Object.fromEntries(Object.entries(record(value))
     .filter(([key, enabled]) => ["saveDepthMaps", "saveDepthMapMetadata"].includes(key) && typeof enabled === "boolean"));
   const mapillaryPlugin = record(plugins["panoone.mapillary"]);
+  const sources = Object.fromEntries(Object.entries(record(application.sourcePreferences))
+    .filter(([name]) => isSourceName(name) && name !== "google" && name !== "mapillary"));
   const providerSettings = (provider: JobConfig["provider"]) => {
-    const plugin = provider === "google" ? record(plugins["panoone.gsv"]) : mapillaryPlugin;
+    const plugin = provider === "google" ? record(plugins["panoone.gsv"])
+      : provider === "mapillary" ? mapillaryPlugin : record(sources[provider]);
     const profileId = typeof plugin.activeProfile === "string" && plugin.activeProfile.trim() ? plugin.activeProfile : "balanced";
     const defaults = findBuiltInProfile(profileId, provider)?.settings ?? findBuiltInProfile("balanced", provider)!.settings;
     const settings = normalizeProfileSettings({
@@ -119,25 +130,27 @@ export function userSettingsValues(document: SettingsRecord, previous: SettingsR
       ? normalizeProfileSettings({ ...defaults, ...record(plugin.custom), ...(provider === "google" ? depthFlags(depth.custom ?? depth) : {}) }) : undefined;
     return { profileId, settings, custom };
   };
-  const google = providerSettings("google");
-  const mapillary = providerSettings("mapillary");
-  const provider = application.downloadSource === "mapillary" ? "mapillary" : "google";
-  const selected = provider === "google" ? google : mapillary;
+  const profiles = ["google", "mapillary", ...Object.keys(sources)].map(name => ({ name, ...providerSettings(name) }));
+  const provider = isSourceName(application.downloadSource) ? application.downloadSource : "google";
+  const selected = providerSettings(provider);
   const config = {
     ...previous,
     ...selected.settings,
     provider,
     activeDownloadProfileId: selected.profileId,
-    providerDownloadSettings: { google: { profileId: google.profileId, settings: google.settings }, mapillary: { profileId: mapillary.profileId, settings: mapillary.settings } },
-    customDownloadSettings: {
-      ...(google.custom && { google: google.custom }),
-      ...(mapillary.custom && { mapillary: mapillary.custom }),
-    },
+    pluginAcquireSettings: Object.fromEntries(Object.entries({
+      ...sources, google: plugins["panoone.gsv"], mapillary: mapillaryPlugin,
+    }).flatMap(([name, value]) => {
+      const acquire = record(record(value).acquire);
+      return Object.keys(acquire).length ? [[name, acquire]] : [];
+    })),
+    providerDownloadSettings: Object.fromEntries(profiles.map(({ name, profileId, settings }) => [name, { profileId, settings }])),
+    customDownloadSettings: Object.fromEntries(profiles.filter(item => item.custom).map(({ name, custom }) => [name, custom])),
     network: networkSettings(application.network),
     progressOverlayEnabled: application.progressOverlay === true,
     mapillary: {
       bbox: record(previous.mapillary).bbox,
-      imageSize: mapillary.settings.mapillaryImageSize,
+      imageSize: providerSettings("mapillary").settings.mapillaryImageSize,
       proxyPort: mapillaryPlugin.proxyPort,
     },
   };

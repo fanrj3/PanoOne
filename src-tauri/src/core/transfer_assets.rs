@@ -33,7 +33,6 @@ pub enum AcquiredPayload {
     Single(AcquiredPart),
     Multi(Vec<AcquiredPart>),
     Tiles(AcquiredTileImage),
-    Plugin,
 }
 
 #[derive(Debug)]
@@ -65,17 +64,15 @@ fn transfer_failure(code: &str, category: &str, retryable: bool) -> StageFailure
     }
 }
 
-fn checked_body(plan: &TransferPlan, response: &StageResponse) -> bool {
+pub(super) fn checked_body(plan: &TransferPlan, size: usize, content_type: Option<&str>) -> bool {
     let verify = &plan.document()["verify"];
     if verify["minBytes"]
         .as_u64()
-        .is_some_and(|minimum| (response.bytes.len() as u64) < minimum)
+        .is_some_and(|minimum| (size as u64) < minimum)
     {
         return false;
     }
-    let mime = response
-        .content_type
-        .as_deref()
+    let mime = content_type
         .and_then(|value| value.split(';').next())
         .map(str::trim);
     let matches = |expected: &str| mime.is_some_and(|mime| mime.eq_ignore_ascii_case(expected));
@@ -156,6 +153,34 @@ struct AssetRequest<'a> {
     tile_size: Option<(u32, u32)>,
     window: Option<&'a Arc<Semaphore>>,
     after_refresh: bool,
+}
+
+impl TileFetch {
+    fn request<'a>(
+        &'a self,
+        url: &'a Url,
+        pixel_x: u32,
+        pixel_y: u32,
+        window: &'a Arc<Semaphore>,
+    ) -> AssetRequest<'a> {
+        let (width, height) = self.tile_size;
+        let target = if self.exact_tile_size {
+            self.tile_size
+        } else {
+            (
+                width.min(self.crop.0 - pixel_x),
+                height.min(self.crop.1 - pixel_y),
+            )
+        };
+        AssetRequest {
+            url,
+            headers: &self.headers,
+            target: Some(target),
+            tile_size: Some(self.tile_size),
+            window: Some(window),
+            after_refresh: false,
+        }
+    }
 }
 
 enum ReceivedAsset {
@@ -250,7 +275,7 @@ where
                         response_failure(plan, &details, response.status, request.after_refresh)?,
                         response.retry_after,
                     )
-                } else if !checked_body(plan, &response) {
+                } else if !checked_body(plan, response.bytes.len(), response.content_type.as_deref()) {
                     (transfer_failure("failed", "invalid_data", false), None)
                 } else if request.target.is_some() || policy["retryDecodeErrors"] == true {
                     let status = response.status;
@@ -442,24 +467,16 @@ impl StageExecutor {
         };
         let memory_permit = memory_permit?;
         let mut image = RgbImage::new(width, height);
-        let headers = HeaderMap::new();
         let coordinates = (0..rows).flat_map(|row| (0..columns).map(move |column| (column, row)));
         let mut tiles = stream::iter(coordinates)
             .map(|(column, row)| {
                 let mut cancel = cancel.clone();
-                let (details, window, headers) = (&details, &window, &headers);
+                let (details, window) = (&details, &window);
                 async move {
                     let url = input.url(plan, context, variables, column, row, hosts)?;
                     let x = column * tile_width;
                     let y = row * tile_height;
-                    let request = AssetRequest {
-                        url: &url,
-                        headers,
-                        target: Some((tile_width.min(width - x), tile_height.min(height - y))),
-                        tile_size: Some(input.tile_size),
-                        window: Some(window),
-                        after_refresh: false,
-                    };
+                    let request = input.request(&url, x, y, window);
                     let mut details = details.clone();
                     details["x"] = json!(column);
                     details["y"] = json!(row);
@@ -642,7 +659,7 @@ impl StageExecutor {
                 Ok(image) => AcquiredPayload::Tiles(image),
                 Err(failure) => return Ok(Err(failure.with_variables(variables))),
             },
-            FetchStrategy::Plugin => AcquiredPayload::Plugin,
+            FetchStrategy::Plugin => anyhow::bail!("source.acquire requires the local controller"),
         };
         Ok(Ok(AcquiredTransfer { payload, variables }))
     }
@@ -742,6 +759,47 @@ mod tests {
             .as_deref()
             .unwrap()
             .contains("刷新链接后的请求失败"));
+    }
+
+    #[test]
+    fn tile_requests_keep_headers_sensitive_and_apply_edge_size_policy() {
+        let hosts = ["assets.example.test".to_string()];
+        let context = json!({"record":{"id":"photo-42"}});
+        let window = Arc::new(Semaphore::new(1));
+        let mut document = json!({
+            "planVersion":1, "asset":{"kind":"image"}, "stages":[],
+            "fetch":{
+                "strategy":"tiles", "urlTemplate":"https://assets.example.test/{x}/{y}",
+                "tileWidth":512, "tileHeight":256, "cols":"2", "rows":"2",
+                "crop":{"width":"900","height":"400"}, "missingTile":"fail",
+                "headers":{"Referer":"https://assets.example.test/{record.id}"}
+            }
+        });
+        for (strict, edge_size) in [(false, (388, 144)), (true, (512, 256))] {
+            if strict {
+                document["fetch"]["exactTileSize"] = json!(true);
+            }
+            let plan = TransferPlan::parse(&serde_json::to_vec(&document).unwrap()).unwrap();
+            let prepared = plan
+                .prepare_fetch(&context, Map::new(), &hosts)
+                .unwrap()
+                .unwrap();
+            let FetchStrategy::Tiles(input) = prepared.strategy else {
+                panic!("expected tiles");
+            };
+            for (col, row, size) in [(0, 0, (512, 256)), (1, 1, edge_size)] {
+                let url = input
+                    .url(&plan, &context, &prepared.variables, col, row, &hosts)
+                    .unwrap();
+                let request = input.request(&url, col * 512, row * 256, &window);
+                assert_eq!(request.target, Some(size));
+                assert_eq!(request.tile_size, Some((512, 256)));
+                let referer = &request.headers[reqwest::header::REFERER];
+                assert_eq!(referer, "https://assets.example.test/photo-42");
+                assert!(referer.is_sensitive());
+                assert!(!format!("{input:?}").contains("photo-42"));
+            }
+        }
     }
 
     #[tokio::test]

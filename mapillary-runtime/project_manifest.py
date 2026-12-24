@@ -101,6 +101,21 @@ def require_bundled_pin(manifest, plugin_id):
         raise ValueError(f"此项目需要插件 {plugin_id}@{pin['version']}（SHA-256 {pin['sha256']}）")
 
 
+def acquisition_source_pins(manifest, source):
+    if not source.get("sha256"):
+        return None
+    plugin_id = source["plugin"]
+    pinned = manifest["plugins"][plugin_id]
+    recorded = {"version": source["version"], "sha256": source["sha256"]}
+    if not compatible_source_pin(plugin_id, pinned, recorded):
+        raise ValueError(f"采集批次使用的插件 {plugin_id} 与项目记录不一致")
+    # 独立安装包包含 SDK。只有已确认兼容的内置版本可以替代项目记录的插件包。
+    bundled = bundled_pin(plugin_id)
+    if bundled and bundled != pinned and compatible_source_pin(plugin_id, pinned, bundled):
+        return [pinned, bundled]
+    return [pinned]
+
+
 def write_manifest_bytes(path, payload):
     temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.part")
     try:

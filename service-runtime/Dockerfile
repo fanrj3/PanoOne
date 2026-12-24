@@ -22,7 +22,7 @@ COPY --from=sdk node/src/ /sdk/node/src/
 COPY --from=plugins panoone.gsv/ /plugins/panoone.gsv/
 # The plugin service checks manifests, and LAN pairing checks node messages and fetch plans,
 # against the contract schemas the desktop bundle ships, from the build context "schemas".
-COPY --from=schemas plugin-manifest-1.json fetch-plan-1.json node-p4-1.json /schemas/
+COPY --from=schemas plugin-manifest-1.json ppp-1.json record-1.json fetch-plan-1.json node-p4-1.json /schemas/
 COPY area/ ./area/
 COPY distributed/ ./distributed/
 COPY http/ ./http/

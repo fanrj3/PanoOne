@@ -3,7 +3,7 @@ import type { RegionGeometry } from "../lib/regionGeometry";
 import { metadataFieldLabel } from "../lib/metadataPresentation";
 import { isKeyvalueOp, keyvalueValueVisible } from "../lib/keyvalueFilter";
 
-export type MetadataProvider = "google" | "mapillary";
+export type MetadataProvider = string;
 export type GsvCollectionSettings = {
   collectionMode: "tile" | "sample";
   radiusMultiplier: number;
@@ -21,6 +21,12 @@ export function gsvCollectionRequest(settings: GsvCollectionSettings, distance: 
     radiusMultiplier: sample ? settings.radiusMultiplier : 1,
     searchRadiusMeters: sample ? distance * settings.radiusMultiplier : null,
     includeHistory: sample && includeHistory, includeAdjacent: sample && settings.includeAdjacent };
+}
+
+export function discoveryParameters(provider: MetadataProvider, settings: Record<string, unknown>, gsv: GsvCollectionSettings,
+  distance: number, includeHistory: boolean, outdoorOnly: boolean) {
+  if (provider !== "google") return settings;
+  return { ...settings, ...gsvCollectionRequest(gsv, distance, includeHistory), outdoorOnly };
 }
 
 export function gsvCollectionFromSource(source?: MetadataSource): GsvCollectionSettings {
@@ -76,6 +82,8 @@ export type MetadataField = {
   semantics?: string[];
 };
 export type MetadataSource = {
+  discoverySettings?: Record<string, unknown>;
+  discoveryCompleteness?: "complete" | "partial" | "truncated";
   kind: "area" | "import";
   bbox?: number[];
   regionGeometry?: RegionGeometry;

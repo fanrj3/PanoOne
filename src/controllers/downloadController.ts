@@ -1,5 +1,6 @@
 import { invoke, isTauri } from "../lib/invoke";
-import { readSourcePlugins, requireSourcePlugin, sourcePluginText, withAvailableDownloadAssets } from "../lib/sourcePlugins";
+import { acquisitionSettings } from "../lib/acquisitionSettings";
+import { readSourcePlugins, requireSourcePlugin, sourcePluginText, supportsIdDownload, withAvailableDownloadAssets } from "../lib/sourcePlugins";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { JobConfig } from "../lib/appStorage";
@@ -141,12 +142,10 @@ type DesktopDownloadInspection = {
 };
 
 // Kernel acquisition takes at most this many IDs in one standalone task (MAX_STANDALONE_IDS).
-const GSV_STANDALONE_ID_LIMIT = 20000;
+const STANDALONE_ID_LIMIT = 20000;
 
 function supportsStandaloneAcquisition(config: JobConfig) {
-  // Every standalone GSV download runs through Kernel acquisition (M5), with
-  // depth outputs, any naming template, and folders earlier downloads used.
-  if (config.provider === "google") return true;
+  if (config.provider !== "mapillary") return true;
   if (config.saveDepthMaps || config.saveDepthMapMetadata) return false;
   const { mapillary } = config;
   return config.provider === "mapillary"
@@ -161,27 +160,14 @@ function standaloneAcquisitionRequest(config: JobConfig, { parseResult, prefligh
   if (!standaloneOutputAbsolute || !preflight.canStart || !ids?.length) return null;
   // A GSV download that the legacy engine started continues as a Kernel task in
   // the same folder, where its finished images count as existing.
-  if (google ? ids.length > GSV_STANDALONE_ID_LIMIT || ids.some((id) => id.length > 96)
+  if (config.provider !== "mapillary" ? ids.length > STANDALONE_ID_LIMIT || ids.some((id) => id.length > 96)
     : preflight.resumableCheckpoint || ids.length > 500) return null;
   const depth = google && (config.saveDepthMaps || config.saveDepthMapMetadata);
-  const sourceSettings = google ? {
-    zoom: config.zoom,
-    panoramaMetadata: {
-      xmp360: config.writeXmp360, panoId: config.writePanoId,
-      copyright: config.writeCopyright, software: config.writeSoftware,
-    },
-    ...(depth ? { saveDepthMaps: config.saveDepthMaps, saveDepthMapMetadata: config.saveDepthMapMetadata } : {}),
-  } : { imageSize: config.mapillary.imageSize, imageSubdir: config.mapillary.imageSubdir };
   return {
-    namespace: google ? "gsv" : "mapillary", ids,
+    namespace: google ? "gsv" : config.provider, ids,
     assets: depth ? [{ kind: "image" }, { kind: "depth/gsv" }] : [{ kind: "image" }],
-    acquireSettings: {
-      sourceSizeMode: config.sourceSizeMode, ...sourceSettings,
-      resizeWidth: config.resizeWidth ?? 0, resizeHeight: config.resizeHeight ?? 0,
-      jpegQuality: preflight.normalizedJpegQuality, namingTemplate: config.namingTemplate, workers: preflight.normalizedWorkers,
-      metadataRetries: config.metadataRetries, tileRetries: config.tileRetries,
-      ...(config.autoWorkers ? { autoWorkers: true } : {}),
-    },
+    acquireSettings: acquisitionSettings(config, { kind: "ids", normalizedWorkers: preflight.normalizedWorkers,
+      normalizedJpegQuality: preflight.normalizedJpegQuality }),
     output: {
       directory: config.outputDir.trim(), overwrite: config.overwrite,
       ...(legacyIndexSpec ? { legacyIndexSpec } : {}),
@@ -648,8 +634,7 @@ export function useDownloadController({
   }, [activeJobId, acquisitionTarget, distributedTarget, language, localizeError, onSnapshot, serviceUrl]);
 
   async function inspectDesktopDownload(config: JobConfig) {
-    // The GSV plugin on the local service reads GSV IDs.
-    if (config.provider === "google") await ensureLocalController().catch(() => undefined);
+    if (config.provider !== "mapillary") await ensureLocalController();
     const inspection = await invoke<DesktopDownloadInspection>("inspect_download_config", { config, controllerPort });
     const request = supportsStandaloneAcquisition(config) && standaloneAcquisitionRequest(config, inspection);
     if (request) {
@@ -704,7 +689,7 @@ export function useDownloadController({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [controllerPort, config.provider, config.mapillary, config.network, config.inputPaths, config.inlinePanoids, config.outputDir, config.namingTemplate, config.sourceSizeMode, config.zoom, config.resizeWidth, config.resizeHeight, config.workers, config.autoWorkers, config.overwrite, config.metadataRetries, config.tileRetries, config.requestTimeoutSecs, config.jpegQuality, config.saveDepthMaps, config.saveDepthMapMetadata, config.writeXmp360, config.writePanoId, config.writeCopyright, config.writeSoftware]);
+  }, [controllerPort, config.provider, config.pluginAcquireSettings, config.mapillary, config.network, config.inputPaths, config.inlinePanoids, config.outputDir, config.namingTemplate, config.sourceSizeMode, config.zoom, config.resizeWidth, config.resizeHeight, config.workers, config.autoWorkers, config.overwrite, config.metadataRetries, config.tileRetries, config.requestTimeoutSecs, config.jpegQuality, config.saveDepthMaps, config.saveDepthMapMetadata, config.writeXmp360, config.writePanoId, config.writeCopyright, config.writeSoftware]);
 
   async function chooseFiles() {
     if (!isTauri()) {
@@ -791,17 +776,14 @@ export function useDownloadController({
     distributed: DistributedLaunch | null = null,
   ) {
     const runProfile = createRunProfileSnapshot();
-    // GSV downloads run only as Kernel tasks on this computer (M5). The
-    // browser page has no Kernel API, and worker mode runs tasks on another
-    // controller.
-    const gsvTask = args.config.provider === "google";
-    if (gsvTask && !isTauri()) throw new Error(sourcePluginText[language].browserKernel);
-    if (gsvTask && distributed?.pairingCode !== undefined) throw new Error(sourcePluginText[language].remoteController);
+    const kernelTask = args.config.provider !== "mapillary";
+    if (kernelTask && !isTauri()) throw new Error(sourcePluginText[language].browserKernel);
+    if (kernelTask && distributed?.pairingCode !== undefined) throw new Error(sourcePluginText[language].remoteController);
     if (command === "start_download" && isTauri()) {
       const plugins = await requireSourcePlugin(args.config.provider, async () => {
         await ensureLocalController();
         return readSourcePlugins(controllerPort);
-      }, "image", sourcePluginText[language]);
+      }, "ids", sourcePluginText[language]);
       args = { ...args, config: withAvailableDownloadAssets(args.config, plugins) };
     }
     const publishAcquisition = (port: number, task: AcquisitionTask, started?: DownloadStartKind) => {
@@ -821,7 +803,7 @@ export function useDownloadController({
     // New downloads join the open LAN room automatically. Existing local
     // retries and resumes keep their original checkpoint and execution owner.
     // GSV downloads stay on this computer's Kernel.
-    if (gsvTask) distributed = null;
+    if (kernelTask) distributed = null;
     else if (command === "start_download" && !distributed && isTauri()) {
       const sharing = await localLanSharingEnabled(serviceUrl);
       // The local controller also owns the upload-back cache when LAN sharing is off.
@@ -866,8 +848,8 @@ export function useDownloadController({
     }
     // Standalone GSV downloads have no legacy route: resuming or retrying a
     // download the legacy engine started submits the same IDs as a Kernel task.
-    if (isTauri() && (gsvTask || (command !== "retry_failed" && !args.jobId)) && supportsStandaloneAcquisition(args.config)) {
-      if (args.config.provider === "google") await ensureLocalController().catch(() => undefined);
+    if (isTauri() && (kernelTask || (command !== "retry_failed" && !args.jobId)) && supportsStandaloneAcquisition(args.config)) {
+      if (kernelTask) await ensureLocalController();
       const inspection = await invoke<DesktopDownloadInspection>("inspect_download_config", { config: args.config, controllerPort });
       const request = standaloneAcquisitionRequest(args.config, inspection);
       if (request) {
@@ -881,10 +863,10 @@ export function useDownloadController({
             publishAcquisition(controllerPort, task, action);
             return;
           }
-          if (gsvTask || (command === "start_download" && (inspection.standaloneOutputAvailable || request.output.legacyIndexSpec))) {
+          if (kernelTask || (command === "start_download" && (inspection.standaloneOutputAvailable || request.output.legacyIndexSpec))) {
             const source = (await kernelApi.sources(controllerPort)).find(({ namespace }) => namespace === request.namespace);
-            const available = request.namespace === "gsv"
-              ? source?.capabilities?.acquire?.idsWithoutLookup === true
+            const available = request.namespace !== "mapillary"
+              ? source && supportsIdDownload(source)
               : source && await kernelApi.credentialStatus(controllerPort, request.namespace, "accessToken") === "present";
             if (available) {
               const taskId = crypto.randomUUID().replace(/-/g, "");
@@ -895,11 +877,11 @@ export function useDownloadController({
           }
         }
       }
-      if (gsvTask) {
+      if (kernelTask) {
         const text = sourcePluginText[language];
         const count = inspection.parseResult.panoids?.length ?? 0;
         throw new Error(!inspection.standaloneOutputAbsolute ? text.outputFolder
-          : count > GSV_STANDALONE_ID_LIMIT ? text.idLimit
+          : count > STANDALONE_ID_LIMIT ? text.idLimit
           : !inspection.preflight.canStart ? inspection.preflight.warnings[0] ?? text.loadFailed
           : text.unavailable);
       }
@@ -932,7 +914,7 @@ export function useDownloadController({
       || pendingDownloadLaunch !== null
       || isActiveDownloadState(runtimeStore.getStateSnapshot())
     ) return Promise.resolve();
-    if (!isTauri() && config.provider === "google") {
+    if (!isTauri() && config.provider !== "mapillary") {
       return runOperation(async () => { throw new Error(sourcePluginText[language].browserKernel); });
     }
     if (retryFailed && distributedTargetRef.current) {

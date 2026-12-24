@@ -1,4 +1,5 @@
 import { invoke, isTauri } from "../lib/invoke";
+import { kernelApi, type DiscoveryJob } from "../lib/kernelApi";
 import { DeleteButton } from "@/components/ui/delete-button";
 import { deleteConfirmLabels } from "@/lib/deleteConfirmLabels";
 import { open, save } from "@tauri-apps/plugin-dialog";
@@ -59,7 +60,8 @@ import { MetadataExtensionInstaller } from "./MetadataExtensionInstaller";
 import { createSessionWorkspaceActions } from "./sessionWorkspaceActions";
 import { useDesktopFlowBridge } from "../controllers/useDesktopFlowBridge";
 import { SessionAreaRegion } from "./SessionAreaRegion";
-import { sourceOptions, withAvailableDownloadAssets, type SourcePluginStatus } from "../lib/sourcePlugins";
+import { providerLabel, sourceOptions, withAvailableDownloadAssets, type SourcePluginStatus } from "../lib/sourcePlugins";
+import { collectionSource } from "../lib/sourceSettings";
 import coreOperationsPlugin from "../../plugins/panoone.ops-core/plugin.json";
 import { FolderDownloads } from "./FolderDownloads";
 import { SessionDownloadRegion } from "./SessionDownloadRegion";
@@ -225,6 +227,7 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
   );
   const [busy, setBusy] = useState(false);
   const [metadataPending, setMetadataPending] = useState(false);
+  const [discoveryJob, setDiscoveryJob] = useState<DiscoveryJob | null>(null);
   const [preview, setPreview] = useState<SessionPreviewState>(null);
   const [previewPending, setPreviewPending] = useState<{ position: number; generation: number } | null>(null);
   const [previewError, setPreviewError] = useState<{ position: number; message: string } | null>(null);
@@ -351,10 +354,7 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
       setRangeSourceBatchId("");
       updateCoordinates(sourceRegionGeometry(batch?.source));
       setRegionInputError("");
-      setDistance(batch?.source.samplingIntervalMeters ?? batch?.source.crawlingDistanceMeters ?? 463);
-      setGsvCollection(gsvCollectionFromSource(batch?.source));
-      setOutdoorOnly(batch?.source.outdoorOnly ?? true);
-      setIncludeHistory(batch?.source.includeHistory ?? true);
+      restoreCollectionOptions(collectionSource(batch));
       const downloads = value.manifest.downloads || [];
       const running = downloads.find((item) => item.jobId && !terminalStates.includes(item.state || ""));
       const selected = running || downloads.slice().reverse().find((item) => item.jobId && item.state !== "completed");
@@ -526,12 +526,12 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
     return () => { current = false; };
   }, [desktop, provider, projectModeEnabled, projectLoad, directory, workspace]);
   useEffect(() => {
-    if (metadataPending || projectLoad) {
+    if (metadataPending || discoveryJob || projectLoad) {
       setProgressStartedAt((current) => current || Date.now());
     } else {
       setProgressStartedAt(0);
     }
-  }, [metadataPending, projectLoad]);
+  }, [metadataPending, discoveryJob, projectLoad]);
   useEffect(() => {
     if (!metadataPending || !desktop) return;
     let disposed = false;
@@ -640,6 +640,7 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
     openProject,
     onBeforeFetch,
     controllerPort: workersSetup.controllerPort,
+    setDiscoveryJob,
     onNavigate,
     operations,
     setOperations,
@@ -801,7 +802,7 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
   const metadataResults = [...(workspace?.manifest.rawRevisions || []), ...revisions];
   function metadataResultLabel(item: (typeof metadataResults)[number]) {
     const batch = workspace?.manifest.batches.find((batch) => batch.id === item.batchId);
-    return `${batch?.name || item.batchId} · ${item.provider === "google" ? "GSV" : "Mapillary"} · ${item.name || item.id} · ${item.summary.count}`;
+    return `${batch?.name || item.batchId} · ${providerLabel(item.provider, sourcePlugins, language)} · ${item.name || item.id} · ${item.summary.count}`;
   }
   const inputVersion = metadataResults.find((item) => item.id === workspace?.revision);
   const inputBatchName = workspace?.manifest.batches.find((item) => item.id === inputVersion?.batchId)?.name;
@@ -842,15 +843,18 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
       setPreview(null); setPreviewPending(null); setPreviewError(null); setPreviewHighlight(false); setResultMapOpen(false);
     });
   }
+  function restoreCollectionOptions(saved: ReturnType<typeof collectionSource>) {
+    setDistance(saved?.samplingIntervalMeters ?? saved?.crawlingDistanceMeters ?? 463);
+    setGsvCollection(gsvCollectionFromSource(saved));
+    setOutdoorOnly(saved?.outdoorOnly ?? true);
+    setIncludeHistory(saved?.includeHistory ?? true);
+  }
   function chooseCaptureBatch(batchId: string) {
     const batch = workspace?.manifest.batches.find((item) => item.id === batchId);
     setCaptureBatchId(batchId);
     updateCoordinates(sourceRegionGeometry(batch?.source));
     setRegionInputError("");
-    setDistance(batch?.source.samplingIntervalMeters ?? batch?.source.crawlingDistanceMeters ?? 463);
-    setGsvCollection(gsvCollectionFromSource(batch?.source));
-    setOutdoorOnly(batch?.source.outdoorOnly ?? true);
-    setIncludeHistory(batch?.source.includeHistory ?? true);
+    restoreCollectionOptions(collectionSource(batch));
     setBatchName("");
     setRangeMode("map-rectangle");
     setRangeSourceBatchId("");
@@ -868,6 +872,12 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
   const declaredColumns = workspace?.fields?.filter((field) => field.declaredType && field.count > 0).map((field) => field.key) ?? [];
   const columns = [...new Set([...standardColumns, ...declaredColumns])];
   const livePoints = metadataPending && progress.points?.length ? progress.points : emptyPoints;
+  const collectionProgress: MetadataProgress = discoveryJob ? {
+    jobId: discoveryJob.jobId, state: discoveryJob.state,
+    stage: discoveryJob.progress?.stage === "importing" ? "saving_metadata" : "fetching_metadata",
+    completed: discoveryJob.progress?.done, total: discoveryJob.progress?.total ?? undefined,
+    images: discoveryJob.progress?.records ?? undefined,
+  } : progress;
   const etaSeconds = metadataPending ? estimatedEtaSeconds() : null;
   const areaMapPoints = livePoints.length ? livePoints : captureBatch?.id === workspace?.batchId ? workspace?.points || emptyPoints : emptyPoints;
   const areaTitle = rangeMode === "map-polygon" ? text("多边形范围", "Polygon area", "Área poligonal", "ポリゴン範囲")
@@ -953,7 +963,7 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
       <Card className="session-card"><CardHeader className="session-card-header"><CardTitle className="session-card-title" role="heading" aria-level={2} aria-labelledby={`${headingId}-input`}><FileCog size={17} /><span id={`${headingId}-input`}>{text("选择输入数据", "Choose input data", "Elegir datos de entrada", "入力データを選択")}</span><HelpTip label={text("选择要处理的原始元信息或已有处理结果。", "Choose the original metadata or a previous processing result as input.", "Elige los metadatos originales o un resultado anterior.", "元メタデータまたは以前の処理結果を入力として選択します。")} /></CardTitle><CardAction><div className="session-actions metadata-button-group"><Button variant="outline" disabled={busy} onClick={() => void execute(chooseInputFiles)}><FolderOpen size={15} />{text("选择文件…", "Choose files…", "Elegir archivos…", "ファイルを選択…")}</Button><Button variant="ghost" disabled={busy} onClick={() => void run("session_inspect", { revision: workspace.revision })}><RefreshCcw size={15} />{text("刷新结果", "Refresh", "Actualizar", "更新")}</Button></div></CardAction></CardHeader><CardContent className="session-card-content">
       <Field><FieldLabel htmlFor="metadata-input-version">{text("原始元信息或处理结果", "Original metadata or processing result", "Datos originales o resultado", "元メタデータ・処理結果")}</FieldLabel><Select disabled={busy || !metadataResults.length} value={"value:" + String(workspace.revision)} onValueChange={(value) => { const selectedValue = value.slice(6); setResultMapOpen(false); void run("session_inspect", { revision: selectedValue }); }}><SelectTrigger id="metadata-input-version" className="w-full min-w-0"><SelectValue /></SelectTrigger><SelectContent position="popper"><SelectGroup>{!workspace.revision && <SelectItem value={"value:" + ""}>{text("尚无元信息", "No metadata yet", "Aún no hay metadatos", "メタデータはまだありません")}</SelectItem>}{metadataResults.map((item) => <SelectItem key={item.id} value={"value:" + String(item.id)}>{metadataResultLabel(item)}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>
       {!workspace.revision && <p className="session-description">{text("请采集或导入元信息批次。", "Collect or import a metadata batch.", "Recopila o importa un lote de metadatos.", "メタデータのバッチを取得するか取り込んでください。")}</p>}
-      {workspace.provider && activeView !== "download" && <p className="session-description">{text("当前批次来源", "Selected batch source", "Fuente del lote seleccionado", "選択中のバッチのデータソース")}: {workspace.provider === "google" ? "Google Street View" : "Mapillary"}</p>}
+      {workspace.provider && activeView !== "download" && <p className="session-description">{text("当前批次来源", "Selected batch source", "Fuente del lote seleccionado", "選択中のバッチのデータソース")}: {providerLabel(workspace.provider, sourcePlugins, language)}</p>}
       {activeView !== "download" && <div className="session-statistics"><strong>{countText(text, workspace.summary.count, recordForms)}</strong><span>{countText(text, workspace.summary.uniqueImages, uniqueIdForms)}</span>{source === "mapillary" && <span>{countText(text, workspace.summary.sequenceCount, { zh: "{n} 条序列", en: ["{n} sequence", "{n} sequences"], es: ["{n} secuencia", "{n} secuencias"], ja: "{n} シーケンス" })}</span>}<span>{text("缺少坐标", "Missing coordinates", "Sin coordenadas", "座標なし")}: {workspace.summary.missingCoordinates}</span><span>{text("缺少时间", "Missing date", "Sin fecha", "日時なし")}: {workspace.summary.missingDates}</span></div>}
       {activeView !== "download" && workspace.summary.captureDates && Object.keys(workspace.summary.captureDates).length > 0 && <SessionCaptureActivity dates={workspace.summary.captureDates} language={language} />}
       {selectedRevision && activeView !== "download" && <Collapsible><CollapsibleTrigger asChild><Button type="button" variant="ghost" size="sm">{text("修改处理结果名称", "Rename processing result", "Renombrar resultado", "処理結果名を変更")}<ChevronDown size={14} aria-hidden="true" /></Button></CollapsibleTrigger><CollapsibleContent><div className="session-path"><Input value={resultRename} aria-label={text("处理结果名称", "Result name", "Nombre del resultado", "処理結果名")} onChange={(event) => setResultRename(event.target.value)} /><Button disabled={busy || !resultRename.trim()} variant="outline" onClick={() => void run("result_rename", { revision: workspace.revision, name: resultRename.trim() })}><PressBusyIcon busy={busy}><Check aria-hidden="true" /></PressBusyIcon>{text("保存名称", "Save name", "Guardar nombre", "名前を保存")}</Button></div></CollapsibleContent></Collapsible>}
@@ -979,11 +989,12 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
       run={run}
       error={error}
       setError={setError}
-      progress={progress}
+      progress={collectionProgress}
       progressLabel={progressLabel}
       progressStepLabel={progressStepLabel}
       progressStartedAt={progressStartedAt}
-      metadataPending={metadataPending}
+      metadataPending={metadataPending || Boolean(discoveryJob)}
+      cancelOperation={() => discoveryJob ? kernelApi.cancelDiscovery(workersSetup.controllerPort, discoveryJob.jobId) : invoke("cancel_metadata")}
       downloadNotice={downloadNotice}
       etaSeconds={etaSeconds}
     />
@@ -1008,7 +1019,7 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
       execute={execute}
       chooseDirectory={chooseDirectory}
       busy={busy}
-      metadataPending={metadataPending}
+      metadataPending={metadataPending || Boolean(discoveryJob)}
       desktop={desktop}
       draftProject={draftProject}
       changeRangeMode={changeRangeMode}
@@ -1029,7 +1040,7 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
       coordinateText={coordinateText}
       setCoordinateText={setCoordinateText}
       livePoints={livePoints}
-      progress={progress}
+      progress={collectionProgress}
       areaMapPoints={areaMapPoints}
       areaMapMode={areaMapMode}
       projectLoad={projectLoad}
@@ -1189,6 +1200,7 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
       downloadNodeCount={downloadNodeCount}
       setDownloadNodeCount={setDownloadNodeCount}
       downloadSettings={downloadSettings}
+      onSetConfig={onSetConfig}
       downloadSourceAvailable={downloadSourceAvailable}
       sourcePlugins={sourcePlugins}
       downloadStageLabel={downloadStageLabel}
