@@ -34,7 +34,11 @@ fn timeout_for(method: &Method, path: &str) -> Duration {
             .is_some_and(|source| !source.is_empty() && !source.contains('/'))
     {
         SOURCE_LOOKUP_TIMEOUT
-    } else if method == Method::POST && route == "/v2/sources/gsv/estimate" {
+    } else if method == Method::POST
+        && route.strip_prefix("/v2/sources/")
+            .and_then(|suffix| suffix.strip_suffix("/estimate"))
+            .is_some_and(|source| source_namespace(source).is_ok())
+    {
         SOURCE_ESTIMATE_TIMEOUT
     } else {
         REQUEST_TIMEOUT
@@ -237,6 +241,17 @@ pub fn id_text_chunks(text: &str) -> Result<Vec<&str>, String> {
     Ok(chunks)
 }
 
+pub fn source_namespace(provider: &str) -> Result<&str, String> {
+    let namespace = if provider == "google" { "gsv" } else { provider };
+    let mut bytes = namespace.bytes();
+    if namespace.len() > 64 || !bytes.next().is_some_and(|byte| byte.is_ascii_lowercase())
+        || !bytes.all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || matches!(byte, b'_' | b'-'))
+    {
+        return Err(format!("无效的数据源名称 {provider}"));
+    }
+    Ok(namespace)
+}
+
 /// Reads IDs from `texts` (a label and the text) with the plugin of the
 /// source `namespace` (`POST /v2/sources/{namespace}/parse-ids`).
 pub async fn parse_source_ids(
@@ -244,6 +259,7 @@ pub async fn parse_source_ids(
     namespace: &str,
     texts: &[(Option<String>, String)],
 ) -> Result<ParsedSourceIds, String> {
+    let namespace = source_namespace(namespace)?;
     let path = format!("/v2/sources/{namespace}/parse-ids");
     let mut parsed = ParsedSourceIds::default();
     let mut seen = HashSet::new();

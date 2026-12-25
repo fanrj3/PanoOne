@@ -118,7 +118,7 @@
     },
     "area": {
       "title": "元信息采集",
-      "description": "选择 Google 或 Mapillary，确定地理范围，把元信息保存为一条任务数据。"
+      "description": "选择已启用的数据源，确定地理范围，将元信息保存为一条任务数据。"
     },
     "activity": {
       "title": "\u6d3b\u52a8",
@@ -370,14 +370,14 @@
     "outputSizeInvalid": "请输入完整整数：宽度范围 1–{widthMax}，高度范围 1–{heightMax}。",
     "applyOutputSize": "应用输出尺寸",
     "providerSettings": "按来源设置下载参数",
-    "providerSettingsHelp": "分别保存 Google 和 Mapillary 的设置。每次下载使用元信息批次对应来源的参数。",
+    "providerSettingsHelp": "每个数据源单独保存设置。下载时使用当前元信息批次所属数据源的参数。",
     "customOutputBounds": "限制输出尺寸",
     "maxOutputWidth": "最大宽度",
     "maxOutputHeight": "最大高度",
     "lockAspectRatio": "锁定宽高比例为 2 : 1",
     "outputRatioInvalid": "2:1 比例需要偶数宽度，高度需要为宽度一半的整数。",
     "sourceIdTemplate": "影像 ID",
-    "sourceIdTemplateHelp": "使用 Mapillary 影像 ID 命名每个文件。",
+    "sourceIdTemplateHelp": "使用数据源提供的影像 ID 命名每个文件。",
     "mapillaryProfiles": {
       "quick-preview": "下载 1024 规格影像，快速检查内容",
       "balanced": "下载 2048 规格影像，适合日常使用",

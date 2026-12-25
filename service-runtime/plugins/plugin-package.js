@@ -133,6 +133,12 @@ export async function readPluginPackage(dir, { bundled = false } = {}) {
   }
   if (!bundled) {
     (manifest.contributes?.sources ?? []).forEach((source, index) => {
+      const { namespace } = source;
+      if (namespace === "google" || namespace in Object.prototype
+          || (namespace === "gsv" && manifest.id !== "panoone.gsv")
+          || (namespace === "mapillary" && manifest.id !== "panoone.mapillary")) {
+        problems.push({ code: "reserved_namespace", path: `contributes.sources[${index}].namespace`, detail: "reserved source name" });
+      }
       if (source.legacyProvider) problems.push({ code: "legacy_provider", path: `contributes.sources[${index}].legacyProvider`, detail: "only bundled plugins may map legacy providers" });
     });
   }

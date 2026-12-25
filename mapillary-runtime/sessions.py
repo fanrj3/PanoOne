@@ -28,8 +28,8 @@ from metadata_groups import sample_groups, relation_document, preview_groups, va
 from operation_geometry import (shape_buffer_preview, shape_bounds, shape_collection, shape_geometries,
                                 shape_preview, shape_vertex_count)
 from operations import catalog, execute_steps, final_split_field, load_custom_operations, normalize_steps
-from project_manifest import (PROJECT_VERSION, apply_source_identity, back_up_legacy_manifest, bundled_pin,
-                              migrate_manifest, pin_import_source, require_bundled_pin, restore_manifest)
+from project_manifest import (PROJECT_VERSION, acquisition_source_pins, apply_source_identity, back_up_legacy_manifest,
+                              bundled_pin, migrate_manifest, pin_import_source, require_bundled_pin, restore_manifest)
 from record_schema import validate_namespace, validate_plugin_record
 from session_paths import directory_name, named_directory, rename_directory, replace_paths, require_idle
 from session_sources import (file_columns, has_region, load_source_records, normalize_record,
@@ -515,6 +515,7 @@ def inspect_session(root, revision="raw", page=1, batch_id=None, *, acquisition_
         return {"workspaceDir": str(root), "manifest": {"id": manifest["id"], "downloads": downloads},
                 "revision": resolved or "", "provider": batch["provider"] if batch else None,
                 "source": public_config(batch["source"]) if batch else None,
+                "sourcePins": acquisition_source_pins(manifest, batch["source"]) if batch else None,
                 "files": {"json": str(directory / "images.json")} if has_revision else {}}
     page = int(page)
     if page < 1:
@@ -961,6 +962,16 @@ def import_session(root, manifest, request, emit):
         raise ValueError("元信息文件已更改，请重新扫描")
     source = {"kind": "import", "inputs": dependencies, "columnMap": column_map or {}, "finishedAt": now()}
     if request.get("pluginRecords") is True:
+        if "regionGeometry" in request:
+            source = {"kind": "area", **region_parameters(request), "finishedAt": now(),
+                      "discoverySettings": request.get("discoverySettings", {})}
+            if request.get("discoveryCompleteness") in ("complete", "partial", "truncated"):
+                source["discoveryCompleteness"] = request["discoveryCompleteness"]
+            if request.get("rangeSourceBatchId"):
+                origin = find_batch(manifest, request["rangeSourceBatchId"])
+                if not has_region(origin["source"]):
+                    raise ValueError("所选批次没有保存范围")
+                source["rangeSourceBatchId"] = origin["id"]
         if isinstance(request.get("sourcePlugin"), dict):
             pin_import_source(manifest, provider, source, request["sourcePlugin"])
         accepted = []
@@ -982,7 +993,21 @@ def import_session(root, manifest, request, emit):
     else:
         for item in original:
             normalize_record(item, provider)
-    batch = create_batch(root, manifest, request, source)
+    if source["kind"] == "area" and request.get("batchId"):
+        batch = find_batch(manifest, request["batchId"])
+        if batch["provider"] != provider or batch["source"]["kind"] != "area":
+            raise ValueError("采集批次与当前数据源不匹配")
+        if batch["source"].get("plugin") and batch["source"]["plugin"] != source.get("plugin"):
+            raise ValueError("采集批次与当前插件不匹配")
+        if batch["source"].get("rangeSourceBatchId"):
+            source["rangeSourceBatchId"] = batch["source"]["rangeSourceBatchId"]
+        batch.setdefault("collectionHistory", []).append({"directory": batch["directory"], "source": batch["source"],
+                                                         "status": batch["status"], "rawRevision": batch["rawRevision"]})
+        batch["source"] = source
+        manifest["activeBatchId"] = batch["id"]
+        manifest["rawRevision"] = batch["rawRevision"]
+    else:
+        batch = create_batch(root, manifest, request, source)
     publish_raw(root, manifest, batch, original, "completed", emit=emit)
     return batch
 
@@ -1263,10 +1288,13 @@ def prepare_download(root, manifest, request):
     directory, revision, category = result_directory(root, manifest, request.get("revision", "raw"))
     input_entry = revision_entry(manifest, revision)
     provider = input_entry["provider"]
-    if provider not in ("google", "mapillary"):
-        raise ValueError("此来源需要插件采集执行引擎")
-    plugin_id = find_batch(manifest, input_entry["batchId"])["source"].get("plugin")
-    if plugin_id:
+    source = find_batch(manifest, input_entry["batchId"])["source"]
+    plugin_id = source.get("plugin")
+    mode = request.get("mode", request.get("executionMode", "local"))
+    uses_acquisition = mode == "local" and request.get("engine") == "acquisition"
+    if uses_acquisition and source.get("sha256"):
+        acquisition_source_pins(manifest, source)
+    elif plugin_id and provider in ("google", "mapillary"):
         require_bundled_pin(manifest, plugin_id)
     records = read_json(directory / "images.json")
     if not records:
@@ -1278,10 +1306,10 @@ def prepare_download(root, manifest, request):
         raise ValueError("下载配置必须为对象")
     if config.get("provider", provider) != provider:
         raise ValueError("下载配置来源与元信息批次来源不一致")
-    mode = request.get("mode", request.get("executionMode", "local"))
     if mode not in ("local", "distributed"):
         raise ValueError("下载方式必须为 local 或 distributed")
-    uses_acquisition = mode == "local" and request.get("engine") == "acquisition"
+    if provider not in ("google", "mapillary") and not uses_acquisition:
+        raise ValueError("此来源需要插件采集执行引擎")
     acquisition_execution = request.get("acquisitionExecution", "local")
     if uses_acquisition and acquisition_execution not in ("local", "p4"):
         raise ValueError("采集执行方式必须为 local 或 p4")

@@ -325,7 +325,7 @@ export const ActivityDatasetView = memo(function ActivityDatasetView({
                       </Badge>
                       {row.failureCategory ? <small>{failureCategoryLabels[row.failureCategory] ?? row.failureCategory}</small> : null}
                     </TableCell>
-                    <TableCell><code>{row.sourceId || row.panoid || "\u2014"}</code><small>{row.provider === "mapillary" ? "Mapillary" : "Google Street View"}</small></TableCell>
+                    <TableCell><code>{row.sourceId || row.panoid || "\u2014"}</code><small>{row.provider === "mapillary" ? "Mapillary" : row.provider === "google" ? "Google Street View" : row.provider}</small></TableCell>
                     <TableCell>{row.year ? (row.month ? `${row.year}-${row.month}` : row.year) : "\u2014"}</TableCell>
                     <TableCell>{row.lat && row.lon ? <><span>{row.lat},</span><span>{row.lon}</span></> : "\u2014"}</TableCell>
                     <TableCell>

@@ -118,7 +118,7 @@
     },
     "area": {
       "title": "Obtener metadatos",
-      "description": "Elige Google o Mapillary, define el área y guarda los metadatos como un único conjunto de tarea."
+      "description": "Elige un origen habilitado, define el área y guarda los metadatos como un único conjunto de tarea."
     },
     "activity": {
       "title": "Actividad",
@@ -370,14 +370,14 @@
     "outputSizeInvalid": "Introduce enteros: ancho de 1 a {widthMax}, alto de 1 a {heightMax}.",
     "applyOutputSize": "Aplicar dimensiones",
     "providerSettings": "Ajustes de descarga por origen",
-    "providerSettingsHelp": "Guarda los ajustes de Google y Mapillary por separado. Cada descarga usa los ajustes del origen de su lote de metadatos.",
+    "providerSettingsHelp": "Guarda los ajustes de cada origen por separado. Cada descarga usa los ajustes del origen de su lote de metadatos.",
     "customOutputBounds": "Limitar dimensiones de salida",
     "maxOutputWidth": "Ancho máximo",
     "maxOutputHeight": "Alto máximo",
     "lockAspectRatio": "Fijar la proporción ancho : alto en 2 : 1",
     "outputRatioInvalid": "Para una imagen 2:1, introduce un ancho par y una altura entera igual a la mitad del ancho.",
     "sourceIdTemplate": "ID de imagen",
-    "sourceIdTemplateHelp": "Usa el ID de imagen de Mapillary como nombre de archivo.",
+    "sourceIdTemplateHelp": "Usa el ID de imagen del origen como nombre de archivo.",
     "mapillaryProfiles": {
       "quick-preview": "Imágenes de 1024 para una revisión rápida",
       "balanced": "Imágenes de 2048 para descargas habituales",

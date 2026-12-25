@@ -118,7 +118,7 @@
     },
     "area": {
       "title": "メタデータ取得",
-      "description": "Google または Mapillary を選択し、範囲を決めてメタデータを 1 つのタスクデータとして保存します。"
+      "description": "有効な取得元を選択し、範囲を決めてメタデータを 1 つのタスクデータとして保存します。"
     },
     "activity": {
       "title": "\u30a2\u30af\u30c6\u30a3\u30d3\u30c6\u30a3",
@@ -370,14 +370,14 @@
     "outputSizeInvalid": "整数を入力してください：幅は 1–{widthMax}、高さは 1–{heightMax}。",
     "applyOutputSize": "寸法を適用",
     "providerSettings": "取得元ごとのダウンロード設定",
-    "providerSettingsHelp": "Google と Mapillary の設定を個別に保存します。各ダウンロードにはメタデータのバッチの取得元に対応する設定を使用します。",
+    "providerSettingsHelp": "取得元ごとに設定を保存します。各ダウンロードにはメタデータのバッチの取得元に対応する設定を使用します。",
     "customOutputBounds": "出力寸法の上限を指定",
     "maxOutputWidth": "最大幅",
     "maxOutputHeight": "最大高さ",
     "lockAspectRatio": "幅と高さの比率を 2 : 1 に固定",
     "outputRatioInvalid": "2:1 の場合、幅は偶数、高さは幅の半分の整数を入力してください。",
     "sourceIdTemplate": "画像 ID",
-    "sourceIdTemplateHelp": "Mapillary の画像 ID をファイル名に使用します。",
+    "sourceIdTemplateHelp": "取得元の画像 ID をファイル名に使用します。",
     "mapillaryProfiles": {
       "quick-preview": "1024 の画像で内容をすばやく確認",
       "balanced": "日常のダウンロードに 2048 の画像を使用",

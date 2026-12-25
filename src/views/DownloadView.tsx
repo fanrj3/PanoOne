@@ -25,6 +25,7 @@ import { downloadFeedbackOwner } from "../lib/downloadFeedbackOwner";
 import { samplePanoid } from "../lib/onboarding";
 import { openDownloadedImage } from "../lib/downloadedImage";
 import { SourceSettings } from "./SourceSettings";
+import { useAcquisitionFields } from "./SourceSettingFields";
 import { DownloadWorkspaceField } from "./DownloadWorkspaceField";
 import type { DownloadController } from "../controllers/downloadController";
 import { workersRuntimeStore } from "../controllers/workersController";
@@ -348,6 +349,7 @@ const DownloadSetup = memo(function DownloadSetup({
   onPreloadPreferences,
 }: DownloadSetupProps) {
   const { download, navigation } = resource;
+  const { fields, ready: settingsReady } = useAcquisitionFields(sourcePlugins, config, onSetConfig, language);
 
   return (
     <section className="download-setup" aria-labelledby="download-setup-title">
@@ -357,7 +359,9 @@ const DownloadSetup = memo(function DownloadSetup({
         <h2 id="download-setup-title">{download.newDownload}</h2>
       </div>
       <FieldGroup className="download-field-group">
-        <SourceSettings config={config} sourcePlugins={sourcePlugins} onSetConfig={onSetConfig} language={language} onOpenMetadata={() => onNavigate("metadata")} />
+        <SourceSettings config={config} sourcePlugins={sourcePlugins} onSetConfig={onSetConfig} language={language}
+          onOpenMetadata={() => onNavigate("metadata")} />
+        {fields}
         {/* One save location: the folder the images go to. A chosen workspace decides it (<root>/<name>/images) and is
             changed in the closed disclosure under it; without one, the folder is typed or picked here. */}
         <Field>
@@ -376,7 +380,10 @@ const DownloadSetup = memo(function DownloadSetup({
               </Button>
             )}
           </div>
-          <LanDownloadNotice language={language} gsv={config.provider === "google"} />
+          {config.provider === "google" || config.provider === "mapillary"
+            ? <LanDownloadNotice language={language} gsv={config.provider === "google"} />
+            : <FieldDescription>{{ zh: "外部 ID 下载由本机执行。", en: "External ID downloads run on this device.",
+              es: "Los ID externos se descargan en este equipo.", ja: "外部 ID の画像はこの端末で取得します。" }[language]}</FieldDescription>}
         </Field>
         <DownloadWorkspaceField
           config={config}
@@ -402,7 +409,8 @@ const DownloadSetup = memo(function DownloadSetup({
         </Field>}
         {!(config.provider === "mapillary" && config.mapillary.bbox) && <Field>
           <div className="field-label-row">
-            <FieldLabel htmlFor="inline-panoids">{config.provider === "mapillary" ? download.pasteMapillaryIds : download.pastePanoids}</FieldLabel>
+            <FieldLabel htmlFor="inline-panoids">{config.provider === "mapillary" ? download.pasteMapillaryIds
+              : config.provider === "google" ? download.pastePanoids : "ID"}</FieldLabel>
             {!hasSources && config.provider === "google" ? (
               <Button className="sample-button" type="button" size="sm" variant="ghost" onClick={() => onSetConfig({ ...config, inlinePanoids: samplePanoid })}>
                 <ClipboardCheck size={16} /> {download.trySample}
@@ -415,7 +423,8 @@ const DownloadSetup = memo(function DownloadSetup({
             className="panoid-textarea resize-y"
             value={config.inlinePanoids}
             onChange={(event) => onSetConfig({ ...config, inlinePanoids: event.target.value })}
-            placeholder={config.provider === "mapillary" ? download.mapillaryPlaceholder : download.pastePlaceholder}
+            placeholder={config.provider === "mapillary" ? download.mapillaryPlaceholder
+              : config.provider === "google" ? download.pastePlaceholder : undefined}
             aria-invalid={!parseResult && parseError ? true : undefined}
             aria-describedby={!parseResult && parseError ? "inline-panoids-error" : undefined}
           />
@@ -427,10 +436,10 @@ const DownloadSetup = memo(function DownloadSetup({
         {readiness}
         <DownloadLaunchActions
           busy={busy}
-          canStart={canStart}
+          canStart={canStart && settingsReady}
           blockedReason={blockedReason}
           runtimeStore={runtimeStore}
-          canResume={workMode === "local" && canResume}
+          canResume={workMode === "local" && canResume && settingsReady}
           startDownload={startDownload}
           resumeDownload={resumeDownload}
           resource={resource}
@@ -639,7 +648,7 @@ export const DownloadView = memo(function DownloadView({
     parseError,
   } = controller;
   const canResume = Boolean(preflight?.resumableCheckpoint || preflight?.resumableAcquisition);
-  const sourceAvailable = sourceOptions(sourcePlugins, language, "image").some(({ provider }) => provider === config.provider);
+  const sourceAvailable = sourceOptions(sourcePlugins, language, "ids").some(({ provider }) => provider === config.provider);
   const canStartWithMode = sourceAvailable && canStart && (workMode !== "worker" || workerUrl.trim().length > 0);
 
   const { download, feedback, runStatus } = resource;

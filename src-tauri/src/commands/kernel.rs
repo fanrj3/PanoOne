@@ -22,6 +22,12 @@ fn route_allowed(method: &str, path: &str) -> bool {
     }
     let under = |prefix: &str| route == prefix || route.starts_with(&format!("{prefix}/"));
     let segments: Vec<&str> = route.split('/').collect();
+    let valid_source = |name: &str| crate::kernel_api::source_namespace(name).is_ok();
+    let source_detail = matches!(segments.as_slice(), ["", "v2", "sources", name] if valid_source(name));
+    let source_action = matches!(segments.as_slice(), ["", "v2", "sources", name, "estimate" | "discover" | "parse-ids"] if valid_source(name));
+    let valid_job = |id: &str| id.len() == 36 && uuid::Uuid::parse_str(id).is_ok();
+    let discovery_job = matches!(segments.as_slice(), ["", "v2", "discovery", "jobs", id] if valid_job(id));
+    let cancel_discovery = matches!(segments.as_slice(), ["", "v2", "discovery", "jobs", id, "cancel"] if valid_job(id));
     let acquisition = matches!(segments.as_slice(), ["", "v2", "projects", _, "acquisitions"]);
     let standalone_acquisition = matches!(route, "/v2/acquisitions" | "/v2/acquisitions/find");
     let credential_check = matches!(segments.as_slice(), ["", "v2", "credentials", namespace, id, "check"]
@@ -44,10 +50,10 @@ fn route_allowed(method: &str, path: &str) -> bool {
             if !action.is_empty() && sha256.len() == 64 && sha256.chars().all(|c| c.is_ascii_hexdigit()))
     };
     match method {
-        "GET" => route == "/v2/status" || route == "/v2/policy" || route == "/v2/sources" || under("/v2/plugins") || under("/v2/approvals") || task || credential_status
+        "GET" => route == "/v2/status" || route == "/v2/policy" || route == "/v2/sources" || source_detail || discovery_job || under("/v2/plugins") || under("/v2/approvals") || task || credential_status
             || matches!(route, "/v2/nodes/pairing" | "/v2/nodes/executors" | "/v2/postprocessors"),
         "POST" => route == "/v2/plugins/installs" || decision("/v2/plugins/installs") || decision("/v2/approvals") || plugin_control || acquisition || standalone_acquisition || task_control || credential_check
-            || matches!(route, "/v2/nodes/pairing/open" | "/v2/nodes/pairing/close" | "/v2/sources/gsv/estimate") || node_control,
+            || matches!(route, "/v2/nodes/pairing/open" | "/v2/nodes/pairing/close") || node_control || source_action || cancel_discovery,
         "DELETE" => (under("/v2/plugins") && !under("/v2/plugins/installs") && route != "/v2/plugins") || withdraw(),
         _ => false,
     }
@@ -112,6 +118,12 @@ mod tests {
             ("GET", "/v2/plugins"),
             ("GET", "/v2/plugins/test.fake-source/settings"),
             ("GET", "/v2/sources"),
+            ("GET", "/v2/sources/street-view"),
+            ("POST", "/v2/sources/street-view/discover"),
+            ("POST", "/v2/sources/street-view/estimate"),
+            ("POST", "/v2/sources/street-view/parse-ids"),
+            ("GET", "/v2/discovery/jobs/2b1c5f0e-0f7a-4a53-9a43-1c2d3e4f5a6b"),
+            ("POST", "/v2/discovery/jobs/2b1c5f0e-0f7a-4a53-9a43-1c2d3e4f5a6b/cancel"),
             ("GET", "/v2/postprocessors"),
             ("POST", "/v2/sources/gsv/estimate"),
             ("POST", "/v2/credentials/example/token/check"),
@@ -152,6 +164,11 @@ mod tests {
             ("POST", "/v2/tokens"),
             ("PUT", "/v2/credentials/example/token"),
             ("POST", "/v2/sources/example/lookup"),
+            ("POST", "/v2/sources/example.other/discover"),
+            ("POST", "/v2/sources/1source/estimate"),
+            ("GET", "/v2/sources/street-view/discover"),
+            ("GET", "/v2/discovery/jobs/invalid"),
+            ("POST", "/v2/discovery/jobs/2b1c5f0e-0f7a-4a53-9a43-1c2d3e4f5a6b/retry"),
             ("POST", "/v2/approvals"),
             ("POST", "/v2/tasks/task-1/delete"),
             ("GET", "/v2/tasks/task-1/pause"),

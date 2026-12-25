@@ -5,6 +5,7 @@ import { lstat, mkdir, readFile, realpath, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { acquisitionOutputFiles, automaticAcquisitionWorkers, executeAcquisitionLease, reusableAcquisitionOutput, writeAcquisitionFailures, writeAcquisitionManifest, writeAcquisitionOutput } from "./acquisition-execution.js";
+import { legacyAcquisitionSettings } from "./acquisition-settings.js";
 import { redactText } from "../observability/redaction.js";
 import { validateCollectionProxy } from "../network-proxy.js";
 import { importIndexedImages } from "./worker-process.js";
@@ -115,6 +116,7 @@ async function readProjectInput({ metadata, projectId, workspaceDir, revision, c
   const rows = JSON.parse(await readFile(path, { encoding: "utf8", signal }));
   if (!Array.isArray(rows)) throw taskError("revision records must be a JSON array", "invalid_revision");
   return { namespace, rows, revision: inspection.revision, missing: [], projectRoot: root,
+    projectPlugin: inspection.source?.plugin, sourcePins: inspection.sourcePins,
     downloads: inspection.manifest.downloads ?? [] };
 }
 
@@ -258,11 +260,14 @@ async function runAcquisition({
     ?? await plugins.resolveAcquisition(input.namespace, { assets, acquireSettings: settings }, { signal });
   if (resolution.perRecord) throw taskError("this acquisition requires per-record templates", "per_record_plan_unsupported", 501);
   const { source, templates } = resolution;
+  // 恢复下载时沿用生成计划时已校验的参数与默认值。
+  settings = resolution.acquireSettings ?? settings;
   if (input.identity?.sha256 && source.sha256 !== input.identity.sha256) {
     throw taskError("source package changed between ID lookup and acquisition", "source_package_changed", 409);
   }
-  if (templates.some((template) => template.fetch.strategy === "plugin")) {
-    throw taskError("this acquisition requires a plugin executor", "plugin_executor_unavailable", 501);
+  if (input.projectPlugin && (input.projectPlugin !== source.plugin || source.namespace !== input.namespace
+      || (input.sourcePins && !input.sourcePins.some(pin => pin.version === source.version && pin.sha256 === source.sha256)))) {
+    throw taskError("source plugin does not match the selected project records", "source_package_changed", 409);
   }
   if (!binding && !ids && !checkpoint.legacyIndexScanned && execution.mode === "local" && !execution.overwrite
       && source.legacyProvider === "mapillary" && templates.length === 1 && templates[0].asset.kind === "image") {
@@ -610,12 +615,18 @@ export function createProjectAcquisitionManager({
     submitIds: (body) => submit(null, body),
     findIds(body) {
       const { input } = prepare(null, body);
-      // Desktop tasks saved before this option used the default of six in
-      // their profile but did not include it in the persisted settings.
-      const { metadataRetries, ...previousSettings } = input.settings;
-      const previousInput = metadataRetries === 6 ? { ...input, settings: previousSettings } : null;
+      const inputs = [input];
+      const legacy = legacyAcquisitionSettings(input.settings);
+      if (legacy) inputs.push({ ...input, settings: legacy });
+      // 早期桌面端使用默认的六次重试时会省略 metadataRetries。
+      if (input.settings.metadataRetries === 6) {
+        for (const candidate of inputs.slice()) {
+          const { metadataRetries, ...settings } = candidate.settings;
+          inputs.push({ ...input, settings });
+        }
+      }
       const task = [...tasks.values()].reverse().find((candidate) => candidate.input.ids
-        && (isDeepStrictEqual(candidate.input, input) || (previousInput && isDeepStrictEqual(candidate.input, previousInput))));
+        && inputs.some(value => isDeepStrictEqual(candidate.input, value)));
       return task ? snapshot(task) : null;
     },
     list: () => [...tasks.values()].map(snapshot),

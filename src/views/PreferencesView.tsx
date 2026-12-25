@@ -64,6 +64,7 @@ import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ImageSizeSettings } from "./ImageSizeSettings";
+import { useAcquisitionFields } from "./SourceSettingFields";
 import { NetworkProxySettings } from "./NetworkProxySettings";
 import { HelpTip } from "./SessionIndicators";
 import { MapillaryCredentialField } from "../components/MapillaryCredentialField";
@@ -98,7 +99,8 @@ function profileSettingsSummary(settings: ProfileSettings & { mapillary?: JobCon
   const output = settings.resizeWidth && settings.resizeHeight
     ? `${provider === "mapillary" ? "≤ " : ""}${settings.resizeWidth}×${settings.resizeHeight}`
     : labels.keepSourceSize;
-  const source = settings.sourceSizeMode === "auto" ? labels.sourceSizeAuto : `${labels.sourceSizeManual} · ${provider === "mapillary" ? `Mapillary ${settings.mapillary?.imageSize ?? settings.mapillaryImageSize ?? "2048"}` : `${labels.googleZoom} ${settings.zoom}`}`;
+  const source = provider !== "mapillary" && provider !== "google" ? provider
+    : settings.sourceSizeMode === "auto" ? labels.sourceSizeAuto : `${labels.sourceSizeManual} · ${provider === "mapillary" ? `Mapillary ${settings.mapillary?.imageSize ?? settings.mapillaryImageSize ?? "2048"}` : `${labels.googleZoom} ${settings.zoom}`}`;
   return `${source} · ${output} · ${formatTemplate(labels.workersCount, { n: settings.workers })} · JPEG ${settings.jpegQuality}${provider === "google" && settings.saveDepthMaps ? " · PNG" : ""}${provider === "google" && settings.saveDepthMapMetadata ? " · JSON" : ""}`;
 }
 
@@ -173,14 +175,16 @@ function SourceDownloadPreferences({
   const [profileIssue, setProfileIssue] = useState("");
   const [numericResetRevision, setNumericResetRevision] = useState(0);
   const config = downloadConfigForProvider(workspaceConfig, editingProvider);
+  const { fields, options: sourceSizes } = useAcquisitionFields(sourcePlugins, config, onSetWorkspaceConfig, language);
   const profileState = { ...workspaceProfileState, activeProfileId: config.activeDownloadProfileId ?? "custom" };
   const builtInProfiles = builtInProfilesForProvider(editingProvider);
-  const templatePresets = editingProvider === "google" ? googleTemplatePresets
-    : [{ key: "compact" as const, value: "{source_id}.jpg" }];
+  const templatePresets = editingProvider === "google"
+    ? googleTemplatePresets.map(preset => ({ ...preset, ...preferencesLabels.templatePresets[preset.key] }))
+    : [{ key: "compact", value: "{source_id}.jpg", label: preferencesLabels.sourceIdTemplate, description: preferencesLabels.sourceIdTemplateHelp }];
   const knownTokens = new Set(["lat", "lon", "year", "month", "panoid", "heading", "zoom", "provider", "source_id"]);
-  const allowedTemplateTokens = (editingProvider === "mapillary"
-    ? ["source_id", "provider", "lat", "lon", "year", "month", "heading"]
-    : ["panoid", "provider", "source_id", "lat", "lon", "year", "month", "heading", "zoom"]).map((token) => "{" + token + "}");
+  const allowedTemplateTokens = (editingProvider === "google"
+    ? ["panoid", "provider", "source_id", "lat", "lon", "year", "month", "heading", "zoom"]
+    : ["source_id", "provider", "lat", "lon", "year", "month", "heading"]).map((token) => "{" + token + "}");
   const unknownTemplateTokens = [...config.namingTemplate.matchAll(/\{([^}]+)\}/g)]
     .map((match) => match[1]).filter((token) => !knownTokens.has(token));
   const onSetConfig: Dispatch<SetStateAction<JobConfig>> = (update) => {
@@ -451,8 +455,10 @@ function SourceDownloadPreferences({
             <Collapsible className="preferences-disclosure">
               <CollapsibleTrigger asChild><Button type="button" variant="outline" className="preferences-disclosure-trigger"><ChevronDown size={15} />{preferencesLabels.image}</Button></CollapsibleTrigger>
               <CollapsibleContent><section className="preference-section">
+                {fields}
                 <ImageSizeSettings
                   key={editingProvider}
+                  sourceSizes={sourceSizes}
                   resetKey={`${editingProvider}-${numericResetRevision}`}
                   config={config}
                   labels={preferencesLabels}
@@ -485,14 +491,14 @@ function SourceDownloadPreferences({
                     </CardTitle>
                     <HelpTip label={`${preferencesLabels.namingHelp} ${preferencesLabels.tokens} ${allowedTemplateTokens.join(" ")}`} name={preferencesLabels.namingTemplate} />
                   </div>
-                  <Badge variant="secondary">{selectedTemplatePreset ? (editingProvider === "mapillary" ? preferencesLabels.sourceIdTemplate : preferencesLabels.templatePresets[selectedTemplatePreset.key].label) : preferencesLabels.customTemplate}</Badge>
+                  <Badge variant="secondary">{selectedTemplatePreset?.label ?? preferencesLabels.customTemplate}</Badge>
                 </CardHeader>
                 <CardContent className="template-builder-content">
                 <Item className="template-preview" variant="muted" size="xs"><ItemContent><ItemTitle>{preferencesLabels.preview}</ItemTitle><ItemDescription><code>{namingPreview}</code></ItemDescription></ItemContent></Item>
                 <Field>
                   <div className="flex items-center gap-1">
                     <FieldLabel htmlFor={`${sectionId}-naming-preset`}>{preferencesLabels.namingPreset}</FieldLabel>
-                    <HelpTip name={preferencesLabels.namingPreset} label={selectedTemplatePreset ? (editingProvider === "mapillary" ? preferencesLabels.sourceIdTemplateHelp : preferencesLabels.templatePresets[selectedTemplatePreset.key].description) : preferencesLabels.customTemplateDescription} />
+                    <HelpTip name={preferencesLabels.namingPreset} label={selectedTemplatePreset?.description ?? preferencesLabels.customTemplateDescription} />
                   </div>
                   <Select value={selectedTemplatePreset?.key ?? "custom"} onValueChange={(presetKey) => {
                     const preset = templatePresets.find((item) => item.key === presetKey);
@@ -501,7 +507,7 @@ function SourceDownloadPreferences({
                   }}>
                     <SelectTrigger id={`${sectionId}-naming-preset`} className="w-full"><SelectValue /></SelectTrigger>
                     <SelectContent position="popper"><SelectGroup>
-                      {templatePresets.map((preset) => <SelectItem key={preset.key} value={preset.key}>{editingProvider === "mapillary" ? preferencesLabels.sourceIdTemplate : preferencesLabels.templatePresets[preset.key].label}</SelectItem>)}
+                      {templatePresets.map((preset) => <SelectItem key={preset.key} value={preset.key}>{preset.label}</SelectItem>)}
                       <SelectItem value="custom">{preferencesLabels.customTemplate}</SelectItem>
                     </SelectGroup></SelectContent>
                   </Select>
@@ -685,7 +691,7 @@ export function PreferencesView(props: PreferencesViewProps) {
       <div className="preferences-workbench-body preferences-layout"><div className="preferences-main">
         <section id={`${sectionId}-download`} hidden={category !== "download"} aria-label={preferencesLabels.downloadCategory} className="preferences-category-content">
           {options.length > 0 || depthEnabled ? <>
-            {options.map(({ provider, pluginId, label }) => <PluginSettingsSection key={pluginId} id={pluginId} label={label} target={pluginSettingsTarget}>
+            {options.map(({ provider, pluginId, label }) => <PluginSettingsSection key={provider} id={pluginId} label={label} target={pluginSettingsTarget}>
               <SourceDownloadPreferences {...props} provider={provider} providerName={label} />
             </PluginSettingsSection>)}
             {depthEnabled && <PluginSettingsSection id="panoone.gsv-depth" label={pluginText.depth} target={pluginSettingsTarget}>

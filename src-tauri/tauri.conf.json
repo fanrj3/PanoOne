@@ -180,7 +180,10 @@
       "../service-runtime/plugins/egress-gateway.js": "service-runtime/plugins/egress-gateway.js",
       "../service-runtime/plugins/egress-gateway-worker.js": "service-runtime/plugins/egress-gateway-worker.js",
       "../service-runtime/plugins/checkpoints.js": "service-runtime/plugins/checkpoints.js",
+      "../service-runtime/plugins/discovery-checkpoint.js": "service-runtime/plugins/discovery-checkpoint.js",
       "../schemas/plugin-manifest-1.json": "schemas/plugin-manifest-1.json",
+      "../schemas/ppp-1.json": "schemas/ppp-1.json",
+      "../schemas/record-1.json": "schemas/record-1.json",
       "../schemas/fetch-plan-1.json": "schemas/fetch-plan-1.json",
       "../schemas/node-p4-1.json": "schemas/node-p4-1.json",
       "../service-runtime/metadata/manager.js": "service-runtime/metadata/manager.js",
@@ -189,10 +192,8 @@
       "../service-runtime/metadata/desktop.js": "service-runtime/metadata/desktop.js",
       "../service-runtime/util/": "service-runtime/util/",
       "../mcp/dist/": "mcp/",
-      "../docs/guides/agent-metadata-modules.md": "docs/guides/agent-metadata-modules.md",
-      "../docs/guides/mcp-desktop-flows.md": "docs/guides/mcp-desktop-flows.md",
-      "../docs/guides/metadata-extension-development.md": "docs/guides/metadata-extension-development.md",
-      "../docs/guides/metadata-group-selection.md": "docs/guides/metadata-group-selection.md",
+      "../docs/guides/*.md": "docs/guides/",
+      "../examples/local-images/README.md": "examples/local-images/README.md",
       "../examples/metadata-operations/image_type_note.py": "examples/metadata-operations/image_type_note.py"
     },
     "icon": [

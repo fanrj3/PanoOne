@@ -4,7 +4,7 @@
 // `restartWindowMs` before it is suspended.
 import { spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
-import { isAbsolute, join, resolve } from "node:path";
+import { isAbsolute, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 import { PluginCallError, PppConnection, PPP_LIMITS, PPP_MAX_LINE_BYTES, PPP_PROTOCOL_VERSION } from "./ppp-connection.js";
@@ -45,8 +45,8 @@ export function pluginEnvironment({ pluginId, paths, extra = {}, source = proces
     USERPROFILE: paths.data,
     PYTHONUTF8: "1",
     PYTHONIOENCODING: "utf-8",
-    // Keeps bytecode out of the plugin directory, whose files are verified against the manifest.
-    PYTHONPYCACHEPREFIX: join(paths.cache, "pycache"),
+    // 读取 Python 环境中已有的字节码，同时保持插件目录与文件清单一致。
+    PYTHONDONTWRITEBYTECODE: "1",
   }, extra);
   return env;
 }
@@ -115,7 +115,12 @@ export class PluginProcess extends EventEmitter {
     super();
     this.#descriptor = descriptor;
     this.#options = options;
-    this.#timing = { ...DEFAULT_TIMING, ...options.timing };
+    this.#timing = {
+      ...DEFAULT_TIMING,
+      initializeTimeoutMs: process.platform === "win32" && descriptor.runtime.type === "python"
+        ? 30_000 : DEFAULT_TIMING.initializeTimeoutMs,
+      ...options.timing,
+    };
   }
 
   get id() { return this.#descriptor.id; }

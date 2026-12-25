@@ -30,6 +30,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import Ajv2020 from "ajv/dist/2020.js";
 import { writeFile } from "atomically";
 
+import { pluginAcquisitionSettings, resolvedAcquisitionSettings } from "../distributed/acquisition-settings.js";
 import { CheckpointRouter } from "./checkpoints.js";
 import { ContributionRegistry } from "./contributions.js";
 import { EgressGateway } from "./egress-gateway.js";
@@ -57,6 +58,12 @@ export const DRAIN_MODES = Object.freeze(["finish", "pause"]);
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
+// 独立安装包省略 legacyProvider，官方街景插件仍需沿用已有项目的来源名称。
+function sourceProvider(source, namespace) {
+  if (namespace === "gsv" && source?.pluginId === "panoone.gsv") return "google";
+  return source?.entry.legacyProvider ?? namespace;
+}
+
 export class PluginService extends EventEmitter {
   #installer;
   #configDir;
@@ -70,7 +77,7 @@ export class PluginService extends EventEmitter {
   #manager;
   #pinned = new Map();
   #loaded = new Map();
-  #discoveryValidators = new WeakMap();
+  #settingsValidators = new WeakMap();
   #packageProblems = [];
   #warnings = [];
   #profileSettings = new Set();
@@ -350,10 +357,10 @@ export class PluginService extends EventEmitter {
     return ["valid", "invalid"].includes(result?.status) ? result.status : "unknown";
   }
 
-  /** The data engine's provider name for a source's records: its bundled plugin's `legacyProvider`, else the namespace. */
+  /** 数据引擎和项目中使用的来源名称。 */
   async engineProvider(namespace) {
     await this.ready;
-    return this.#registry.get("sources", namespace)?.entry?.legacyProvider ?? namespace;
+    return sourceProvider(this.#registry.get("sources", namespace), namespace);
   }
 
   async #activeSource(namespace) {
@@ -396,6 +403,48 @@ export class PluginService extends EventEmitter {
     throw unreadable();
   }
 
+  async #sourceSettings(source, kind, settings) {
+    const download = kind === "acquisition";
+    const file = download ? source.entry.acquireSettings : source.entry.settings;
+    const namespace = source.name;
+    const pkg = this.#loadedSource(source)?.pkg;
+    if (!pkg) throw new PluginCallError(`source ${namespace} is unavailable`, { category: "plugin_disabled" });
+    if (!isObject(settings) || (download && Object.hasOwn(settings, "plugin") && !isObject(settings.plugin))) {
+      throw new PluginCallError(`${kind} settings must be an object for ${namespace}`, {
+        category: "invalid_data", code: `invalid_${kind}_settings`,
+      });
+    }
+    if (!file && (!download || !Object.hasOwn(settings, "plugin"))) return settings;
+    let validate;
+    if (file) {
+      let validators = this.#settingsValidators.get(pkg);
+      if (!validators) this.#settingsValidators.set(pkg, validators = new Map());
+      validate = validators.get(file);
+      if (!validate) {
+        const schema = await this.#readSourceJson(pkg, file, "settings_schema_changed");
+        try {
+          validate = new Ajv2020({ strict: false, useDefaults: true, ownProperties: true }).compile(schema);
+        } catch {
+          throw new PluginCallError(`source ${namespace} has an invalid ${kind} settings schema`, {
+            category: "invalid_data", code: "invalid_settings_schema",
+          });
+        }
+        validators.set(file, validate);
+      }
+    }
+    const normalized = structuredClone(download ? pluginAcquisitionSettings(settings, validate?.schema) : settings);
+    if (validate && !validate(normalized)) {
+      const issue = validate.errors?.[0];
+      const detail = issue ? ` ${issue.instancePath || "/"} ${issue.message}` : "";
+      throw new PluginCallError(`${kind} settings do not match the schema for ${namespace}${detail}`, {
+        category: "invalid_data", code: `invalid_${kind}_settings`,
+      });
+    }
+    if (!download) return normalized;
+    // 保留现有模板引用的独立字段。新插件可以通过 settings.plugin 访问全部专用参数。
+    return resolvedAcquisitionSettings(settings, normalized);
+  }
+
   async #sourceIdentity(namespace, source) {
     const plugin = source.pluginId;
     const loaded = this.#loadedSource(source);
@@ -412,10 +461,10 @@ export class PluginService extends EventEmitter {
    * `checkpoint` binds a store (see checkpoints.js) to the call's task, for a
    * source that declares `resume: "checkpoint"`; the plugin is told with
    * `params.checkpoint: true`. `network` (`{ mode: "direct" }` or
-   * `{ mode: "manual", url }`) sends a bundled gateway plugin's requests for
+   * `{ mode: "manual", url }`) sends a gateway plugin's requests for
    * this call through that route instead of the controller's.
    */
-  async discover(namespace, params = {}, { signal, timeoutMs, onProgress, onRecords, onSource, scanCache, checkpoint, network } = {}) {
+  async discover(namespace, params = {}, { signal, timeoutMs, onProgress, onRecords, onSource, scanCache, checkpoint, checkpointFor, network } = {}) {
     const record = await this.#activeSource(namespace);
     if (!record.entry.capabilities.discover) {
       throw new PluginCallError(`source ${namespace} does not offer discovery`, { category: "unsupported", code: "discovery_unsupported" });
@@ -424,38 +473,21 @@ export class PluginService extends EventEmitter {
       throw new PluginCallError(`source ${namespace} does not keep checkpoints`, { category: "unsupported", code: "checkpoint_unsupported" });
     }
     const loaded = this.#loadedSource(record);
-    const schemaFile = record.entry.settings;
-    if (schemaFile && loaded) {
-      const { pkg } = loaded;
-      let validators = this.#discoveryValidators.get(pkg);
-      if (!validators) this.#discoveryValidators.set(pkg, validators = new Map());
-      let validate = validators.get(schemaFile);
-      if (!validate) {
-        const schema = await this.#readSourceJson(pkg, schemaFile, "settings_schema_changed");
-        try {
-          validate = new Ajv2020({ strict: false }).compile(schema);
-        } catch {
-          throw new PluginCallError(`source ${namespace} has an invalid discovery settings schema`, {
-            category: "invalid_data", code: "invalid_settings_schema",
-          });
-        }
-        validators.set(schemaFile, validate);
-      }
-      if (!validate(params.settings ?? {})) {
-        throw new PluginCallError(`discovery settings do not match the schema for ${namespace}`, {
-          category: "invalid_data", code: "invalid_discovery_settings",
-        });
+    const settings = await this.#sourceSettings(record, "discovery", params.settings ?? {});
+    if (onSource || checkpointFor) {
+      const identity = await this.#sourceIdentity(namespace, record);
+      onSource?.({ provider: sourceProvider(record, namespace), identity, settings });
+      if (identity && !checkpoint && record.entry.capabilities.discover.resume === "checkpoint") {
+        checkpoint = checkpointFor?.(identity, settings);
       }
     }
-    if (onSource) onSource({ provider: record.entry.legacyProvider ?? namespace,
-      identity: await this.#sourceIdentity(namespace, record) });
     const taskId = typeof params.taskId === "string" ? params.taskId : randomUUID();
-    const callParams = { ...params, taskId, ...(checkpoint ? { checkpoint: true } : {}), namespace, scanCache };
+    const callParams = { ...params, settings, taskId, ...(checkpoint ? { checkpoint: true } : {}), namespace, scanCache };
     const call = (egressToken) => this.#manager.call(record.pluginId, "source.discover", callParams,
       { signal, timeoutMs, onProgress, onRecords, egressToken });
     const pkg = loaded?.pkg;
     const scoped = (network?.mode === "direct" || network?.mode === "manual")
-      && pkg?.bundled && pkg.manifest.permissions?.network?.mode === "gateway";
+      && pkg?.manifest.permissions?.network?.mode === "gateway";
     const unbind = checkpoint ? this.#checkpoints.bind(record.pluginId, taskId, checkpoint) : null;
     try {
       return scoped ? await this.#gateway.withProxy(record.pluginId, network.mode === "direct" ? null : network.url, call) : await call();
@@ -477,7 +509,8 @@ export class PluginService extends EventEmitter {
     if (source.entry.capabilities.estimate !== true) {
       throw new PluginCallError(`source ${namespace} does not offer an estimate`, { category: "unsupported", code: "estimate_unsupported" });
     }
-    return this.#manager.call(source.pluginId, "source.estimate", { namespace, region, settings }, { signal, timeoutMs: 60_000 });
+    const normalized = await this.#sourceSettings(source, "discovery", settings ?? {});
+    return this.#manager.call(source.pluginId, "source.estimate", { namespace, region, settings: normalized }, { signal, timeoutMs: 60_000 });
   }
 
   async lookup(namespace, ids, { signal, onSource, onRecords, network, metadataRetries, forAcquisition = false }) {
@@ -488,7 +521,7 @@ export class PluginService extends EventEmitter {
     }
     const identity = await this.#sourceIdentity(namespace, source);
     signal.throwIfAborted();
-    onSource({ provider: source.entry.legacyProvider ?? namespace, identity });
+    onSource({ provider: sourceProvider(source, namespace), identity });
     if (directIds) {
       onRecords({ records: ids.map((id) => ({ id, source: namespace })) });
       return { missing: [] };
@@ -522,7 +555,8 @@ export class PluginService extends EventEmitter {
     if (!capability || !loaded) {
       throw new PluginCallError(`source ${namespace} does not offer acquisition`, { category: "unsupported", code: "acquisition_unsupported" });
     }
-    const result = await this.#manager.call(source.pluginId, "source.resolve", { namespace, assets, acquireSettings }, options);
+    const settings = await this.#sourceSettings(source, "acquisition", acquireSettings ?? {});
+    const result = await this.#manager.call(source.pluginId, "source.resolve", { namespace, assets, acquireSettings: settings }, options);
     if (loaded !== this.#loadedSource(source) || this.#registry.get("sources", namespace)?.pluginId !== source.pluginId) {
       throw new PluginCallError("source package changed while resolving acquisition", { category: "plugin_disabled", code: "source_package_changed" });
     }
@@ -539,25 +573,50 @@ export class PluginService extends EventEmitter {
     const manifest = loaded.pkg.manifest;
     return {
       ...result,
+      acquireSettings: settings,
       source: {
         namespace,
-        legacyProvider: source.entry.legacyProvider ?? namespace,
+        legacyProvider: sourceProvider(source, namespace),
         plugin: manifest.id,
         version: manifest.version,
         sha256: loaded.packageHash,
         allowedHosts: [...(manifest.permissions?.network?.hosts ?? [])],
+        ...(capability.distributable === false ? { distributable: false } : {}),
         expiringUrls: capability.expiringUrls === true,
       },
     };
   }
 
-  async refreshAcquisition(identity, keys, options = {}) {
+  async #acquisitionSource(identity) {
     const source = await this.#activeSource(identity.namespace);
     const loaded = this.#loadedSource(source);
-    if (source.pluginId !== identity.plugin || loaded?.pkg.manifest.version !== identity.version
+    if (!loaded || source.pluginId !== identity.plugin || loaded.pkg.manifest.version !== identity.version
         || loaded.packageHash !== identity.sha256) {
       throw new PluginCallError("source package changed since acquisition was resolved", { category: "plugin_disabled", code: "source_package_changed" });
     }
+    return source;
+  }
+
+  async acquireAsset(identity, { plan, record, outputPath }, options = {}) {
+    const source = await this.#acquisitionSource(identity);
+    if (plan.fetch.strategy !== "plugin" || !source.entry.capabilities.acquire?.strategies?.includes("plugin")) {
+      throw new PluginCallError("source does not offer plugin acquisition", { category: "unsupported", code: "acquisition_unsupported" });
+    }
+    const result = await this.#callSource(source, "source.acquire", { plan, record, outputPath }, options);
+    if (this.#registry.get("sources", identity.namespace) !== source) {
+      throw new PluginCallError("source package changed during acquisition", { category: "plugin_disabled", code: "source_package_changed" });
+    }
+    if (!isObject(result) || !Array.isArray(result.files) || !result.files.length || result.files.length > 64
+        || result.files.some(path => typeof path !== "string" || !path || path.includes("\0"))
+        || (result.metadata !== undefined && !isObject(result.metadata))
+        || Object.keys(result).some(key => key !== "files" && key !== "metadata")) {
+      throw new PluginCallError("source.acquire returned invalid files or metadata", { category: "invalid_data", code: "invalid_acquisition_result" });
+    }
+    return result;
+  }
+
+  async refreshAcquisition(identity, keys, options = {}) {
+    const source = await this.#acquisitionSource(identity);
     if (source.entry.capabilities.acquire?.expiringUrls !== true) {
       throw new PluginCallError("source does not offer acquisition refresh", { category: "unsupported", code: "refresh_unsupported" });
     }
@@ -567,12 +626,12 @@ export class PluginService extends EventEmitter {
   async #callSource(source, method, params, { network, metadataRetries, ...options }) {
     const call = (egressToken) => this.#manager.call(source.pluginId, method, params, { ...options, egressToken });
     const pkg = this.#loadedSource(source)?.pkg;
-    const scoped = pkg?.bundled && pkg.manifest.runtime.type === "python" && pkg.manifest.permissions?.network?.mode === "gateway"
+    const scoped = pkg?.manifest.permissions?.network?.mode === "gateway"
       && (network?.mode === "direct" || network?.mode === "manual");
     const attempts = Number.isSafeInteger(metadataRetries) ? Math.max(1, metadataRetries) : 1;
     for (let attempt = 1; ; attempt++) {
       options.signal?.throwIfAborted();
-      if (this.#registry.get("sources", params.namespace) !== source) {
+      if (this.#registry.get("sources", source.name) !== source) {
         throw new PluginCallError("source package changed during acquisition", { category: "plugin_disabled", code: "source_package_changed" });
       }
       try {

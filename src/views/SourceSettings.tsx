@@ -11,7 +11,7 @@ const sourceLabels = { zh: "街景来源", en: "Imagery source", es: "Origen de 
 export function SourceSettings({ config, sourcePlugins, onSetConfig, language, onOpenMetadata }: {
   config: JobConfig; sourcePlugins: SourcePluginStatus; onSetConfig: Dispatch<SetStateAction<JobConfig>>; language: Locale; onOpenMetadata: () => void;
 }) {
-  const options = sourceOptions(sourcePlugins, language, "image");
+  const options = sourceOptions(sourcePlugins, language, "ids");
   const selected = options.find(({ provider }) => provider === config.provider);
   const copy = sourcePluginText[language];
   const toast = useToast();

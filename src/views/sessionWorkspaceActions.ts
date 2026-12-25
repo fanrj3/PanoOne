@@ -1,6 +1,7 @@
 import { invoke, isTauri } from "../lib/invoke";
-import { kernelApi } from "../lib/kernelApi";
-import { requireSourcePlugin, sourcePluginText } from "../lib/sourcePlugins";
+import { kernelApi, type DiscoveryJob } from "../lib/kernelApi";
+import { requireSourcePlugin, sourceNamespace, sourcePluginText } from "../lib/sourcePlugins";
+import { usesPluginDiscovery } from "../lib/sourceSettings";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import type { JobConfig } from "../lib/appStorage";
@@ -33,6 +34,7 @@ export type SessionWorkspaceActionsDeps = {
   openProject: (pathValue: string) => Promise<boolean>;
   onBeforeFetch: () => Promise<void>;
   controllerPort: number;
+  setDiscoveryJob: (job: DiscoveryJob | null) => void;
   onNavigate: (view: ActiveView) => void;
   operations: MetadataOperation[];
   setOperations: Dispatch<SetStateAction<MetadataOperation[]>>;
@@ -182,11 +184,13 @@ export function createSessionWorkspaceActions(deps: SessionWorkspaceActionsDeps)
       return { sources: await kernelApi.sources(deps.controllerPort), depth: false, depthDecoder: false };
     }, "region", sourcePluginText[language]);
   }
-  async function fetchSession() {
+  async function fetchSession(discoverySettings: Record<string, unknown> = {}) {
     assertMetadataUnlocked();
     if (!captureBatchId && (!regionGeometry || regionInputError)) throw new Error(regionInputError || text("请提供有效的区域范围。", "Provide a valid area.", "Indica un área válida.", "有効な範囲を指定してください。"));
     const batch = workspaceRef.current?.manifest.batches.find((item) => item.id === captureBatchId);
     const captureProvider = batch?.provider || provider;
+    const pluginSource = Boolean(batch?.source.discoverySettings) || usesPluginDiscovery(captureProvider, discoverySettings);
+    if (batch && pluginSource && !await deps.confirmRecollect(batch.name)) return;
     await checkCollectionSource(captureProvider);
     if (!workspaceRef.current) {
       await createSession();
@@ -197,17 +201,44 @@ export function createSessionWorkspaceActions(deps: SessionWorkspaceActionsDeps)
     if (!batch && !region) throw new Error(text("请提供有效的区域范围。", "Provide a valid area.", "Indica un área válida.", "有効な範囲を指定してください。"));
     let result: MetadataWorkspaceData | undefined;
     try {
-      result = await request("session_fetch", {
+      if (pluginSource) {
+        const geometry = batch ? sourceRegionGeometry(batch.source) : region;
+        if (!geometry) throw new Error(text("该批次缺少采集范围。", "The batch has no saved area.", "El lote no tiene un área guardada.", "バッチに範囲が保存されていません。"));
+        const port = deps.controllerPort;
+        let job = await kernelApi.startDiscovery(port, sourceNamespace(captureProvider), {
+          region: geometry, network: config.network, settings: batch?.source.discoverySettings ?? discoverySettings,
+          project: { workspaceDir: current.workspaceDir, batchId: batch?.id, batchName: batch?.name ?? batchName.trim(),
+            rangeSourceBatchId: !batch && rangeMode === "batch" && rangeSourceBatchId ? rangeSourceBatchId : undefined },
+        });
+        while (["queued", "running", "cancelling"].includes(job.state)) {
+          deps.setDiscoveryJob(job);
+          await new Promise(resolve => setTimeout(resolve, 500));
+          job = await kernelApi.discoveryJob(port, job.jobId);
+        }
+        if (job.state === "cancelled") return;
+        if (job.state !== "completed") throw new Error(job.error?.message || job.state);
+        if (!job.result?.workspace) {
+          const completeness = job.result?.result?.summary?.completeness;
+          if (completeness && completeness !== "complete") throw new Error(text(
+            "仅查询了部分范围，暂未取得影像记录。", "The search was incomplete and returned no images.",
+            "La búsqueda incompleta no devolvió imágenes.", "一部の範囲のみを検索し、画像は取得できませんでした。",
+          ));
+          throw new Error(text("所选范围没有影像记录。", "No imagery was found in the selected area.", "No hay imágenes en el área elegida.", "選択した範囲に画像がありません。"));
+        }
+        result = job.result.workspace;
+      } else result = await request("session_fetch", {
         provider: captureProvider, batchId: batch?.id, batchName: batchName.trim(), resume: Boolean(batch),
         ...(region ? { regionGeometry: region } : {}),
         ...(!batch && rangeMode === "batch" && rangeSourceBatchId ? { rangeSourceBatchId } : {}),
         accessToken: config.mapillary.accessToken, proxyUrl: await resolveNetworkProxy(config.network),
-        ...(!batch ? { workers: config.workers, timeoutSecs: config.requestTimeoutSecs, retries: config.metadataRetries,
+        ...(!batch ? { workers: discoverySettings.workers ?? config.workers,
+          timeoutSecs: discoverySettings.timeoutSecs ?? config.requestTimeoutSecs, retries: discoverySettings.retries ?? config.metadataRetries,
           crawlingDistanceMeters: distance, outdoorOnly, includeHistory,
           ...(captureProvider === "google" ? gsvCollectionRequest(gsvCollection, distance, includeHistory) : {}) } : {}),
         serviceUrl,
       }, { stage: "fetching_metadata" });
     } finally {
+      deps.setDiscoveryJob(null);
       const inspected = result === undefined ? await request("session_inspect", { revision: "raw", batchId: batch?.id }) : result;
       adoptWorkspace(inspected);
       const recoveredBatch = inspected.manifest.batches.find((item) => item.id === (batch?.id ||

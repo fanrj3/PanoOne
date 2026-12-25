@@ -242,7 +242,7 @@ export function applyProfileSettings<TConfig extends Partial<ProfileSettings> & 
   };
 }
 
-export function builtInProfilesForProvider(provider: "google" | "mapillary"): ReadonlyArray<BuiltInWorkflowProfile> {
+export function builtInProfilesForProvider(provider: string): ReadonlyArray<BuiltInWorkflowProfile> {
   if (provider === "google") return builtInProfiles;
   return builtInProfiles.map((profile) => ({
     ...profile,
@@ -261,11 +261,11 @@ export function builtInProfilesForProvider(provider: "google" | "mapillary"): Re
   }));
 }
 
-export function findBuiltInProfile(id: string, provider: "google" | "mapillary" = "google"): BuiltInWorkflowProfile | undefined {
+export function findBuiltInProfile(id: string, provider = "google"): BuiltInWorkflowProfile | undefined {
   return builtInProfilesForProvider(provider).find((profile) => profile.id === id);
 }
 
-export function findMatchingBuiltInProfile(settings: Partial<ProfileSettings>, provider: "google" | "mapillary" = "google"): BuiltInWorkflowProfile | undefined {
+export function findMatchingBuiltInProfile(settings: Partial<ProfileSettings>, provider = "google"): BuiltInWorkflowProfile | undefined {
   const normalized = profileSettingsFromConfig(settings);
   return builtInProfilesForProvider(provider).find((profile) => profileSettingsEqual(profile.settings, normalized));
 }

@@ -1,0 +1,27 @@
+{
+  "manifestVersion": 1,
+  "id": "example.local-images",
+  "version": "1.0.0",
+  "displayName": { "en": "Local JPEG collection", "zh-CN": "本地 JPEG 图片集" },
+  "publisher": "example",
+  "license": "LicenseRef-LocalUse",
+  "engines": { "panoone": ">=0.7.0-0", "pluginApi": "0.1.x" },
+  "platforms": ["any"],
+  "runtime": { "type": "node", "entry": "main.mjs" },
+  "activation": ["onSource:localimages"],
+  "permissions": { "filesystem": "scoped" },
+  "contributes": {
+    "sources": [{
+      "namespace": "localimages",
+      "capabilities": {
+        "ids": { "lookup": true },
+        "geometry": { "type": "none", "required": false },
+        "assets": ["image"],
+        "acquire": { "strategies": ["plugin"], "distributable": false }
+      },
+      "fields": "fields.json",
+      "acquireSettings": "download.json"
+    }]
+  },
+  "files": {}
+}

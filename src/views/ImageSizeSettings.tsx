@@ -25,13 +25,14 @@ const mapillaryOutputSizePresets = [[256, 256], [1024, 1024], [2048, 2048], [409
 
 export type ImageSizeSettingsProps = {
   config: JobConfig;
+  sourceSizes?: string[];
   labels: I18nResource["preferences"];
   resetKey?: string | number;
   onChange: (patch: Partial<ProfileSettings>) => void;
   onMapillarySizeChange: (size: JobConfig["mapillary"]["imageSize"]) => void;
 };
 
-export function ImageSizeSettings({ config, labels, resetKey, onChange, onMapillarySizeChange }: ImageSizeSettingsProps) {
+export function ImageSizeSettings({ config, sourceSizes, labels, resetKey, onChange, onMapillarySizeChange }: ImageSizeSettingsProps) {
   const id = useId();
   const [draftWidth, setDraftWidth] = useState(String(config.resizeWidth ?? ""));
   const [draftHeight, setDraftHeight] = useState(String(config.resizeHeight ?? ""));
@@ -40,9 +41,11 @@ export function ImageSizeSettings({ config, labels, resetKey, onChange, onMapill
   const [appliedSize, setAppliedSize] = useState<{ width: number; height: number } | null>(null);
   const customSize = editingCustomSize || (config.resizeWidth !== null && config.resizeHeight !== null);
   const automatic = config.sourceSizeMode === "auto";
+  const hasSizeMode = config.provider === "google" || config.provider === "mapillary";
   const ratioLocked = config.provider === "google" && config.lockAspectRatio;
-  const outputSizePresets = config.provider === "mapillary" ? mapillaryOutputSizePresets
-    : googleOutputSizePresets.filter(([width, height]) => !ratioLocked || width === height * 2);
+  const outputSizePresets = config.provider === "google"
+    ? googleOutputSizePresets.filter(([width, height]) => !ratioLocked || width === height * 2)
+    : mapillaryOutputSizePresets;
   const sourceDescription = config.provider === "google" ? labels.googleOutputSizeHelp : labels.mapillaryOutputSizeHelp;
 
   useEffect(() => {
@@ -111,29 +114,29 @@ export function ImageSizeSettings({ config, labels, resetKey, onChange, onMapill
   }
 
   return <Card className="parameter-card image-size-settings" size="sm">
-    <CardHeader className="parameter-head">
+    {hasSizeMode && <CardHeader className="parameter-head">
       <CardTitle className="flex items-center gap-1"><FieldLabel id={`${id}-source-label`} htmlFor={`${id}-source-mode`}>{labels.sourceSizeMode}</FieldLabel>
         <HelpTip name={labels.sourceSizeMode} label={`${labels.sourceSizeModeHelp} ${automatic ? labels.sourceSizeAutoHelp : labels.sourceSizeManualHelp}`} />
       </CardTitle>
       <FieldDescription id={`${id}-source-help`} className="sr-only">{labels.sourceSizeModeHelp}</FieldDescription>
-    </CardHeader>
+    </CardHeader>}
     <CardContent className="image-size-settings-content">
-    <Field aria-labelledby={`${id}-source-label`}>
+    {hasSizeMode && <Field aria-labelledby={`${id}-source-label`}>
     <Select value={String(config.sourceSizeMode)} onValueChange={(value) => onChange({ sourceSizeMode: value as ProfileSettings["sourceSizeMode"] })}><SelectTrigger id={`${id}-source-mode`} aria-labelledby={`${id}-source-label`} aria-describedby={`${id}-source-help ${id}-source-behavior`} className={"w-full min-w-0 " + ("source-select")}><SelectValue /></SelectTrigger><SelectContent position="popper"><SelectGroup>
       <SelectItem value={"manual"}>{labels.sourceSizeManual}</SelectItem><SelectItem value={"auto"}>{labels.sourceSizeAuto}</SelectItem>
     </SelectGroup></SelectContent></Select>
     <FieldDescription id={`${id}-source-behavior`} className="sr-only">{automatic ? labels.sourceSizeAutoHelp : labels.sourceSizeManualHelp}</FieldDescription>
-    </Field>
-    {!automatic && (config.provider === "google" ? <Field className="image-size-source-field">
+    </Field>}
+    {hasSizeMode && !automatic && (config.provider === "google" ? <Field className="image-size-source-field">
       <div className="flex items-center gap-1"><FieldLabel id={`${id}-zoom-label`} htmlFor={`${id}-zoom`}>{labels.googleZoom}</FieldLabel><HelpTip label={labels.googleZoomHelp} name={labels.googleZoom} /></div>
       <Select value={String(config.zoom)} onValueChange={(value) => onChange({ zoom: Number(value) })}><SelectTrigger id={`${id}-zoom`} aria-labelledby={`${id}-zoom-label`} aria-describedby={`${id}-zoom-help`} className={"w-full min-w-0 " + ("source-select")}><SelectValue /></SelectTrigger><SelectContent position="popper"><SelectGroup>
-        {[1, 2, 3, 4, 5].map((zoom) => <SelectItem key={zoom} value={String(zoom)}>{formatTemplate(labels.googleZoomLevel, { zoom })}</SelectItem>)}
+        {(sourceSizes ?? ["1", "2", "3", "4", "5"]).map((zoom) => <SelectItem key={zoom} value={zoom}>{formatTemplate(labels.googleZoomLevel, { zoom })}</SelectItem>)}
       </SelectGroup></SelectContent></Select>
       <FieldDescription id={`${id}-zoom-help`} className="sr-only">{labels.googleZoomHelp}</FieldDescription>
     </Field> : <Field className="image-size-source-field">
       <div className="flex items-center gap-1"><FieldLabel id={`${id}-mapillary-size-label`} htmlFor={`${id}-mapillary-size`}>{labels.mapillaryImageSize}</FieldLabel><HelpTip label={labels.mapillaryImageSizeHelp} name={labels.mapillaryImageSize} /></div>
       <Select value={String(config.mapillary.imageSize)} onValueChange={(value) => onMapillarySizeChange(value as JobConfig["mapillary"]["imageSize"])}><SelectTrigger id={`${id}-mapillary-size`} aria-labelledby={`${id}-mapillary-size-label`} aria-describedby={`${id}-mapillary-size-help`} className={"w-full min-w-0 " + ("source-select")}><SelectValue /></SelectTrigger><SelectContent position="popper"><SelectGroup>
-        {["256", "1024", "2048", "original"].map((size) => <SelectItem key={size} value={String(size)}>{size === "original" ? labels.mapillaryOriginalSize : size}</SelectItem>)}
+        {(sourceSizes ?? ["256", "1024", "2048", "original"]).map((size) => <SelectItem key={size} value={size}>{size === "original" ? labels.mapillaryOriginalSize : size}</SelectItem>)}
       </SelectGroup></SelectContent></Select>
       <FieldDescription id={`${id}-mapillary-size-help`} className="sr-only">{labels.mapillaryImageSizeHelp}</FieldDescription>
     </Field>)}

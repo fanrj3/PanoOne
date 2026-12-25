@@ -81,6 +81,10 @@ export function downloadSpecification(settings: JobConfig, text: Text, mode: "lo
         ? text("从已保存的规格链接中逐图自动选择满足输出的规格。", "Automatically select an available saved size URL for each image to meet the output.", "Selecciona automáticamente un enlace de tamaño guardado por imagen para la salida.", "保存済みリンクから、出力寸法を満たすサイズを画像ごとに自動選択します。")
         : text("逐图使用已保存链接中的最大可用规格。", "Use the largest available saved size URL for each image.", "Usa el enlace guardado del mayor tamaño disponible por imagen.", "画像ごとに保存済みリンクの最大利用可能サイズを使用します。")
       : text(`使用已保存的 ${settings.mapillary.imageSize === "original" ? "原图" : settings.mapillary.imageSize} 规格链接；实际像素以取得的影像为准。`, `Use saved ${settings.mapillary.imageSize} size URLs; actual dimensions depend on the image.`, `Usa enlaces guardados de tamaño ${settings.mapillary.imageSize}; los píxeles dependen de la imagen.`, `保存済みの ${settings.mapillary.imageSize} サイズリンクを使用します。実寸は画像によって異なります。`);
+  } else if (settings.provider !== "google") {
+    const options = Object.entries(settings.pluginAcquireSettings?.[settings.provider] ?? {})
+      .map(([key, value]) => `${key} = ${typeof value === "object" ? JSON.stringify(value) : String(value)}`);
+    source = [settings.provider, ...options].join(" · ");
   } else {
     source = settings.sourceSizeMode === "auto"
       ? sizedOutput

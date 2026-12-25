@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "checksum": {
+      "type": "boolean",
+      "default": true,
+      "title": "计算 SHA-256 校验值"
+    }
+  }
+}

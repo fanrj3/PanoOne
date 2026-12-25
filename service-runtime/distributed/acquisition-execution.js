@@ -1,9 +1,11 @@
 // Executes records from one acquisition lease and refreshes expired URLs on the controller.
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { copyFile, link, mkdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { copyFile, link, lstat, mkdir, mkdtemp, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { redactText } from "../observability/redaction.js";
+import { PluginCallError } from "../plugins/ppp-connection.js";
 import { parseCsvManifest } from "./artifacts.js";
 import { executeResolvedPlan, withPlanWorker } from "./worker-process.js";
 
@@ -190,21 +192,99 @@ async function forEachLocalAcquisition(records, concurrency, signal, run, withEx
   requestSignal.throwIfAborted();
 }
 
+function invalidPluginAsset(message) {
+  return new PluginCallError(message, { category: "invalid_data", code: "invalid_acquisition_file" });
+}
+
+async function originalDirectory(directory, original) {
+  const current = await lstat(directory, { bigint: true }).catch(error => {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  });
+  return current?.isDirectory() && current.dev === original.dev && current.ino === original.ino;
+}
+
+export async function validateAcquisitionFiles(directory, paths, maxBytes, signal) {
+  const files = [];
+  const names = new Set();
+  let total = 0;
+  for (const path of paths) {
+    signal.throwIfAborted();
+    const name = isAbsolute(path) ? relative(directory, path) : path;
+    if (!name || /[. ]$|[\\/:\p{Cc}]/u.test(name)) {
+      throw invalidPluginAsset("source.acquire must return direct children of its assigned directory");
+    }
+    const key = name.toLowerCase();
+    if (names.has(key)) throw invalidPluginAsset("source.acquire returned a duplicate file");
+    names.add(key);
+    const fullPath = join(directory, name);
+    const info = await lstat(fullPath).catch(error => {
+      if (error.code === "ENOENT") throw invalidPluginAsset("source.acquire returned a missing file");
+      throw error;
+    });
+    if (!info.isFile() || info.nlink !== 1 || info.size === 0 || await realpath(fullPath) !== fullPath) {
+      throw invalidPluginAsset("source.acquire must return non-empty regular files without links");
+    }
+    total += info.size;
+    if (total > maxBytes) throw invalidPluginAsset("source.acquire exceeded the response size limit");
+    files.push(name);
+  }
+  return files;
+}
+
+// Rust 检查已有输出并计算变量。仅在确实需要采集时向插件分配独立目录。
+async function acquireLocalAsset(plugins, source, prepared, request, run) {
+  const { input, signal } = request;
+  if (input.plan.fetch.strategy !== "plugin") throw new Error("unexpected plugin acquisition request");
+  const filename = basename(prepared.outputFilename);
+  if (!filename || /[. ]$|[\\/:\p{Cc}]/u.test(filename)) {
+    throw new Error("invalid plugin acquisition filename");
+  }
+  await mkdir(input.outputDir, { recursive: true });
+  const directory = await mkdtemp(join(await realpath(input.outputDir), ".panoone-acquire-"));
+  const original = await lstat(directory, { bigint: true });
+  try {
+    const next = { ...input, stageVariables: prepared.stageVariables };
+    try {
+      signal.throwIfAborted();
+      const result = await plugins.acquireAsset(source, {
+        plan: { ...input.plan, namespace: source.namespace, vars: prepared.vars, settings: input.settings },
+        record: input.record, outputPath: join(directory, filename),
+      }, { signal, network: input.network, timeoutMs: input.requestTimeoutSecs * 1000 });
+      if (!await originalDirectory(directory, original)) throw invalidPluginAsset("source.acquire replaced its assigned directory");
+      const files = await validateAcquisitionFiles(directory, result.files, input.maxResponseBytes, signal);
+      next.pluginAssets = { directory, files, metadata: result.metadata };
+    } catch (error) {
+      signal.throwIfAborted();
+      if (!(error instanceof PluginCallError) || error.category === "plugin_disabled" || error.category === "cancelled") throw error;
+      next.pluginError = { category: error.category, message: redactText(error.message), retryable: error.data.retryable === true };
+    }
+    signal.throwIfAborted();
+    const result = await run({ ...request, input: next });
+    if (result.outcome === "acquire") throw new Error("worker did not consume the plugin acquisition result");
+    return result;
+  } finally {
+    if (await originalDirectory(directory, original)) await rm(directory, { recursive: true, force: true });
+  }
+}
+
 export async function executeAcquisitionLease({
   plugins, workerBinary, source, template, records, settings, outputDir, network,
   requestTimeoutSecs, maxResponseBytes, overwrite = false, signal, onSettled, execute = executeResolvedPlan,
   nodeController,
 }) {
-  const local = (entry, resumeVariant, requestSignal, run) => run({
-    workerBinary, signal: requestSignal,
-    input: {
+  const local = async (entry, resumeVariant, requestSignal, run) => {
+    const input = {
       plan: template, source: source.namespace, legacyProvider: source.legacyProvider,
       recordKey: entry.key, record: entry.record, settings, outputDir, network,
       requestTimeoutSecs, maxResponseBytes, overwrite, allowedHosts: source.allowedHosts,
       ...(entry.stageVariables == null ? {} : { stageVariables: entry.stageVariables }),
       ...(resumeVariant === undefined ? {} : { resumeVariant }),
-    },
-  });
+    };
+    const request = { workerBinary, signal: requestSignal, input };
+    const result = await run(request);
+    return result.outcome === "acquire" ? acquireLocalAsset(plugins, source, result, request, run) : result;
+  };
   const completed = [];
   const settle = async (entry, requestSignal = signal) => {
     requestSignal?.throwIfAborted();
@@ -212,7 +292,8 @@ export async function executeAcquisitionLease({
     requestSignal?.throwIfAborted();
     await onSettled?.(entry);
   };
-  const canDistribute = nodeController && template.fetch.strategy !== "plugin" && !template.credentials?.length;
+  const canDistribute = nodeController && source.distributable !== false
+    && template.fetch.strategy !== "plugin" && !template.credentials?.length;
   const concurrency = canDistribute ? 1 : localAcquisitionConcurrency(template, settings, records, plugins);
   const withExecutor = (count) => count > 1 && execute === executeResolvedPlan
     ? (requestSignal, run) => withPlanWorker(workerBinary, requestSignal, run)
@@ -247,8 +328,8 @@ export async function executeAcquisitionLease({
     try {
       response = await plugins.refreshAcquisition(source, batch.map(({ key }) => key), {
         signal,
-        network: nodeController ? undefined : network,
-        metadataRetries: nodeController ? undefined : settings?.metadataRetries,
+        network: canDistribute ? undefined : network,
+        metadataRetries: canDistribute ? undefined : settings?.metadataRetries,
       });
     } catch (error) {
       if (error.data?.code !== "credential_missing") throw error;

@@ -16,8 +16,9 @@ export type GsvCollectionPlanPreview = {
   previewUnits: { unitId: string; lat: number; lng: number; bounds?: [number, number, number, number] }[];
 };
 
-export function GsvCollectionPreview({ text, region, settings, distance, includeHistory, serviceUrl, servicePairingCode, kernelPort, ensureService, onResult, disabled }: {
+export function GsvCollectionPreview({ text, region, settings, distance, includeHistory, discoverySettings, serviceUrl, servicePairingCode, kernelPort, ensureService, onResult, disabled }: {
   text: Text; region: RegionGeometry | null; settings: GsvCollectionSettings; distance: number; includeHistory: boolean;
+  discoverySettings?: Record<string, unknown>;
   serviceUrl: string; servicePairingCode?: string; kernelPort?: number; ensureService: () => Promise<void>; onResult: (value: GsvCollectionPlanPreview | null) => void; disabled?: boolean;
 }) {
   const [value, setValue] = useState<GsvCollectionPlanPreview | null>(null);
@@ -40,7 +41,7 @@ export function GsvCollectionPreview({ text, region, settings, distance, include
       if (version !== operation.current) return;
       const collection = gsvCollectionRequest(settings, distance, includeHistory);
       const fromPlugin = kernelPort === undefined ? undefined
-        : await kernelApi.estimateGsvCollection<GsvCollectionPlanPreview>(kernelPort, region, collection).catch((reason: unknown) => {
+        : await kernelApi.estimateGsvCollection<GsvCollectionPlanPreview>(kernelPort, region, discoverySettings ?? collection).catch((reason: unknown) => {
           if (reason instanceof KernelApiError && ["estimate_unsupported", "plugins_unavailable", "source_not_found", "not_found", "body_too_large"].includes(reason.code)) return undefined;
           throw reason;
         });

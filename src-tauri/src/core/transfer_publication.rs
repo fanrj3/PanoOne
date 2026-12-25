@@ -104,7 +104,7 @@ impl TransferPlan {
         } else if policy.get("rendered").is_some()
             && matches!(
                 prepared.strategy,
-                FetchStrategy::Single(_) | FetchStrategy::Tiles(_)
+                FetchStrategy::Single(_) | FetchStrategy::Tiles(_) | FetchStrategy::Plugin
             )
         {
             variants.push(None);
@@ -125,6 +125,9 @@ impl TransferPlan {
         let mime = match format {
             Some("png") => "image/png",
             None if matches!(prepared.strategy, FetchStrategy::Tiles(_)) => "image/png",
+            None if matches!(prepared.strategy, FetchStrategy::Plugin) => {
+                self.plugin_content_type().unwrap_or("image/jpeg")
+            }
             _ => "image/jpeg",
         };
         for variant in variants {

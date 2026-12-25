@@ -42,11 +42,10 @@ pub(crate) async fn inspect_download_config(
     // A saved key should satisfy preflight just as it does at launch. Keep any
     // credential error in the usual preflight warnings and never return the key.
     let _ = crate::credentials::apply_mapillary_download_credential(&mut config).await;
-    // The GSV plugin on the local service reads GSV IDs (M5).
-    let parsed = if config.provider == "google" {
-        let port = controller_port.ok_or_else(|| "GSV ID 解析需要本机 PanoOne 服务".to_string())?;
+    let parsed = if config.provider != "mapillary" {
+        let port = controller_port.ok_or_else(|| "解析影像 ID 需要本机 PanoOne 服务".to_string())?;
         let client = super::kernel::client_for(&state, port)?;
-        Some(core::parse_gsv_ids(&client, &config).await?)
+        Some(core::parse_plugin_ids(&client, &config).await?)
     } else {
         None
     };

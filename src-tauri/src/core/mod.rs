@@ -46,6 +46,7 @@ pub mod transfer_http;
 pub mod transfer_manifest;
 pub mod transfer_output;
 pub mod transfer_plan;
+pub mod transfer_plugin;
 pub mod transfer_postprocess;
 pub mod transfer_publication;
 pub mod transfer_stage;
