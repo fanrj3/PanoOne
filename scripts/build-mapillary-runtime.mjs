@@ -60,9 +60,7 @@ const sourceOptions = readdirSync(join(root, "mapillary-runtime"))
   .flatMap((name) => ["--add-data", `${join(root, "mapillary-runtime", name)}${dataSeparator}runtime-source/mapillary-runtime`]);
 sourceOptions.push("--add-data", `${join(root, "service-runtime", "observability", "runtime-event.schema.json")}${dataSeparator}runtime-source/service-runtime/observability`);
 sourceOptions.push("--add-data", `${join(root, "plugins", "panoone.ops-core")}${dataSeparator}runtime-source/plugins/panoone.ops-core`);
-for (const plugin of ["panoone.gsv", "panoone.mapillary"]) {
-  sourceOptions.push("--add-data", `${join(root, "plugins", plugin, "plugin.json")}${dataSeparator}runtime-source/plugins/${plugin}`);
-}
+sourceOptions.push("--add-data", `${join(root, "plugins/panoone.mapillary/plugin.json")}${dataSeparator}runtime-source/plugins/panoone.mapillary`);
 for (const name of ["flow-3.json", "workflow-1.json", "record-1.json"]) {
   sourceOptions.push("--add-data", `${join(root, "schemas", name)}${dataSeparator}runtime-source/schemas`);
 }

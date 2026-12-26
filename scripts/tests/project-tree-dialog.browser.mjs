@@ -15,10 +15,11 @@ writeFileSync(path.join(root, ".integration", "project-tree-dialog-fixture.html"
 writeFileSync(path.join(root, ".integration", "project-tree-dialog-fixture.tsx"), `import React, {useState} from "react";
 import {createRoot} from "react-dom/client";
 import {ProjectTreePanel} from "../src/views/ProjectTreePanel";
+import {ScrollIndicators} from "../src/components/scroll/ScrollIndicators";
 import {TooltipProvider} from "../src/components/ui/tooltip";
 import "../src/styles.css";
 function Fixture(){const [root,setRoot]=useState("/fixture"); const [revision,setRevision]=useState("revision-1"); (window as any).__setTreeRoot=setRoot; (window as any).__refreshProjectTree=()=>setRevision(value=>value === "revision-1" ? "revision-2" : "revision-1"); return <div style={{padding:24}}><div className="session-shell" style={{display:"flex",gap:16,minWidth:0}}><main data-fixture-workspace style={{flex:"1 1 0",minWidth:0}}><button data-fixture-before>Before tree</button></main><ProjectTreePanel rootDir={root} refreshKey={revision} hidden={false} text={(_zh,en)=>en}/></div><button data-fixture-after>After tree</button></div>}
-createRoot(document.getElementById("root")!).render(<TooltipProvider delayDuration={250}><Fixture/></TooltipProvider>);`);
+createRoot(document.getElementById("root")!).render(<TooltipProvider delayDuration={250}><ScrollIndicators/><Fixture/></TooltipProvider>);`);
 }
 
 const executablePath = process.env.PANOON_BROWSER_PATH || [
@@ -411,6 +412,19 @@ try {
   assert.notEqual(firstMatch.start, secondMatch.start, "Next moves to a different occurrence in the file");
   assert.equal(previousPosition, firstMatch.start, "Previous returns to the preceding occurrence");
   assert(secondMatch.scrollTop > 0, "Search brings a match deep in the file into the reading surface");
+  await page.waitForFunction(() => document.querySelectorAll(".pano-match").length === 2);
+  const trackResult = page.locator(".pano-match").last();
+  const tick = await trackResult.boundingBox();
+  await page.mouse.move(tick.x + 6, tick.y + 2);
+  await page.waitForTimeout(200);
+  await page.locator(".pano-scroll-preview mark").waitFor({ timeout: 5000 });
+  assert.equal(await page.locator(".pano-scroll-preview mark").textContent(), "Field target");
+  if (!verifyOnly) await page.screenshot({path:path.join(artifacts,"project-tree-preview-search.png"),animations:"disabled"});
+  await page.mouse.click(tick.x + 6, tick.y + 2);
+  await page.waitForFunction(() => document.querySelector(".project-tree-find-count")?.textContent === "2 / 2");
+  assert.equal(await editor.evaluate(el => el.selectionStart), secondMatch.start);
+  await page.waitForFunction(() => document.querySelector(".project-tree-preview-text").scrollTop > 0);
+  await page.mouse.move(140, 140);
   await search.fill("");
   await formatJson.uncheck();
   assert.equal(await editor.inputValue(), rawGeoJson, "Turning formatting off exposes the exact unmodified source");

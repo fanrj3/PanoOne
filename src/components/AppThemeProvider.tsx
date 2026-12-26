@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useState, type ReactNode } from "react";
 import { ThemeProvider, useTheme } from "next-themes";
+import { ScrollIndicators } from "./scroll/ScrollIndicators";
 import {
   contrastStorageKey, normalizeContrast, normalizeTheme, readThemePreferences,
   themeStorageKey, type ThemeContrast, type ThemeMode,
@@ -128,7 +129,10 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
       forcedTheme={palette === "catppuccin" ? (flavor === "latte" ? "light" : "dark") : initialTheme}
       enableSystem storageKey={themeStorageKey} disableTransitionOnChange>
       <ThemeSynchronization initialContrast={initial.contrast} onThemeReady={releaseInitialTheme}
-        palette={palette} flavor={flavor} setPalette={setPalette} setFlavor={setFlavor}>{children}</ThemeSynchronization>
+        palette={palette} flavor={flavor} setPalette={setPalette} setFlavor={setFlavor}>
+        <ScrollIndicators />
+        {children}
+      </ThemeSynchronization>
     </ThemeProvider>
   );
 }

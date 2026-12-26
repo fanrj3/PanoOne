@@ -1,0 +1,42 @@
+/* Align all three download entry points to the same content edge. */
+.session-workspace[data-view="download"] { row-gap: 12px; }
+.session-workspace [data-empty-download] .session-card {
+  padding-block: 4px 10px;
+  gap: 4px;
+}
+[data-empty-download] .session-description { margin: 0; }
+.session-workspace .session-external-card {
+  padding-block: 0;
+}
+.session-external-card .session-external-ways {
+  display: grid;
+  gap: 0;
+}
+.session-external-ways > .session-external {
+  min-inline-size: 0;
+  border-block-start: 1px solid var(--border);
+}
+.session-external-ways > .session-external > button[data-state] {
+  display: flex;
+  gap: 10px;
+  block-size: auto;
+  min-block-size: 44px;
+  padding: 9px 2px;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.session-external-ways > .session-external > button[data-state="open"]:not(:hover) {
+  background: transparent;
+}
+.session-external-ways > .session-external > button[data-state="open"] > svg:first-child {
+  color: var(--primary);
+}
+.session-external-ways > .session-external > button[data-state="open"] > svg:last-child {
+  transform: rotate(180deg);
+}
+.session-external-ways > .session-external > [data-slot="collapsible-content"] {
+  min-width: 0;
+  padding-block-end: 12px;
+}

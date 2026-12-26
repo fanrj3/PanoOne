@@ -180,22 +180,31 @@ try {
       await page.setViewportSize({ width, height: width === 1280 ? 820 : 680 });
       l = await openFixture(locale, 6, true);
       await page.locator('.dataset-browser').waitFor();
-      const trigger = page.locator(".diagnostics-details-trigger");
-      assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+      const tabs = page.getByRole("tablist").first().getByRole("tab");
+      assert.equal(await tabs.count(), 3);
+      assert.equal(await tabs.nth(0).getAttribute("aria-selected"), "true");
+      assert.equal(await page.locator(".diagnostics-panel, .output-verification").count(), 0);
       assert.equal(await page.locator(".runtime-diagnostics-panel").count(), 0);
-      assert.equal(await page.locator(".diagnostics-summary").innerText().then(text => text.includes(l.common.ready)), true);
+      const trigger = page.locator(".diagnostics-details-trigger");
       const order = await page.evaluate(() => {
         const before = (a, b) => {
           const left = document.querySelector(a);
           const right = document.querySelector(b);
           return !!left && !!right && !!(left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING);
         };
-        return [before('.task-card', '.dataset-browser'), before('.dataset-browser', '.activity-recent-runs'), before('.activity-recent-runs', '.diagnostics-panel')];
+        return [before('.task-card', '.dataset-browser'), before('.dataset-browser', '.activity-recent-runs')];
       });
-      assert(order.every(Boolean), "Current task, dataset and recent history precede diagnostics in document order");
-      await trigger.focus();
-      await page.keyboard.press("Space");
+      assert(order.every(Boolean), "Tasks, dataset and local history stay in reading order");
+      await tabs.nth(0).focus();
+      await page.keyboard.press("ArrowRight");
+      await page.locator(".output-verification").waitFor();
+      assert.equal(await page.locator(".activity-main").isVisible(), false);
+      assert.equal(await page.locator(".diagnostics-panel").count(), 0);
+      await page.keyboard.press("ArrowRight");
       await page.locator(".runtime-diagnostics-panel").waitFor();
+      assert.equal(await page.locator(".output-verification").count(), 0);
+      assert.equal(await page.locator(".activity-main").isVisible(), false);
+      assert((await page.locator(".diagnostics-summary").innerText()).includes(l.common.ready));
       await page.getByText("fixture-run", { exact: true }).waitFor();
       // Since 0.6.0 the report list sits behind its own "Reports" disclosure.
       await page.locator(".runtime-diagnostics-panel").getByRole("button", { name: l.runtimeDiagnostics.history, exact: true }).click();
@@ -220,8 +229,14 @@ try {
       await page.keyboard.press("Space");
       await page.locator(".runtime-diagnostics-panel").waitFor({ state: "detached" });
       assert(await active(trigger));
+      await tabs.nth(0).click();
+      await page.locator(".dataset-browser").waitFor();
+      assert.equal(await page.locator(".diagnostics-panel, .runtime-diagnostics-panel").count(), 0);
+      assert.equal(await tabs.nth(0).getAttribute("aria-selected"), "true");
+      assert.equal(await page.locator(".activity-download-errors:empty").isVisible(), false);
+      await settleFocus();
       await page.locator('[data-testid="activity-main"]').evaluate(element => { element.scrollTop = 0; });
-      await page.screenshot({ path: path.join(artifacts, `${locale}-${width}-collapsed.png`), fullPage: true });
+      await page.screenshot({ path: path.join(artifacts, `${locale}-${width}-tasks.png`), fullPage: true });
       const undoToast = await removeFromList("Research run 1", l);
       assert(!/undefined|null/.test(await undoToast.innerText()), "The Undo toast is fully localized");
       await page.screenshot({ path: path.join(artifacts, `${locale}-${width}-undo-toast.png`) });
@@ -230,7 +245,7 @@ try {
       await noDialogs();
     }
   }
-  results.push("All four locales at 1280×820 and 980×680 retain the default closed diagnostics, keyboard disclosure, full live status/history, one diagnostics-folder action, distinct exports, 12px badges and no horizontal overflow.");
+  results.push("All four locales at both widths isolate tasks, verification, and diagnostics. Keyboard tab switching preserves the task panel, and only opening diagnostics mounts logs and reports.");
   assert.deepEqual(pageErrors, []);
   assert.deepEqual(consoleErrors, []);
   assert.deepEqual(unexpectedRequests, []);

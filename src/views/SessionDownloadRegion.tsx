@@ -297,7 +297,7 @@ export function SessionDownloadRegion(props: SessionDownloadRegionProps) {
   const activeRow = activeDownload ? downloadHistory.find((item) => item.id === activeDownload.id) : undefined;
   const historyRows = downloadHistory.filter((item) => item.id !== activeDownload?.id);
   function downloadActions(item: SessionDownload) {
-    return <div className="session-actions"><Button variant="outline" onClick={() => openDownloadOutput(item.outputDir)}>{webRuntime ? text("复制服务器路径", "Copy server path", "Copiar ruta del servidor", "サーバーのパスをコピー") : text("打开输出目录", "Open output directory", "Abrir carpeta de salida", "出力フォルダーを開く")}</Button>
+    return <div className="session-actions session-download-actions"><Button variant="ghost" onClick={() => openDownloadOutput(item.outputDir)}>{webRuntime ? text("复制服务器路径", "Copy server path", "Copiar ruta del servidor", "サーバーのパスをコピー") : text("打开输出目录", "Open output directory", "Abrir carpeta de salida", "出力フォルダーを開く")}</Button>
           {isQueuedSessionDownload(item) && <Button variant="outline" disabled={busy} onClick={() => void execute(() => removeQueuedDownload(item))}>
             {text("移出队列", "Remove from queue", "Quitar de la cola", "キューから外す")}
           </Button>}
@@ -311,20 +311,23 @@ export function SessionDownloadRegion(props: SessionDownloadRegionProps) {
         {inputCard}
         <fieldset ref={form} className="session-disabled-fieldset session-download-form" disabled={busy || metadataPending || !!projectLoad || !desktop}>
           <legend className="sr-only">{text("下载任务影像", "Download task images", "Descargar imágenes", "画像を取得")}</legend>
-          <Card className="session-card"><CardHeader className="session-card-header"><CardTitle className="session-card-title" role="heading" aria-level={2}>{text("下载任务影像", "Download task images", "Descargar imágenes", "画像を取得")}</CardTitle></CardHeader><CardContent className="session-card-content">
+          <Card variant="flat" className="session-card"><CardHeader className="session-card-header"><CardTitle className="session-card-title" role="heading" aria-level={2}>{text("下载任务影像", "Download task images", "Descargar imágenes", "画像を取得")}</CardTitle></CardHeader><CardContent className="session-card-content">
           <FieldGroup className="session-download-basics">
             <Field><FieldLabel htmlFor="download-name">{text("下载任务名称", "Download name", "Nombre de descarga", "ダウンロード名")}</FieldLabel><Input id="download-name" value={downloadName} placeholder={text("留空自动编号", "Automatic name if empty", "Vacío: nombre automático", "空欄で自動命名")} onChange={event => setDownloadName(event.target.value)} /></Field>
             <Field><FieldLabel htmlFor="download-preset">{text("档位", "Download preset", "Preajuste de descarga", "取得プリセット")}</FieldLabel><Select value={downloadSettingsProfileId} onValueChange={value => onSelectProfile(value, downloadSettingsProvider)}><SelectTrigger id="download-preset"><SelectValue /></SelectTrigger><SelectContent position="popper"><SelectGroup>{profileOptions.map(profile => <SelectItem key={profile.id} value={profile.id}>{profile.name}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>
           </FieldGroup>
           {downloadSourceAvailable && fields}
           <ItemGroup className="session-download-summary" aria-label={text("启动前核对", "Review before starting", "Revisar antes de iniciar", "開始前の確認")}>
-            <Item variant="muted" size="sm"><ItemContent><ItemTitle>{text("输入与来源", "Input and source", "Entrada y origen", "入力・取得元")}</ItemTitle><ItemDescription>{inputName} · {countText(text, workspace.summary.count, recordForms)} · {countText(text, workspace.summary.uniqueImages, uniqueIdForms)} · {providerLabel(downloadSettingsProvider, sourcePlugins, text("zh", "en", "es", "ja"))}</ItemDescription></ItemContent></Item>
-            <Item variant="muted" size="sm"><ItemContent><ItemTitle>{outputLocation}</ItemTitle><ItemDescription>{destination ? text(
+            <Item role="listitem" size="sm"><ItemContent><ItemTitle>{text("输入与来源", "Input and source", "Entrada y origen", "入力・取得元")}</ItemTitle><ItemDescription>{inputName} · {countText(text, workspace.summary.count, recordForms)} · {countText(text, workspace.summary.uniqueImages, uniqueIdForms)} · {providerLabel(downloadSettingsProvider, sourcePlugins, text("zh", "en", "es", "ja"))}</ItemDescription></ItemContent></Item>
+            <Item role="listitem" size="sm"><ItemContent><ItemTitle>{outputLocation}</ItemTitle><ItemDescription>{destination ? text(
               `${destination.host}:${destination.remoteRoot} 下按任务建子目录。本地缓存位于 ${destination.cacheRoot}。`,
               `Task folders under ${destination.host}:${destination.remoteRoot}. Local cache in ${destination.cacheRoot}.`,
               `Carpetas por tarea en ${destination.host}:${destination.remoteRoot}. Caché local en ${destination.cacheRoot}.`,
               `${destination.host}:${destination.remoteRoot} にタスク別フォルダーを作成。ローカルキャッシュは ${destination.cacheRoot}。`) : text(`${outputParent} 下新建独立任务目录${source === "google" ? "，影像保存到其 images 子目录" : ""}（开始后确定）`, `A new task directory under ${outputParent}${source === "google" ? ", with an images subfolder" : ""} (created on start)`, `Nueva carpeta de tarea en ${outputParent}${source === "google" ? ", con subcarpeta images" : ""} (al iniciar)`, `${outputParent} に専用フォルダーを作成${source === "google" ? "（画像は images 内）" : ""}（開始時に確定）`)}</ItemDescription></ItemContent></Item>
-            <Item variant="muted" size="sm"><ItemContent><ItemTitle>{text("下载规格与执行参数", "Image specification and execution", "Especificación y ejecución", "取得仕様・実行設定")}</ItemTitle><ItemDescription>{specification.source} · {specification.output} · {specification.execution}</ItemDescription></ItemContent><ItemActions><Button type="button" variant="link" size="sm" onClick={() => onNavigate("preferences")}>{text("修改下载参数", "Edit download settings", "Editar ajustes de descarga", "ダウンロード設定を編集")}</Button></ItemActions></Item>
+            <Item role="listitem" size="sm"><ItemContent>
+              <div className="session-heading"><ItemTitle>{text("下载规格与执行参数", "Image specification and execution", "Especificación y ejecución", "取得仕様・実行設定")}</ItemTitle><ItemActions><Button type="button" variant="link" size="sm" onClick={() => onNavigate("preferences")}>{text("修改下载参数", "Edit download settings", "Editar ajustes de descarga", "ダウンロード設定を編集")}</Button></ItemActions></div>
+              <ItemDescription>{specification.source} · {specification.output} · {specification.execution}</ItemDescription>
+            </ItemContent></Item>
           </ItemGroup>
           {executionChoices.length > 1 && <FieldSet className="session-execution">
             <FieldLegend variant="label">{text("执行方式", "How it runs", "Cómo se ejecuta", "実行方法")}</FieldLegend>
@@ -342,6 +345,7 @@ export function SessionDownloadRegion(props: SessionDownloadRegionProps) {
           {!downloadSourceAvailable && <p role="status" className="session-description">
             {sourcePlugins === undefined ? pluginText.loading : sourcePlugins === "error" ? pluginText.loadFailed : pluginText.unavailable}
           </p>}
+          <Collapsible className="session-download-map" open={mapOpen} onOpenChange={setMapOpen}><CollapsibleTrigger asChild><Button type="button" variant="ghost" className="w-full justify-start">{text("在地图检查输入点位", "Inspect input locations on the map", "Ver ubicaciones en el mapa", "地図で入力位置を確認")}<ChevronDown className="ml-auto" size={14} aria-hidden="true" /></Button></CollapsibleTrigger><CollapsibleContent><SessionMap regionGeometry={sourceRegionGeometry(workspace.source)} points={workspace.points} active={activeView === "download" && mapOpen} editable={false} mode={null} onChange={() => undefined} text={text} /></CollapsibleContent></Collapsible>
           <div className="session-actions session-download-submit">
             <Button type="button" data-download-submit disabled={!workspace.summary.count || !downloadSourceAvailable || !settingsReady} onClick={startDownload}>
               {metadataPending ? text("正在准备下载…", "Preparing download…", "Preparando descarga…", "取得を準備中…")
@@ -349,7 +353,6 @@ export function SessionDownloadRegion(props: SessionDownloadRegionProps) {
                 : text("开始下载", "Start download", "Iniciar descarga", "ダウンロード開始")}
             </Button>
           </div>
-          <Collapsible className="session-download-map" open={mapOpen} onOpenChange={setMapOpen}><CollapsibleTrigger asChild><Button type="button" variant="ghost" className="w-full justify-start">{text("在地图检查输入点位", "Inspect input locations on the map", "Ver ubicaciones en el mapa", "地図で入力位置を確認")}<ChevronDown className="ml-auto" size={14} aria-hidden="true" /></Button></CollapsibleTrigger><CollapsibleContent><SessionMap regionGeometry={sourceRegionGeometry(workspace.source)} points={workspace.points} active={activeView === "download" && mapOpen} editable={false} mode={null} onChange={() => undefined} text={text} /></CollapsibleContent></Collapsible>
           </CardContent></Card>
         </fieldset>
   </>;
@@ -376,34 +379,38 @@ export function SessionDownloadRegion(props: SessionDownloadRegionProps) {
               </p>
               {activeFollowed && <p className="session-description">{text("该任务由远端主控执行，本机只读显示全局进度。", "This task runs on the remote controller; progress is read-only on this device.", "La tarea se ejecuta en el controlador remoto; el progreso es de solo lectura en este dispositivo.", "このタスクはリモートコントローラーで実行されます。進捗はこの端末では読み取り専用です。")}</p>}
               {downloadProgress && <>
-                {/* Unknown total: an indeterminate bar (no value), not a fixed 35% that reads as real progress. */}
-                <Progress className="download-progress-bar" data-state={downloadProgress.state}
-                  data-indeterminate={!downloadProgress.total && downloadRunning && !paused ? "true" : undefined} value={downloadProgress.total ? downloadPercent : null}
-                  aria-label={text("下载进度", "Download progress", "Progreso de descarga", "ダウンロード進捗")} />
-                <div className="session-statistics session-run-counts" style={{ "--count-width": `${countWidth}ch` } as CSSProperties}>
-                  <strong className="session-progress-percent">{downloadProgress.total ? `${downloadPercent}%` : "—"}</strong>
-                  <span><bdi>{downloadProgress.completed}</bdi> / <bdi>{downloadProgress.total}</bdi></span>
-                  <span>{text("成功", "Success", "Correctas", "成功")}: <bdi>{downloadProgress.success}</bdi></span>
-                  <span>{text("已有文件", "Existing", "Ya existentes", "既存")}: <bdi>{downloadProgress.exists}</bdi></span>
-                  <span>{text("下载失败", "Download failed", "Error de descarga", "ダウンロード失敗")}: <bdi>{downloadProgress.failed}</bdi></span>
+                <div className="session-run-progress">
+                  <div className="session-heading session-run-counts" style={{ "--count-width": `${countWidth}ch` } as CSSProperties}>
+                    <span><bdi>{downloadProgress.completed}</bdi> / <bdi>{downloadProgress.total}</bdi></span>
+                    <strong className="session-progress-percent">{downloadProgress.total ? `${downloadPercent}%` : "—"}</strong>
+                  </div>
+                  {/* Unknown total: an indeterminate bar (no value), not a fixed 35% that reads as real progress. */}
+                  <Progress className="download-progress-bar" data-state={downloadProgress.state}
+                    data-indeterminate={!downloadProgress.total && downloadRunning && !paused ? "true" : undefined} value={downloadProgress.total ? downloadPercent : null}
+                    aria-label={text("下载进度", "Download progress", "Progreso de descarga", "ダウンロード進捗")} />
                 </div>
+                <dl className="session-run-metrics">
+                  <div><dt>{text("成功", "Success", "Correctas", "成功")}</dt><dd><bdi>{downloadProgress.success}</bdi></dd></div>
+                  <div><dt>{text("已有文件", "Existing", "Ya existentes", "既存")}</dt><dd><bdi>{downloadProgress.exists}</bdi></dd></div>
+                  <div><dt>{text("下载失败", "Download failed", "Error de descarga", "ダウンロード失敗")}</dt><dd><bdi>{downloadProgress.failed}</bdi></dd></div>
+                </dl>
                 {/* Only while a resumed run is going; before that, "this run" would read 0 / 0. Not live: it changes on every poll. */}
-                {downloadRunning && (downloadProgress.restoredCompleted ?? 0) > 0 && <div className="session-statistics" role="group" aria-label={text("恢复下载进度", "Resumed download progress", "Progreso de la descarga reanudada", "再開後の取得進捗")}>
-                  <span>{text("历史已完成", "Previously completed", "Completadas anteriormente", "前回までの完了数")}: {(downloadProgress.restoredCompleted ?? 0).toLocaleString(textLocale(text))}</span>
-                  <span>{text("本次已处理", "Processed this run", "Procesadas en esta ejecución", "今回の処理数")}: {(downloadProgress.runCompleted ?? 0).toLocaleString(textLocale(text))}</span>
-                  <span>{text("本次新增", "Downloaded this run", "Descargadas en esta ejecución", "今回の取得数")}: {(downloadProgress.runSuccess ?? 0).toLocaleString(textLocale(text))}</span>
-                </div>}
+                {downloadRunning && (downloadProgress.restoredCompleted ?? 0) > 0 && <dl className="session-run-metrics session-run-resumed" aria-label={text("恢复下载进度", "Resumed download progress", "Progreso de la descarga reanudada", "再開後の取得進捗")}>
+                  <div><dt>{text("历史已完成", "Previously completed", "Completadas anteriormente", "前回までの完了数")}</dt><dd>{(downloadProgress.restoredCompleted ?? 0).toLocaleString(textLocale(text))}</dd></div>
+                  <div><dt>{text("本次已处理", "Processed this run", "Procesadas en esta ejecución", "今回の処理数")}</dt><dd>{(downloadProgress.runCompleted ?? 0).toLocaleString(textLocale(text))}</dd></div>
+                  <div><dt>{text("本次新增", "Downloaded this run", "Descargadas en esta ejecución", "今回の取得数")}</dt><dd>{(downloadProgress.runSuccess ?? 0).toLocaleString(textLocale(text))}</dd></div>
+                </dl>}
               </>}
               {!downloadRunning && activeRow ? downloadActions(activeRow) : null}
               <div className="session-run-controls" data-open={downloadRunning} aria-hidden={!downloadRunning}>
                 <div className="session-run-controls-clip">
-                  <div className="session-run-buttons">
-                    <Button variant="outline" aria-hidden={!canPause} disabled={!canPause || busy || pauseBusy}
+                  <div className="session-actions session-run-buttons">
+                    <Button variant="secondary" aria-hidden={!canPause} disabled={!canPause || busy || pauseBusy}
                       title={activeDownload.engine === "acquisition" ? text("暂停下载并保留已完成的项目。", "Pause acquisition and keep completed items.", "Pausar la adquisición y conservar los elementos completados.", "完了した項目を保持して取得を一時停止します。") : text("暂停会在当前图片完成后生效，保留任务和进度。", "Pause after current images finish; keep this task and its progress.", "Pausar tras finalizar las imágenes actuales y conservar el progreso.", "処理中の画像を完了してから一時停止し、進捗を保持します。")} onClick={() => void togglePause()}>
                       {pauseBusy ? <LoaderCircle className="animate-spin" size={16} /> : paused ? <Play size={16} /> : <Pause size={16} />}
                       {paused ? text("继续下载", "Resume download", "Continuar descarga", "ダウンロードを再開") : text("暂停下载", "Pause download", "Pausar descarga", "一時停止")}
                     </Button>
-                    <Button variant="outline" disabled={!downloadRunning || busy || pauseBusy} onClick={() => void execute(() => cancelDownload(activeDownload))}>
+                    <Button variant="ghost" disabled={!downloadRunning || busy || pauseBusy} onClick={() => void execute(() => cancelDownload(activeDownload))}>
                       {text("停止下载", "Stop download", "Detener descarga", "ダウンロードを停止")}
                     </Button>
                   </div>
@@ -416,10 +423,10 @@ export function SessionDownloadRegion(props: SessionDownloadRegionProps) {
         </section>}
         {!activeDownload && runFeedback}
         {/* Not an alert: the list grows on every poll; the status line above announces failures once. */}
-        {!!downloadProgress?.recentErrors?.length && <section className="session-card-region"><Card className="session-card"><CardHeader className="session-card-header"><CardTitle className="session-card-title" role="heading" aria-level={2}>{text("下载错误", "Download errors", "Errores de descarga", "ダウンロードエラー")}</CardTitle></CardHeader><CardContent className="session-card-content">{downloadProgress.recentErrors.map((message, index) => <p key={index}>{message}</p>)}</CardContent></Card></section>}
-        {!!downloadProgress?.nodes?.length && <section className="session-card-region"><Card className="session-card"><CardHeader className="session-card-header"><CardTitle className="session-card-title" role="heading" aria-level={2}>{text("各节点进度", "Node progress", "Progreso por nodo", "ノード別の進捗")}</CardTitle></CardHeader><CardContent className="session-card-content">{downloadProgress.nodes.map((node) => <div key={node.nodeId} className="session-step"><strong>{distributedWorkers?.workers.find((worker) => worker.nodeId === node.nodeId)?.name || node.nodeId}</strong><Progress aria-label={`${distributedWorkers?.workers.find((worker) => worker.nodeId === node.nodeId)?.name || node.nodeId} · ${text("下载进度", "Download progress", "Progreso de descarga", "ダウンロード進捗")}`} value={Math.min(100, ((node.completed + node.failed) / (node.total || 1)) * 100)} /><span>{text("完成", "Completed", "Completadas", "完了")}: {node.completed} / {node.total} · {text("正在下载", "Running", "En curso", "実行中")}: {node.running} · {text("尚未开始", "Pending", "Pendientes", "未開始")}: {node.pending} · {text("失败", "Failed", "Fallidas", "失敗")}: {node.failed}</span></div>)}</CardContent></Card></section>}
+        {!!downloadProgress?.recentErrors?.length && <section className="session-card-region"><Card variant="flat" className="session-card"><CardHeader className="session-card-header"><CardTitle className="session-card-title" role="heading" aria-level={2}>{text("下载错误", "Download errors", "Errores de descarga", "ダウンロードエラー")}</CardTitle></CardHeader><CardContent className="session-card-content">{downloadProgress.recentErrors.map((message, index) => <p className="wrap-anywhere" key={index}>{message}</p>)}</CardContent></Card></section>}
+        {!!downloadProgress?.nodes?.length && <section className="session-card-region"><Card variant="flat" className="session-card"><CardHeader className="session-card-header"><CardTitle className="session-card-title" role="heading" aria-level={2}>{text("各节点进度", "Node progress", "Progreso por nodo", "ノード別の進捗")}</CardTitle></CardHeader><CardContent className="session-card-content session-download-rows">{downloadProgress.nodes.map((node) => <div key={node.nodeId} className="session-step"><strong>{distributedWorkers?.workers.find((worker) => worker.nodeId === node.nodeId)?.name || node.nodeId}</strong><Progress aria-label={`${distributedWorkers?.workers.find((worker) => worker.nodeId === node.nodeId)?.name || node.nodeId} · ${text("下载进度", "Download progress", "Progreso de descarga", "ダウンロード進捗")}`} value={Math.min(100, ((node.completed + node.failed) / (node.total || 1)) * 100)} /><span>{text("完成", "Completed", "Completadas", "完了")}: {node.completed} / {node.total} · {text("正在下载", "Running", "En curso", "実行中")}: {node.running} · {text("尚未开始", "Pending", "Pendientes", "未開始")}: {node.pending} · {text("失败", "Failed", "Fallidas", "失敗")}: {node.failed}</span></div>)}</CardContent></Card></section>}
   </>;
-  const history = !!historyRows.length && <section className="session-card-region"><Card className="session-card"><CardHeader className="session-card-header"><CardTitle className="session-card-title" role="heading" aria-level={2}>{text("下载任务记录", "Download history", "Historial de descarga", "ダウンロード履歴")}</CardTitle></CardHeader><CardContent className="session-card-content">{historyRows.map((item) => <div className="session-step scroll-mt-4" id={`session-download-${item.id}`} key={item.id}><div className="session-heading"><strong>{item.name || item.id}</strong><Badge variant={downloadStateBadgeVariant(item.state || "prepared")}>{downloadStateLabel(item.state || "prepared", text)}</Badge></div><p className="session-path-text">{item.outputDir}</p>{downloadActions(item)}</div>)}</CardContent></Card></section>;
+  const history = !!historyRows.length && <section className="session-card-region"><Card variant="flat" className="session-card"><CardHeader className="session-card-header"><CardTitle className="session-card-title" role="heading" aria-level={2}>{text("下载任务记录", "Download history", "Historial de descarga", "ダウンロード履歴")}</CardTitle></CardHeader><CardContent className="session-card-content session-download-rows">{historyRows.map((item) => <div className="session-step scroll-mt-4" id={`session-download-${item.id}`} key={item.id}><div className="session-heading"><strong>{item.name || item.id}</strong><Badge variant={downloadStateBadgeVariant(item.state || "prepared")}>{downloadStateLabel(item.state || "prepared", text)}</Badge></div><p className="session-path-text">{item.outputDir}</p>{downloadActions(item)}</div>)}</CardContent></Card></section>;
   // The setup on the left, the run (its card, then its preview or result) and the history on the right once both fit;
   // one column in that order in narrower windows, or when there is nothing for the right.
   return <div className="session-download-columns" data-split={!!activeDownload || !!historyRows.length}>

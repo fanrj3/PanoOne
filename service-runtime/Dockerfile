@@ -16,10 +16,6 @@ COPY geometry/ ./geometry/
 # Kernel modules re-export the SDK geo and scheduling toolkits from ../sdk; docker-compose.yml
 # passes that folder as the named build context "sdk".
 COPY --from=sdk node/src/ /sdk/node/src/
-# Area jobs use the GSV collector of the panoone.gsv plugin (area/gsv-collector.js), from the
-# build context "plugins" (../plugins). In /plugins the service also loads it as a bundled
-# plugin and collects through it, as the desktop does.
-COPY --from=plugins panoone.gsv/ /plugins/panoone.gsv/
 # The plugin service checks manifests, and LAN pairing checks node messages and fetch plans,
 # against the contract schemas the desktop bundle ships, from the build context "schemas".
 COPY --from=schemas plugin-manifest-1.json ppp-1.json record-1.json fetch-plan-1.json node-p4-1.json /schemas/

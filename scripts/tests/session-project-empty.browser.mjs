@@ -133,6 +133,34 @@ try{
  await page.evaluate(()=>Object.assign(window.__projectQA,{nextPath:'D:/fixture/selected-project',failOpen:true,delay:250}));await page.locator('.session-empty-project').getByRole('button',{name:'打开项目',exact:true}).click();await page.locator('.session-project-loading').waitFor();assert.equal(await page.locator('.session-empty-project:visible').count(),0);const notice=page.locator('#session-error-notice');await notice.waitFor();assert((await notice.innerText()).includes('请重新选择项目目录'));assert.equal(await page.getByRole('dialog').count(),0);await page.screenshot({path:path.join(output,'project-open-error.png')});await notice.getByRole('button',{name:'关闭提示',exact:true}).click();await notice.waitFor({state:'hidden'});await page.locator('.session-empty-project').waitFor();record('Failed explicit opening reports its error in the page and returns to usable project actions');
  await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(output,'metadata-empty-narrow.png')});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await page.evaluate(()=>window.__projectQA.navigate('download'));await page.locator('.session-empty-project').waitFor();assert.equal(await page.locator('[data-external-download]:visible').count(),0);await page.locator('.session-empty-project').getByRole('button',{name:'从外部清单下载',exact:true}).click();await page.locator('[data-external-download]').waitFor();await page.locator('.session-empty-project').waitFor();await page.screenshot({path:path.join(output,'download-external-narrow.png')});record('Download keeps external ID input one click away from the project entry points');
+ // Simulate a provider whose settings arrive after the first frame of the disclosure.
+ const trigger=page.locator('#session-external-download-trigger');
+ await trigger.click();
+ await page.locator('[data-external-download]').waitFor({state:'hidden'});
+ await page.locator('main').evaluate(main=>{
+   main.dataset.slot='workspace';
+   const header=document.createElement('header');
+   header.dataset.slot='topbar';
+   header.style.cssText='position:sticky;top:0;height:68px;z-index:20';
+   main.prepend(header);
+   main.scrollTop=0;
+ });
+ await trigger.click();
+ await page.locator('[data-external-download]').evaluate(async element=>{
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   element.style.height='740px';
+ });
+ await page.waitForFunction(()=>{
+   const top=document.getElementById('session-external-download-trigger').getBoundingClientRect().top;
+   const bottom=document.querySelector('main > header').getBoundingClientRect().bottom;
+   return top>=bottom && top-bottom<=6;
+ },undefined,{timeout:2500});
+ await page.locator('main').evaluate(main=>{
+   main.firstElementChild.remove();
+   delete main.dataset.slot;
+   main.scrollTop=0;
+ });
+ record('After lazy provider settings load the external download heading clears the sticky workspace header');
  await page.evaluate(()=>window.__projectQA.navigate('metadata'));await page.evaluate(()=>Object.assign(window.__projectQA,{failOpen:false,delay:0}));await page.locator('.session-empty-project').getByRole('button',{name:'打开项目',exact:true}).click();await page.getByText('已选择的研究项目',{exact:true}).first().waitFor();assert.equal(await page.locator('.session-empty-project').count(),0);record('A successful explicit open replaces Empty with the selected project and its input controls');
  await page.reload();await page.locator('.session-empty-project').waitFor();
  await page.evaluate(()=>{

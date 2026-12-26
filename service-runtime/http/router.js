@@ -2,7 +2,7 @@ import { createAreaMetadataJob } from "../area/job.js";
 import { readAreaJobResponse } from "../area/result-reader.js";
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { Readable } from "node:stream";
-import { previewGsvCollectionPlan } from "../area/gsv-collector.js";
+import { previewGsvCollectionPlan, requireAreaSource } from "../area/gsv-collector.js";
 import { normalizeAreaJobRequest } from "../area/request.js";
 import { setTimeout as wait } from "node:timers/promises";
 import { AREA_JOB_TERMINAL_STATES } from "../area/queue.js";
@@ -341,7 +341,11 @@ export function createRequestHandler(context) {
       }
       if (url.pathname === "/v1/area/collection/plan" && request.method === "POST") {
         const body = normalizeAreaJobRequest(await readJson(request));
-        const preview = await previewGsvCollectionPlan(body, { shouldCancel: () => response.destroyed });
+        const abort = new AbortController();
+        response.once("close", () => abort.abort());
+        const preview = await previewGsvCollectionPlan(body, {
+          source: areaRuntimeOptions.areaSource, signal: abort.signal, shouldCancel: () => response.destroyed,
+        });
         if (preview) return sendJson(response, 200, preview);
         return;
       }
@@ -370,6 +374,7 @@ export function createRequestHandler(context) {
           if (existing) { await existing.enqueuePromise; return sendJson(response, 202, getAreaJobSnapshot(existing)); }
         }
         validateCollectionRequest(body, now());
+        await requireAreaSource(areaRuntimeOptions.areaSource);
         const job = createAreaMetadataJob(body, {
           ...areaRuntimeOptions,
           nextId: nextAreaJobId,
@@ -459,6 +464,7 @@ export function createRequestHandler(context) {
           if (!AREA_JOB_TERMINAL_STATES.includes(job.snapshot.state)) {
             return sendJson(response, 409, { error: "area_job_not_resumable" });
           }
+          await requireAreaSource(areaRuntimeOptions.areaSource);
           return sendJson(response, 202, await resumeAreaJob(job, body.executionId));
         }
         if (action === "move" && request.method === "POST") {

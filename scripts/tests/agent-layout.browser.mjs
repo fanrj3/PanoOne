@@ -46,7 +46,7 @@ const bundle = await build({ absWorkingDir: root, stdin: { contents: fixture, lo
     if (!importer || !source.startsWith('.')) return;
     if (path.resolve(path.dirname(importer), source).replaceAll('\\', '/').replace(/\.[jt]sx?$/, '') === invokeFile) return { path: 'qa-boundary', namespace: 'qa-boundary' };
   });
-  bundler.onLoad({ filter: /.*/, namespace: 'qa-boundary' }, () => ({ contents: agentBoundarySource, loader: 'ts', resolveDir: root }));
+  bundler.onLoad({ filter: /.*/, namespace: 'qa-boundary' }, () => ({ contents: agentBoundarySource, loader: 'ts', resolveDir: output }));
   bundler.onLoad({ filter: /.*/, namespace: 'qa-dialog' }, () => ({ contents: 'export async function open(){return null}', loader: 'ts' }));
 } }] });
 const shellCss = '.qa-shell{display:flex;height:100dvh;min-width:0;overflow:hidden}.qa-aside{display:none;flex:0 0 208px;padding:24px 16px;background:var(--sidebar);color:var(--sidebar-foreground)}.qa-titlebar{position:fixed;top:0;left:0;right:0;height:38px;border-bottom:1px solid var(--border);background:var(--background);z-index:10}@media(min-width:768px){.qa-aside{display:block}.qa-titlebar{left:208px}}';

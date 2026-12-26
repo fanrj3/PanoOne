@@ -29,7 +29,7 @@ from operation_geometry import (shape_buffer_preview, shape_bounds, shape_collec
                                 shape_preview, shape_vertex_count)
 from operations import catalog, execute_steps, final_split_field, load_custom_operations, normalize_steps
 from project_manifest import (PROJECT_VERSION, acquisition_source_pins, apply_source_identity, back_up_legacy_manifest,
-                              bundled_pin, migrate_manifest, pin_import_source, require_bundled_pin, restore_manifest)
+                              bundled_pin, migrate_manifest, pin_import_source, require_source_pin, restore_manifest)
 from record_schema import validate_namespace, validate_plugin_record
 from session_paths import directory_name, named_directory, rename_directory, replace_paths, require_idle
 from session_sources import (file_columns, has_region, load_source_records, normalize_record,
@@ -843,7 +843,7 @@ def fetch_session(root, manifest, request, fetch_manager, emit):
         raise ValueError("此来源需要插件采集执行引擎")
     plugin_id = batch["source"].get("plugin") if batch else None
     if plugin_id:
-        require_bundled_pin(manifest, plugin_id)
+        require_source_pin(manifest, plugin_id)
     has_request_region = has_region(request)
     if batch is None:
         if not has_request_region:
@@ -1295,7 +1295,7 @@ def prepare_download(root, manifest, request):
     if uses_acquisition and source.get("sha256"):
         acquisition_source_pins(manifest, source)
     elif plugin_id and provider in ("google", "mapillary"):
-        require_bundled_pin(manifest, plugin_id)
+        require_source_pin(manifest, plugin_id)
     records = read_json(directory / "images.json")
     if not records:
         raise ValueError("所选元信息结果为空，无法创建下载任务")

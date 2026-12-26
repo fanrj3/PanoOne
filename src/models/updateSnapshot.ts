@@ -1,4 +1,4 @@
-export type UpdateRuntimeState = "idle" | "checking" | "available" | "installing" | "current" | "error";
+export type UpdateRuntimeState = "idle" | "checking" | "available" | "installing" | "current" | "unpublished" | "error";
 
 export type UpdatePhase = "" | "downloading" | "installing";
 export type UpdateErrorStage = "" | "checking" | "downloading" | "installing";

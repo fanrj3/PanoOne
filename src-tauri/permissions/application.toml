@@ -9,6 +9,7 @@ commands.allow = [
   "preflight_download", "inspect_download_config", "start_download", "resume_download", "retry_failed", "get_job_snapshot", "cancel_job", "set_download_paused",
   "sync_download_progress", "dismiss_progress_overlay", "show_main_window", "get_launch_selection", "reveal_start_window", "configure_start_window",
   "reset_start_window", "get_app_version", "get_mcp_integration_status", "agent_request", "agent_import_attachment", "check_service_status", "ensure_local_service", "stop_local_service",
+  "github_has_no_stable_release", "fetch_plugin_catalog",
   "kernel_request", "get_app_close_state", "confirm_app_close", "cancel_app_close",
   "begin_runtime_maintenance", "runtime_maintenance_status", "end_runtime_maintenance", "open_external_url",
   "get_distributed_jobs", "cancel_distributed_job", "get_distributed_workers", "get_distributed_job",

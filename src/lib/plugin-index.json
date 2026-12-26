@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "plugins": [
+    {
+      "id": "panoone.gsv",
+      "repository": "the-bluespace/panoone.gsv",
+      "version": "0.1.0",
+      "category": "source",
+      "name": {
+        "en": "Google Street View",
+        "zh-CN": "Google Street View",
+        "ja": "Google ストリートビュー",
+        "es": "Google Street View"
+      },
+      "description": {
+        "en": "Panorama metadata from Google Street View.",
+        "zh-CN": "Google Street View 全景元信息。",
+        "ja": "Google ストリートビューのパノラマ情報。",
+        "es": "Metadatos de panoramas de Google Street View."
+      },
+      "packageHash": "92ba75ffdf6e1c64a0a99a9bdb8d1eee59918c3a33adddabd6e9707573545603"
+    },
+    {
+      "id": "panoone.autoremote",
+      "repository": "the-bluespace/panoone.autoremote",
+      "version": "0.1.0",
+      "category": "transfer",
+      "name": {
+        "en": "AutoRemote",
+        "zh-CN": "AutoRemote",
+        "es": "AutoRemote",
+        "ja": "AutoRemote"
+      },
+      "description": {
+        "en": "Move downloaded images to an SSH server after verifying their SHA-256.",
+        "zh-CN": "下载期间将图片写入 SSH 服务器的任务子目录，逐张校验后释放本地缓存。",
+        "es": "Transfiere las imágenes por SSH y comprueba su SHA-256.",
+        "ja": "画像を SSH で転送し、SHA-256 を検証します。"
+      },
+      "packageHash": "12eeba8ef1f8f460666f354c7042b3e34a75818fe8467e43e2b44e479c3565ff"
+    },
+    {
+      "id": "panoone.gsv-depth",
+      "repository": "the-bluespace/panoone.gsv-depth",
+      "version": "0.1.0",
+      "category": "processing",
+      "name": {
+        "en": "Street View depth",
+        "zh-CN": "街景深度",
+        "ja": "ストリートビュー深度",
+        "es": "Profundidad de Street View"
+      },
+      "description": {
+        "en": "Decode Street View depth payloads after acquisition.",
+        "zh-CN": "在采集后解码街景深度数据。",
+        "ja": "取得したストリートビューの深度データを復号します。",
+        "es": "Decodifica los datos de profundidad de Street View tras la adquisición."
+      },
+      "packageHash": "4ab31941f374197373f58e0f3164c8c66537cb6c6797eb84feefdad65382d249"
+    },
+    {
+      "id": "panoone.mapillary",
+      "repository": "the-bluespace/panoone.mapillary",
+      "version": "0.1.0",
+      "category": "source",
+      "name": {
+        "en": "Mapillary",
+        "zh-CN": "Mapillary",
+        "ja": "Mapillary",
+        "es": "Mapillary"
+      },
+      "description": {
+        "en": "Street-level imagery from Mapillary.",
+        "zh-CN": "Mapillary 街景影像。",
+        "ja": "Mapillary のストリートレベル画像。",
+        "es": "Imágenes a nivel de calle de Mapillary."
+      },
+      "packageHash": "e2ade17284e799190b43f708f5c2fd584d8a58a69659f377cf2594b2731e315d"
+    },
+    {
+      "id": "panoone.ops-core",
+      "repository": "the-bluespace/panoone.ops-core",
+      "version": "0.1.0",
+      "category": "processing",
+      "name": {
+        "en": "Core operations",
+        "zh-CN": "核心操作",
+        "ja": "コア操作",
+        "es": "Operaciones básicas"
+      },
+      "description": {
+        "en": "Default metadata processing operations.",
+        "zh-CN": "默认元信息处理操作。",
+        "ja": "既定のメタデータ処理操作。",
+        "es": "Operaciones predeterminadas de procesamiento de metadatos."
+      },
+      "packageHash": "f270ab5579ac9d1088cf9f6cc56f75b82e4ed59e80bedf02298b0c06b1953bae"
+    }
+  ]
+}

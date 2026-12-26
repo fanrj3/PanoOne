@@ -32,6 +32,7 @@ test("Tauri ships the production MCP distribution and local worker", () => {
   const tauri = JSON.parse(readFileSync(join(repoRoot, "src-tauri", "tauri.conf.json"), "utf8"));
   assert.equal(tauri.bundle.resources["../mcp/dist/"], "mcp/");
   assert.equal(tauri.bundle.resources["../service-runtime/network-mapillary.js"], "service-runtime/network-mapillary.js");
+  assert.equal(tauri.bundle.resources["../service-runtime/discovery-relay.js"], "service-runtime/discovery-relay.js");
   assert.ok(tauri.bundle.externalBin.includes("binaries/panoon-service-runtime"));
   assert.ok(tauri.bundle.externalBin.includes("binaries/panoon-worker"));
   assert.ok(existsSync(join(dist, "src", "server.bundle.mjs")), "run npm run prepare:mcp-dist first");

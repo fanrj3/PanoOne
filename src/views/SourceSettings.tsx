@@ -31,7 +31,7 @@ export function SourceSettings({ config, sourcePlugins, onSetConfig, language, o
     });
   }
   return <>
-    <Field>
+    <Field data-source-option="provider">
       <FieldLabel htmlFor="imagery-provider">{sourceLabels[language]}</FieldLabel>
       <Select value={selected?.provider ?? ""} disabled={!options.length} onValueChange={changeSource}>
         <SelectTrigger id="imagery-provider" className="w-full min-w-0 source-select"><SelectValue placeholder={sourceLabels[language]} /></SelectTrigger>

@@ -237,11 +237,9 @@ export async function buildRuntime({ out = path.join(root, "src-tauri/binaries/p
     if (name.endsWith(".py") || name === "requirements.txt") cpSync(path.join(root, "mapillary-runtime", name), path.join(stage, "mapillary-runtime", name));
   }
   cpSync(path.join(root, "plugins/panoone.ops-core"), path.join(stage, "plugins/panoone.ops-core"), { recursive: true });
-  for (const plugin of ["panoone.gsv", "panoone.mapillary"]) {
-    const bundled = path.join(stage, "plugins", plugin);
-    mkdirSync(bundled, { recursive: true });
-    cpSync(path.join(root, "plugins", plugin, "plugin.json"), path.join(bundled, "plugin.json"));
-  }
+  const bundledSource = path.join(stage, "plugins", "panoone.mapillary");
+  mkdirSync(bundledSource, { recursive: true });
+  cpSync(path.join(root, "plugins/panoone.mapillary/plugin.json"), path.join(bundledSource, "plugin.json"));
   mkdirSync(path.join(stage, "schemas"), { recursive: true });
   for (const name of ["flow-3.json", "workflow-1.json", "record-1.json"]) {
     cpSync(path.join(root, "schemas", name), path.join(stage, "schemas", name));

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, Copy, Download, TriangleAlert } from "lucide-react";
 import { invoke, isTauri } from "../lib/invoke";
 import { documentLanguage, getI18nResource, readStoredLocale } from "../i18n";
 import { diagnosticsReports, downloadDiagnosticsReport, loggingStatus } from "../lib/diagnosticInvoke";
@@ -85,7 +85,7 @@ export function RuntimeDiagnosticsHistory() {
   return <div className="runtime-diagnostics-history"><ItemTitle role="heading" aria-level={4}>{labels.history} ({reports.total})</ItemTitle>
     {loading ? <p role="status">{labels.loadingHistory}</p> : null}
     {error || readError ? <Alert variant="destructive"><TriangleAlert aria-hidden="true" /><AlertTitle>{error ? labels.operationFailed : labels.historyReadFailed}</AlertTitle><AlertDescription><p>{error || readError}</p><Button type="button" disabled={busy} variant="outline" onClick={() => { void run(async () => { await refreshRef.current?.(); }, false); }}>{labels.historyRetry}</Button></AlertDescription></Alert> : null}
-    {reports.reports.length ? <ul className="runtime-diagnostics-list">{reports.reports.map((report) => <Item asChild variant="outline" key={report.reportId}>
+    {reports.reports.length ? <ul className="runtime-diagnostics-list">{reports.reports.map((report) => <Item asChild key={report.reportId}>
       <li>
       <ItemContent>
         <Field orientation="horizontal">
@@ -100,20 +100,20 @@ export function RuntimeDiagnosticsHistory() {
         {report.exportError ? <FieldError>{report.exportError}</FieldError> : null}
       </ItemContent>
       <ItemActions className="runtime-report-actions">
-      <Button variant="outline" disabled={report.hasReport === false || busy} onClick={(event) => { const opener = event.currentTarget; void run(async () => {
+      <Button variant="secondary" size="sm" disabled={report.hasReport === false || busy} onClick={(event) => { const opener = event.currentTarget; void run(async () => {
         const result = await invoke<{ details: unknown }>("get_diagnostics_report", { reportId: report.reportId });
         if (mounted.current) { detailsOpener.current = opener; setDetails(result.details); }
       }); }}>{labels.open}</Button>
-      <Button variant="outline" disabled={report.hasReport === false || busy} onClick={() => { void run(() => downloadDiagnosticsReport(report.reportId)); }}>{labels.export}</Button>
-      {!isWebRuntime() ? <Button variant="outline" disabled={report.hasReport === false || busy} onClick={() => { void run(async () => {
+      <Button variant="ghost" size="icon-sm" title={labels.export} aria-label={labels.export} disabled={report.hasReport === false || busy} onClick={() => { void run(() => downloadDiagnosticsReport(report.reportId)); }}><Download aria-hidden="true" /></Button>
+      {!isWebRuntime() ? <Button variant="ghost" size="icon-sm" title={labels.copyPath} aria-label={labels.copyPath} disabled={report.hasReport === false || busy} onClick={() => { void run(async () => {
         const result = await invoke<{ path: string }>("get_diagnostics_report", { reportId: report.reportId });
         if (await copyOrShowText(result.path, labels.copyPath) && mounted.current) setFeedback(labels.copied);
-      }); }}>{labels.copyPath}</Button> : null}
+      }); }}><Copy aria-hidden="true" /></Button> : null}
       </ItemActions>
     </li></Item>)}</ul> : !loading && !error && !readError ? <p className="runtime-diagnostics-hint">{labels.empty}</p> : null}
     {storage ? <section aria-label={labels.logHistory} className="runtime-log-history"><ItemTitle role="heading" aria-level={4}>{labels.logHistory} ({storage.totalHistory})</ItemTitle>
       <ItemDescription>{labels.logHistoryHint}</ItemDescription>
-      <ul className="runtime-diagnostics-list">{storage.history.map((run) => <Item asChild variant="outline" key={run.runId}><li>
+      <ul className="runtime-diagnostics-list">{storage.history.map((run) => <Item asChild key={run.runId}><li>
         <ItemContent>
           <Field orientation="horizontal">
             <Checkbox id={`${id}-run-${run.runId}`} disabled={run.protected || busy} checked={selectedRuns.includes(run.runId)} onCheckedChange={(checked) => setSelectedRuns((current) => checked ? [...current, run.runId] : current.filter((id) => id !== run.runId))} />

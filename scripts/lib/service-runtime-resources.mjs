@@ -10,7 +10,7 @@ export function serviceRuntimeResources(repoRoot, platform = process.platform) {
     : {};
   return Object.entries({ ...config.bundle.resources, ...overlay })
     // The service runtime also reads the shared contract schemas, shipped beside it at schemas/,
-    // imports the Node SDK toolkits from sdk/node/ and the GSV collector from plugins/panoone.gsv.
+    // imports the SDK toolkits from sdk/ and discovers bundled sources in plugins/.
     .filter(([, target]) => target.startsWith("service-runtime/") || target.startsWith("schemas/") || target.startsWith("sdk/node/")
       || target.startsWith("plugins/") || target.startsWith("sdk/python/"))
     .map(([source, target]) => ({ source: path.resolve(configRoot, source), target }));
@@ -145,10 +145,10 @@ export function dockerServiceFiles(repoRoot) {
   return files;
 }
 
-// Follows the relative imports of the service and of the bundled GSV plugin from their entry
-// points through a packaged layout. resolve(layoutPath) gives the source file the layout ships at
+// Follows relative imports of the service through a packaged layout.
+// resolve(layoutPath) gives the source file the layout ships at
 // that path, or nothing. Returns the number of files reached.
-export function checkServiceLayoutImports(resolve, label, entries = ["service-runtime/server.js", "plugins/panoone.gsv/main.mjs"]) {
+export function checkServiceLayoutImports(resolve, label, entries = ["service-runtime/server.js"]) {
   const seen = new Set();
   const queue = entries.map(target => ({ target, from: null }));
   while (queue.length) {

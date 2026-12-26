@@ -6,7 +6,7 @@
 .session-disabled-fieldset { width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
 .session-card-region { min-width: 0; }
 /* The run card with its preview or result right below it (and the tour's spotlight around both). */
-.session-run-group { display: grid; gap: 20px; }
+.session-run-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .session-run-group > .download-runtime { padding-bottom: 0; }
 .session-external-ways { gap: 4px; }
 /* Download page: the setup beside the run and its history once both fit, else one column. Two columns start where each
@@ -14,12 +14,24 @@
    1280px window gives 1014px. Each column is a size container, so the form's and the run card's narrow-width rules
    follow their column rather than the page. */
 .session-download-columns { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
-.session-download-column { display: grid; gap: 20px; min-width: 0; align-content: start; container-type: inline-size; }
+.session-download-column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0; align-content: start; container-type: inline-size; }
 .session-download-column:empty { display: none; }
 @container (min-width: 64rem) { .session-download-columns[data-split="true"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
-.session-card-header { padding-bottom: 0; }
-.session-card-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.session-card-content { display: grid; gap: 16px; }
+.session-workspace .session-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-bottom: 0;
+}
+.session-card-header > :is([data-slot="card-action"], .session-actions, [data-slot="badge"]) {
+  min-width: 0;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+.session-card-header .session-actions { justify-content: flex-end; gap: 8px; }
+.session-card-title { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.session-card-content { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 16px; }
 .session-workspace label { display: grid; gap: 7px; min-width: 0; font-size: 13px; }
 .session-workspace [data-slot="select-trigger"], .session-workspace [data-slot="textarea"] { width: 100%; min-width: 0; }
 .session-workspace [data-slot="textarea"] { min-height: 100px; font-family: var(--app-font-mono); resize: vertical; }
@@ -27,7 +39,17 @@
 .session-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
 .session-bounds { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .session-range-mode { max-width: 440px; }
-.session-actions, .session-path, .session-heading, .session-statistics { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.session-actions, .session-path, .session-heading, .session-statistics { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.session-workspace :is(.session-actions, .session-download-summary) [data-slot="button"]:not([data-size^="icon"]),
+.session-workspace button[data-slot="collapsible-trigger"] {
+  max-inline-size: 100%;
+  block-size: auto;
+  min-block-size: 2rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.session-statistics { font-variant-numeric: tabular-nums; }
+.session-step > strong, .session-heading > strong { min-width: 0; overflow-wrap: anywhere; }
 /* Capture-date heatmap under the batch statistics; the grid fits its columns to the card. */
 .session-capture-activity { margin-top: 4px; }
 .session-heading { justify-content: space-between; }
@@ -48,9 +70,10 @@
 .session-map-vertex { background: #ffffff; border: 2px solid #b86a35; border-radius: 50%; box-shadow: 0 1px 5px #0004; }
 .session-map-corner { background: #b86a35; border: 2px solid #ffffff; border-radius: 4px; box-shadow: 0 1px 6px #0007; cursor: grab; }
 .session-map-corner:active { cursor: grabbing; }
-.session-step { display: grid; min-width: 0; gap: 12px; }
+.session-step { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 12px; }
 .session-steps { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; gap: 12px; }
-.session-table { overflow: auto; max-height: 370px; }
+.session-table { min-width: 0; overflow: auto; max-height: 370px; }
+.session-table:focus-visible, .metadata-cell-detail:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .session-unsupported { color: var(--muted-foreground); font-size: 12px; }
 .session-external > .view-panel { padding: 10px 0 0; }
 .session-empty { text-align: center; padding: 30px 16px; color: var(--muted-foreground); }
@@ -96,14 +119,37 @@
 .session-controller-panel .session-heading strong { font-size: 14px; }
 
 /* Download compositions: official fields and items own control/surface styling. */
-.session-download-basics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 16px; }
+.session-download-basics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
 .session-download-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
 .session-download-legend { display: flex; align-items: center; gap: 10px; }
 .session-workspace[data-view="download"] [data-slot="badge"] { font-size: 12px; }
 .session-download-manual { display: grid; gap: 16px; padding-top: 12px; }
-.session-download-summary { gap: 8px; }
-.session-download-summary [data-slot="item-content"] { min-width: 0; }
-.session-download-summary [data-slot="item-description"] { display: block; overflow: visible; -webkit-line-clamp: unset; overflow-wrap: anywhere; }
+.session-download-summary {
+  gap: 14px;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--muted) 55%, transparent);
+}
+.session-download-summary [data-slot="item"] { padding: 0; border: 0; }
+.session-download-summary [data-slot="item-content"] { min-width: 0; gap: 4px; }
+.session-download-summary .session-heading { gap: 2px 12px; }
+.session-download-summary [data-slot="item-actions"] { max-inline-size: 100%; margin-inline-start: auto; }
+.session-download-summary :is([data-slot="item-title"], [data-slot="item-description"]) {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.session-download-summary [data-slot="item-title"] { color: var(--muted-foreground); font-size: 12px; }
+.session-download-summary [data-slot="item-description"] { color: var(--foreground); font-variant-numeric: tabular-nums; }
+.session-download-submit, .session-download-actions, .session-run-buttons { justify-content: flex-end; }
+.session-download-rows .session-step { gap: 8px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.session-download-rows .session-heading > [data-slot="badge"] { margin-inline-start: auto; }
+.session-download-rows .session-step + .session-step, .metadata-step-list .session-step + .session-step {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: 16px;
+}
 /* A failed action is reported in the page, under the sticky header, with its recovery actions. */
 .session-error-notice { scroll-margin-top: 96px; }
 .session-error-notice-body { display: grid; gap: 8px; }
@@ -121,7 +167,6 @@
 .session-download-form .session-path { align-items: start; }
 /* A column or a narrow window: name and preset share the row until 400px. */
 @container (max-width: 640px) {
-  .session-download-basics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .session-download-counts { grid-template-columns: minmax(0, 1fr); }
   .session-download-form .session-path { flex-wrap: wrap; }
   .session-download-form .session-path input { flex-basis: 100%; }
@@ -132,10 +177,9 @@
 .session-gate-banner { margin: 4px 0; padding: 10px 14px; font-size: 13px; }
 /* Project workspace uses the same restrained surface language. */
 
-.metadata-processing-actions {
-  justify-content: flex-end;
-  margin-top: -8px;
-}
+.metadata-input-stats { align-items: baseline; gap: 8px 20px; }
+.metadata-input-stats > span { color: var(--muted-foreground); }
+.metadata-processing-actions { margin-inline-start: auto; justify-content: flex-end; }
 
 .metadata-processing-card > legend {
   display: inline-flex;
@@ -163,31 +207,50 @@
 .metadata-map-trigger { justify-self: start; }
 .metadata-scope-summary { display: grid; gap: 8px; min-width: 0; }
 .metadata-scope-summary strong, .metadata-saved-receipt { overflow-wrap: anywhere; }
-.metadata-inspection .session-table { font-variant-numeric: tabular-nums; }
+.metadata-scope-summary .session-actions { align-items: baseline; font-variant-numeric: tabular-nums; }
+.metadata-inspection .session-table { container-type: inline-size; font-variant-numeric: tabular-nums; }
+.metadata-inspection [data-slot="table-container"] { overflow: visible; }
+.metadata-inspection [data-slot="table-head"] { position: sticky; inset-block-start: 0; z-index: 1; background: var(--background); }
+.metadata-inspection caption { text-align: start; overflow-wrap: anywhere; }
+/* Captions stay within the visible part of a horizontally scrolling table. */
+.metadata-inspection caption > span {
+  display: block;
+  position: sticky;
+  inset-inline-start: 0;
+  inline-size: min(100%, 100cqi);
+}
 .metadata-cell-detail { display: inline-block; text-decoration: underline dotted; text-underline-offset: 3px; }
+.metadata-inspection-actions { justify-content: space-between; }
+.metadata-inspection-actions [data-metadata-download] { margin-inline-start: auto; }
+.metadata-pagination { gap: 8px; font-variant-numeric: tabular-nums; }
+@container (max-width: 340px) {
+  .metadata-pagination { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .metadata-pagination > span { grid-area: 1 / 1 / auto / -1; text-align: center; }
+}
 .session-project-path, .session-status-badge { font-size: 12px; }
 
 .metadata-result-name {
+  flex: 1 1 220px;
+  min-width: 0;
   max-width: 520px;
+  margin-inline-end: auto;
 }
 
-.metadata-step-controls {
-  gap: 4px;
-}
+.metadata-step-controls { gap: 4px; margin-inline-start: auto; }
+.metadata-step-list > .session-step > .session-heading { flex-wrap: nowrap; font-variant-numeric: tabular-nums; }
 
 .metadata-processing-card {
   gap: 12px;
 }
 
-.metadata-processing-card .session-card-content { gap: 12px; }
+.metadata-processing-card .session-card-content { gap: 16px; }
+.metadata-processing-card .session-description { overflow-wrap: anywhere; }
 
 .metadata-processing-card .flow-file-panel {
   margin: 0;
 }
 
-.metadata-processing-card .session-steps {
-  gap: 8px;
-}
+.metadata-processing-card .metadata-step-list { gap: 16px; }
 
 .session-empty-steps {
   margin: 0;
@@ -196,8 +259,14 @@
 }
 
 .metadata-processing-submit {
+  align-items: flex-end;
   justify-content: flex-end;
-  padding-top: 4px;
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--border);
+}
+@container (max-width: 560px) {
+  .metadata-result-name { flex-basis: 100%; max-width: none; }
+  .metadata-step-list > .session-step > .session-heading { flex-wrap: wrap; }
 }
 
 /* Project hand-off loading state: dim the previous view so a slow metadata
@@ -358,10 +427,8 @@
 }
 
 /* Retain the task-specific progress size while the shadcn primitive owns its track. */
-.download-progress-bar {
-  height: 12px;
-  margin: 14px 0 10px;
-}
+.session-run-progress { display: grid; gap: 8px; }
+.session-run-progress .download-progress-bar { height: 10px; }
 
 /* Unknown total: a short segment sweeps the track, so nothing reads as a real amount. The primitive
    positions its indicator with an inline transform, which only !important can set aside. */
@@ -388,15 +455,48 @@
 .session-progress-percent {
   min-width: 3.2em;
   color: var(--primary);
-  font-size: 13px;
+  font-size: 16px;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 
 /* Keep the progress track and subsequent counters anchored as the job changes state. */
 .session-run-status { min-block-size: 1lh; }
-.session-run-counts { font-variant-numeric: tabular-nums; }
-.session-run-counts > span { white-space: nowrap; }
-.session-run-counts bdi { display: inline-block; min-inline-size: var(--count-width); text-align: end; }
+.session-run-counts { align-items: baseline; font-variant-numeric: tabular-nums; }
+.session-run-counts > span { min-inline-size: calc(2 * var(--count-width) + 3ch); white-space: nowrap; }
+.session-run-metrics, .session-collection-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 16px;
+  margin: 0;
+}
+.session-run-metrics > div, .session-collection-summary > div {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.session-run-metrics dt, .session-collection-summary dt {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.session-run-metrics dd, .session-collection-summary dd {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.session-run-metrics dd { font-size: 16px; }
+.session-run-resumed dd { font-size: 13px; }
+@container (max-width: 400px) {
+  .session-run-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 270px) {
+  .session-run-metrics { grid-template-columns: minmax(0, 1fr); }
+}
 
 .session-run-controls {
   display: grid;
@@ -408,7 +508,7 @@
 .session-run-controls-clip { min-block-size: 0; overflow: hidden; }
 .session-run-controls[data-open="true"]:focus-within .session-run-controls-clip { overflow: visible; }
 .session-run-buttons > button[aria-hidden="true"] { visibility: hidden; }
-.session-run-buttons { display: grid; gap: 16px; padding-block-start: 16px; }
+.session-run-buttons { padding-block-start: 16px; }
 /* Every run-column width (two columns) and narrow windows: the status line can wrap, so it keeps two lines. */
 @container (max-width: 640px) {
   .session-run-status { min-block-size: 2lh; }
@@ -422,14 +522,46 @@
 .session-project-overview .session-heading { gap: 8px 16px; }
 .session-project-name { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
 .session-project-details { display: grid; gap: 12px; padding-block: 12px; }
-.session-area-workbench { display: grid; gap: 16px; }
+.session-area-workbench { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .session-area-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-.session-area-selection { display: grid; gap: 12px; }
-.session-area-map-card .session-card-content { gap: 12px; }
+.session-area-columns .session-area-titlebar { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; min-height: 28px; }
+.session-area-titlebar [data-slot="card-title"] { display: flex; align-items: center; min-height: 28px; font-weight: 600; }
+.session-area-selection { display: grid; gap: 10px; }
+.session-area-selection:empty { display: none; }
+.session-area-columns .session-area-map-card { gap: 8px; container-type: inline-size; }
+.session-area-map-card .session-card-content { gap: 6px; }
 .session-area-map-card .session-map { width: 100%; height: clamp(300px, 43vh, 480px); aspect-ratio: auto; }
-.session-area-map-card .session-steps { gap: 10px; }
-.session-area-map-card .session-range-toggle { width: 100%; gap: 6px; }
-.session-area-map-card .session-range-toggle [data-slot="toggle-group-item"] { min-width: 0; height: auto; min-height: 32px; white-space: normal; }
+.session-area-map-card .session-steps { gap: 6px; }
+.session-area-map-card .session-range-toggle { width: fit-content; max-width: 100%; gap: 4px; }
+.session-area-details { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+.session-area-details > [data-slot="collapsible"] { margin-inline-start: auto; text-align: end; }
+.session-area-details .session-actions { justify-content: flex-end; }
+.session-area-map-card .session-range-toggle [data-slot="toggle-group-item"] {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 28px;
+  padding-inline: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.session-range-toggle [data-state="off"] svg { visibility: hidden; }
+.session-map-tools { align-items: flex-end; gap: 8px; }
+.session-map-view { gap: 4px; margin-inline-start: auto; justify-content: flex-end; }
+.session-area-map-card .session-map-tools { gap: 6px; }
+.session-area-map-card .session-map-tools [data-slot="button"]:not([data-size^="icon"]) { font-size: 13px; padding-inline: 6px; }
+@container (max-width: 380px) {
+  .session-area-titlebar .session-range-toggle { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .session-area-titlebar .session-range-toggle > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+.session-workspace .session-area-settings {
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--muted) 55%, transparent);
+}
+.session-area-settings .session-card-content { gap: 12px; }
+.session-area-settings .session-path { flex-wrap: wrap; }
+.session-area-settings .session-path input { flex-basis: 150px; }
+.session-area-settings .session-path [data-slot="button"] { margin-inline-start: auto; }
 .session-area-settings .session-fields { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .session-area-settings .session-fields:has([data-slot="checkbox"]) { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 .session-area-file-actions { display: grid; gap: 12px; padding-top: 12px; }
@@ -440,38 +572,60 @@
 }
 .session-coordinate-feedback { display: grid; }
 .session-coordinate-feedback > * { grid-area: 1 / 1; }
-.session-collection-summary {
+/* Keep the five tile settings together. The expanded sample review has eight fields. */
+@container (min-width: 780px) {
+  .session-collection-summary { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .session-collection-summary:has(> :nth-child(6)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .session-collection-summary:has(> :last-child:nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 560px) {
+  .session-collection-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 300px) {
+  .session-collection-summary { grid-template-columns: minmax(0, 1fr); }
+}
+.session-area-workbench .session-area-review { gap: 8px; padding-block: 4px; }
+.session-area-review dd { margin-block-end: 0; }
+.session-area-launch {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
-  margin: 0;
+  align-items: center;
+  gap: 8px 16px;
+  justify-content: space-between;
+  padding: 12px;
+  border-block-start: 1px solid var(--border);
+  background: var(--background);
 }
-.session-collection-summary > div {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-  max-width: 100%;
-}
-.session-collection-summary dt {
-  flex: none;
-  color: var(--muted-foreground);
-  font-size: 12px;
-  line-height: 1.5;
-}
-.session-collection-summary dd {
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-size: 13px;
-  line-height: 1.5;
-  font-variant-numeric: tabular-nums;
-}
-.session-area-launch { flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
 .session-area-launch-copy { flex: 1 1 240px; }
-.session-area-launch .session-actions { gap: 8px; }
-@container (min-width: 880px) {
-  .session-area-columns { grid-template-columns: minmax(0, 1fr) 300px; }
+/* Anchor the actions to the workbench, including when a wide project tree stacks the columns. */
+@media (min-height: 640px) {
+  @container (min-width: 340px) {
+    .session-area-launch {
+      position: sticky;
+      inset-block-end: 0;
+      z-index: 2;
+      /* Continue the opaque footer through the page's bottom padding. */
+      box-shadow: 0 24px 0 var(--background);
+    }
+    .session-area-columns :is(button, input, textarea, [tabindex]) { scroll-margin-block-end: 110px; }
+  }
+}
+.session-area-launch .session-actions { gap: 8px; margin-inline-start: auto; justify-content: flex-end; }
+@container (min-width: 740px) {
+  .session-area-columns { grid-template-columns: minmax(0, 1fr) clamp(260px, 32cqi, 300px); }
+  /* Mapillary has only three review fields. Keep these below its settings, beside the map. */
+  .session-area-workbench[data-source="mapillary"] {
+    grid-template-columns: minmax(0, 1fr) clamp(260px, 32cqi, 300px);
+    grid-template-rows: auto 1fr auto;
+    column-gap: 16px;
+    align-items: start;
+  }
+  .session-area-workbench[data-source="mapillary"] .session-area-columns { display: contents; }
+  .session-area-workbench[data-source="mapillary"] .session-area-map-card { grid-row: 1 / 3; }
+  .session-area-workbench[data-source="mapillary"] .session-area-review { grid-column: 2; }
+  .session-area-workbench[data-source="mapillary"] .session-collection-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+  .session-area-workbench[data-source="mapillary"] .session-collection-summary > :last-child { grid-column: 1 / -1; }
+  .session-area-workbench[data-source="mapillary"] .session-area-launch { grid-column: 1 / -1; }
 }
 @container (max-width: 480px) {
   .session-area-map-card .session-map { height: 300px; }

@@ -5,7 +5,8 @@ import { deleteConfirmLabels } from "@/lib/deleteConfirmLabels";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import "leaflet/dist/leaflet.css";
 import "./SessionWorkspace.css";
-import { ArrowDown, ArrowUp, Check, ChevronDown, CircleHelp, FileCog, FolderKanban, FolderOpen, Import, LoaderCircle, MapPinned, Plus, RefreshCcw, Save, Sparkles, Workflow } from "lucide-react";
+import "./SessionDownloadOptions.css";
+import { ArrowDown, ArrowUp, Check, ChevronDown, CircleHelp, FileCog, FileInput, FolderDown, FolderKanban, FolderOpen, Import, LoaderCircle, MapPinned, Plus, RefreshCcw, Save, Sparkles, Workflow } from "lucide-react";
 import { PressBusyIcon } from "../components/feedback/LoadingStates";
 import { Fragment, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { flushSync } from "react-dom";
@@ -44,6 +45,7 @@ import {
   parsePanoonJoinCommand, upsertPairedController, validPairingCode, workerConnectionStore,
 } from "../lib/workersSetup";
 import { workspaceDir } from "../lib/workspace";
+import { pageHeaderOf } from "../lib/workspaceHeader";
 import {
   WORKERS_POLL_INTERVAL_MS, workersRuntimeStore, type DistributedJobSnapshot, type DistributedWorkersResponse,
   type NodeRuntimeStatus, type WorkersSetupState,
@@ -172,7 +174,31 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
   const [folderOpen, setFolderOpen] = useState(false);
   function openExternalDownload() {
     setExternalOpen(true);
-    requestAnimationFrame(() => document.getElementById("session-external-download")?.scrollIntoView({ block: "start" }));
+    requestAnimationFrame(() => {
+      const trigger = document.getElementById("session-external-download-trigger");
+      const panel = trigger?.closest(".session-external");
+      const scroll = trigger?.closest<HTMLElement>('[data-slot="workspace"]');
+      const header = pageHeaderOf(trigger);
+      if (!trigger || !panel || !scroll || !header) {
+        trigger?.scrollIntoView({ block: "start" });
+        return;
+      }
+      // The provider controls may load after the panel opens. Follow its growth
+      // only until the trigger clears the sticky header or the user scrolls.
+      let expected = scroll.scrollTop;
+      const observer = new ResizeObserver(() => {
+        if (scroll.scrollTop !== expected || trigger.getAttribute("aria-expanded") !== "true") {
+          observer.disconnect();
+          return;
+        }
+        const gap = trigger.getBoundingClientRect().top - header.getBoundingClientRect().bottom - 4;
+        if (gap > 0) scroll.scrollTop += gap;
+        if (gap < 1 || scroll.scrollTop - expected >= gap - 1) observer.disconnect();
+        expected = scroll.scrollTop;
+      });
+      observer.observe(panel);
+      window.setTimeout(() => observer.disconnect(), 1000);
+    });
   }
   const [provider, setProvider] = useState<MetadataProvider>(config.provider);
   const [captureBatchId, setCaptureBatchId] = useState("");
@@ -959,12 +985,20 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
   }
 
   // On the Download page the input card is the first part of the setup, which SessionDownloadRegion lays out beside the run.
-  const inputCard = workspace && <section className="session-card-region" hidden={activeView === "area"}>
-      <Card className="session-card"><CardHeader className="session-card-header"><CardTitle className="session-card-title" role="heading" aria-level={2} aria-labelledby={`${headingId}-input`}><FileCog size={17} /><span id={`${headingId}-input`}>{text("选择输入数据", "Choose input data", "Elegir datos de entrada", "入力データを選択")}</span><HelpTip label={text("选择要处理的原始元信息或已有处理结果。", "Choose the original metadata or a previous processing result as input.", "Elige los metadatos originales o un resultado anterior.", "元メタデータまたは以前の処理結果を入力として選択します。")} /></CardTitle><CardAction><div className="session-actions metadata-button-group"><Button variant="outline" disabled={busy} onClick={() => void execute(chooseInputFiles)}><FolderOpen size={15} />{text("选择文件…", "Choose files…", "Elegir archivos…", "ファイルを選択…")}</Button><Button variant="ghost" disabled={busy} onClick={() => void run("session_inspect", { revision: workspace.revision })}><RefreshCcw size={15} />{text("刷新结果", "Refresh", "Actualizar", "更新")}</Button></div></CardAction></CardHeader><CardContent className="session-card-content">
-      <Field><FieldLabel htmlFor="metadata-input-version">{text("原始元信息或处理结果", "Original metadata or processing result", "Datos originales o resultado", "元メタデータ・処理結果")}</FieldLabel><Select disabled={busy || !metadataResults.length} value={"value:" + String(workspace.revision)} onValueChange={(value) => { const selectedValue = value.slice(6); setResultMapOpen(false); void run("session_inspect", { revision: selectedValue }); }}><SelectTrigger id="metadata-input-version" className="w-full min-w-0"><SelectValue /></SelectTrigger><SelectContent position="popper"><SelectGroup>{!workspace.revision && <SelectItem value={"value:" + ""}>{text("尚无元信息", "No metadata yet", "Aún no hay metadatos", "メタデータはまだありません")}</SelectItem>}{metadataResults.map((item) => <SelectItem key={item.id} value={"value:" + String(item.id)}>{metadataResultLabel(item)}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>
+  const noDownloadInput = activeView === "download" && !workspace?.revision && metadataResults.length === 0;
+  const inputCard = workspace && <section className="session-card-region" data-empty-download={noDownloadInput || undefined} hidden={activeView === "area"}>
+      <Card variant="flat" className="session-card"><CardHeader className="session-card-header"><CardTitle className="session-card-title" role="heading" aria-level={2} aria-labelledby={`${headingId}-input`}><FileCog size={17} /><span id={`${headingId}-input`}>{text("选择输入数据", "Choose input data", "Elegir datos de entrada", "入力データを選択")}</span><HelpTip label={text("选择要处理的原始元信息或已有处理结果。", "Choose the original metadata or a previous processing result as input.", "Elige los metadatos originales o un resultado anterior.", "元メタデータまたは以前の処理結果を入力として選択します。")} /></CardTitle><CardAction><div className="session-actions metadata-button-group"><Button variant="outline" disabled={busy} onClick={() => void execute(chooseInputFiles)}><FolderOpen size={15} />{text("选择文件…", "Choose files…", "Elegir archivos…", "ファイルを選択…")}</Button><Button variant="ghost" disabled={busy} onClick={() => void run("session_inspect", { revision: workspace.revision })}><RefreshCcw size={15} />{text("刷新结果", "Refresh", "Actualizar", "更新")}</Button></div></CardAction></CardHeader><CardContent className="session-card-content">
+      {!noDownloadInput && <Field><FieldLabel htmlFor="metadata-input-version">{text("原始元信息或处理结果", "Original metadata or processing result", "Datos originales o resultado", "元メタデータ・処理結果")}</FieldLabel><Select disabled={busy || !metadataResults.length} value={"value:" + String(workspace.revision)} onValueChange={(value) => { const selectedValue = value.slice(6); setResultMapOpen(false); void run("session_inspect", { revision: selectedValue }); }}><SelectTrigger id="metadata-input-version" className="w-full min-w-0"><SelectValue /></SelectTrigger><SelectContent position="popper"><SelectGroup>{!workspace.revision && <SelectItem value={"value:" + ""}>{text("尚无元信息", "No metadata yet", "Aún no hay metadatos", "メタデータはまだありません")}</SelectItem>}{metadataResults.map((item) => <SelectItem key={item.id} value={"value:" + String(item.id)}>{metadataResultLabel(item)}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>}
       {!workspace.revision && <p className="session-description">{text("请采集或导入元信息批次。", "Collect or import a metadata batch.", "Recopila o importa un lote de metadatos.", "メタデータのバッチを取得するか取り込んでください。")}</p>}
       {workspace.provider && activeView !== "download" && <p className="session-description">{text("当前批次来源", "Selected batch source", "Fuente del lote seleccionado", "選択中のバッチのデータソース")}: {providerLabel(workspace.provider, sourcePlugins, language)}</p>}
-      {activeView !== "download" && <div className="session-statistics"><strong>{countText(text, workspace.summary.count, recordForms)}</strong><span>{countText(text, workspace.summary.uniqueImages, uniqueIdForms)}</span>{source === "mapillary" && <span>{countText(text, workspace.summary.sequenceCount, { zh: "{n} 条序列", en: ["{n} sequence", "{n} sequences"], es: ["{n} secuencia", "{n} secuencias"], ja: "{n} シーケンス" })}</span>}<span>{text("缺少坐标", "Missing coordinates", "Sin coordenadas", "座標なし")}: {workspace.summary.missingCoordinates}</span><span>{text("缺少时间", "Missing date", "Sin fecha", "日時なし")}: {workspace.summary.missingDates}</span></div>}
+      {activeView !== "download" && <div className="session-statistics metadata-input-stats">
+        <strong>{countText(text, workspace.summary.count, recordForms)}</strong>
+        <span>{countText(text, workspace.summary.uniqueImages, uniqueIdForms)}</span>
+        {source === "mapillary" && <span>{countText(text, workspace.summary.sequenceCount, { zh: "{n} 条序列", en: ["{n} sequence", "{n} sequences"], es: ["{n} secuencia", "{n} secuencias"], ja: "{n} シーケンス" })}</span>}
+        <span>{text("缺少坐标", "Missing coordinates", "Sin coordenadas", "座標なし")}: {workspace.summary.missingCoordinates}</span>
+        <span>{text("缺少时间", "Missing date", "Sin fecha", "日時なし")}: {workspace.summary.missingDates}</span>
+        {workspace.revision && activeView === "metadata" && <div className="session-actions metadata-processing-actions"><Button variant="link" disabled={busy || metadataPending} onClick={() => onNavigate("download")}>{text("跳过处理，直接去下载", "Skip processing and download", "Omitir procesamiento y descargar", "処理をスキップしてダウンロード")}</Button></div>}
+      </div>}
       {activeView !== "download" && workspace.summary.captureDates && Object.keys(workspace.summary.captureDates).length > 0 && <SessionCaptureActivity dates={workspace.summary.captureDates} language={language} />}
       {selectedRevision && activeView !== "download" && <Collapsible><CollapsibleTrigger asChild><Button type="button" variant="ghost" size="sm">{text("修改处理结果名称", "Rename processing result", "Renombrar resultado", "処理結果名を変更")}<ChevronDown size={14} aria-hidden="true" /></Button></CollapsibleTrigger><CollapsibleContent><div className="session-path"><Input value={resultRename} aria-label={text("处理结果名称", "Result name", "Nombre del resultado", "処理結果名")} onChange={(event) => setResultRename(event.target.value)} /><Button disabled={busy || !resultRename.trim()} variant="outline" onClick={() => void run("result_rename", { revision: workspace.revision, name: resultRename.trim() })}><PressBusyIcon busy={busy}><Check aria-hidden="true" /></PressBusyIcon>{text("保存名称", "Save name", "Guardar nombre", "名前を保存")}</Button></div></CollapsibleContent></Collapsible>}
       </CardContent></Card>
@@ -1076,15 +1110,24 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
     />}
     {!(workspace?.revision && activeView === "download") && inputCard}
     {workspace?.revision && activeView === "metadata" && <>
-      <div className="session-actions metadata-processing-actions"><Button variant="outline" disabled={busy || metadataPending} onClick={() => onNavigate("download")}>{text("跳过处理，直接去下载", "Skip processing and download", "Omitir procesamiento y descargar", "処理をスキップしてダウンロード")}</Button></div>
       <fieldset className="session-disabled-fieldset" disabled={busy || metadataPending || !desktop || workerLocked}>
         <legend className="sr-only">{text("设置处理步骤", "Configure processing steps", "Configurar procesamiento", "処理ステップを設定")}</legend>
-        <Card className="session-card metadata-processing-card"><CardHeader className="session-card-header"><CardTitle className="session-card-title" role="heading" aria-level={2} aria-labelledby={`${headingId}-steps`}><span id={`${headingId}-steps`}>{text("设置处理步骤", "Configure processing steps", "Configurar procesamiento", "処理ステップを設定")}</span><HelpTip label={text("步骤会按顺序处理当前输入；不添加步骤时只做格式规范化。", "Steps run in order on the selected input. With no steps, the result is only normalized.", "Los pasos se ejecutan en orden; sin pasos solo se normaliza el formato.", "選択した入力を順番に処理します。ステップなしでは形式だけを正規化します。")} /></CardTitle></CardHeader><CardContent className="session-card-content">
+        <Card variant="flat" className="session-card metadata-processing-card"><CardHeader className="session-card-header"><CardTitle className="session-card-title" role="heading" aria-level={2} aria-labelledby={`${headingId}-steps`}><span id={`${headingId}-steps`}>{text("设置处理步骤", "Configure processing steps", "Configurar procesamiento", "処理ステップを設定")}</span><HelpTip label={text("步骤会按顺序处理当前输入；不添加步骤时只做格式规范化。", "Steps run in order on the selected input. With no steps, the result is only normalized.", "Los pasos se ejecutan en orden; sin pasos solo se normaliza el formato.", "選択した入力を順番に処理します。ステップなしでは形式だけを正規化します。")} /></CardTitle></CardHeader><CardContent className="session-card-content">
         <div className="session-actions metadata-button-group metadata-step-actions"><Field className="metadata-operation-field"><FieldLabel htmlFor="metadata-operation">{text("处理操作", "Processing operation", "Operación", "処理操作")}</FieldLabel><Select value={selectedOperation?.name ?? ""} onValueChange={setOperation} disabled={!selectedOperation}><SelectTrigger id="metadata-operation" className="w-full min-w-0"><SelectValue /></SelectTrigger><SelectContent position="popper">{operationGroups.map((group, index) => <Fragment key={group.label}>{index > 0 && <SelectSeparator />}<SelectGroup><SelectLabel>{group.label}</SelectLabel>{group.operations.map((item) => <SelectItem key={item.name} value={item.name}>{operationLabel(item.name)}</SelectItem>)}</SelectGroup></Fragment>)}</SelectContent></Select>{!selectedOperation && <FieldDescription>{text("请在插件页启用核心操作，或加载自定义模块。", "Enable Core operations on the Plugins page or load a custom module.", "Activa Operaciones básicas en Complementos o carga un módulo personalizado.", "プラグイン画面でコア操作を有効にするか、カスタムモジュールを読み込んでください。")}</FieldDescription>}</Field><Button type="button" variant="outline" disabled={!selectedOperation} onClick={() => { if (selectedOperation) setSteps((current) => [...current, { ...selectedOperation.defaults, name: selectedOperation.name }]); }}><Plus size={15} />{text("添加步骤", "Add step", "Añadir paso", "処理を追加")}</Button><HelpTip label={text("步骤按顺序执行，可向上、向下移动或移除。", "Steps run in order. Move them up or down, or remove them.", "Los pasos se ejecutan en orden. Puedes moverlos o quitarlos.", "ステップは順番に実行します。上下移動や削除ができます。")} /></div>
         <p className="session-description">{text("处理输入：", "Input: ", "Entrada: ", "入力：")}{inputName} · {countText(text, workspace.summary.count, recordForms)}</p>
-        <div className="session-steps">{steps.length === 0 && <p className="session-empty-steps">{text("未添加步骤，将直接规范化当前数据。", "No steps yet; processing will normalize the current data.", "Sin pasos: se normalizarán los datos actuales.", "ステップなしで現在のデータを正規化します。")}</p>}{steps.map((step, position) => {
+        <div className="session-steps metadata-step-list">{steps.length === 0 && <p className="session-empty-steps">{text("未添加步骤，将直接规范化当前数据。", "No steps yet; processing will normalize the current data.", "Sin pasos: se normalizarán los datos actuales.", "ステップなしで現在のデータを正規化します。")}</p>}{steps.map((step, position) => {
           const definition = operations.find((item) => item.name === step.name);
-          return <div className="session-step" id={`metadata-step-${position}`} tabIndex={-1} key={position}><div className="session-heading"><strong>{position + 1}. {operationLabel(step.name)}</strong><div className="session-actions metadata-step-controls"><Button size="icon" variant="ghost" disabled={position === 0} aria-label={text(`向上移动步骤 ${position + 1}`, `Move step ${position + 1} up`, `Subir paso ${position + 1}`, `ステップ ${position + 1} を上へ`)} onClick={() => moveStep(position, -1)}><ArrowUp size={15} /></Button><Button size="icon" variant="ghost" disabled={position === steps.length - 1} aria-label={text(`向下移动步骤 ${position + 1}`, `Move step ${position + 1} down`, `Bajar paso ${position + 1}`, `ステップ ${position + 1} を下へ`)} onClick={() => moveStep(position, 1)}><ArrowDown size={15} /></Button><DeleteButton size="sm" labels={{ delete: text(`移除步骤 ${position + 1}`, `Remove step ${position + 1}`, `Eliminar paso ${position + 1}`, `ステップ ${position + 1} を削除`), ...deleteConfirmLabels(text) }} onConfirm={() => setSteps((current) => current.filter((_, index) => index !== position))} /></div></div>
+          const moveUpLabel = text(`向上移动步骤 ${position + 1}`, `Move step ${position + 1} up`, `Subir paso ${position + 1}`, `ステップ ${position + 1} を上へ`);
+          const moveDownLabel = text(`向下移动步骤 ${position + 1}`, `Move step ${position + 1} down`, `Bajar paso ${position + 1}`, `ステップ ${position + 1} を下へ`);
+          return <div className="session-step" id={`metadata-step-${position}`} tabIndex={-1} key={position}>
+            <div className="session-heading">
+              <strong>{position + 1}. {operationLabel(step.name)}</strong>
+              <div className="session-actions metadata-step-controls">
+                <Button size="icon" variant="ghost" disabled={position === 0} aria-label={moveUpLabel} title={moveUpLabel} onClick={() => moveStep(position, -1)}><ArrowUp size={15} /></Button>
+                <Button size="icon" variant="ghost" disabled={position === steps.length - 1} aria-label={moveDownLabel} title={moveDownLabel} onClick={() => moveStep(position, 1)}><ArrowDown size={15} /></Button>
+                <DeleteButton size="sm" labels={{ delete: text(`移除步骤 ${position + 1}`, `Remove step ${position + 1}`, `Eliminar paso ${position + 1}`, `ステップ ${position + 1} を削除`), ...deleteConfirmLabels(text) }} onConfirm={() => setSteps((current) => current.filter((_, index) => index !== position))} />
+              </div>
+            </div>
             {definition?.description && !["filter_by_keyvalue", "filter_by_shape"].includes(step.name) && <p className="session-description">{definition.description}</p>}
             {!!definition?.requiredFields?.length && <p className="session-description">{text("所需字段", "Required fields", "Campos obligatorios", "必須フィールド")}: {definition.requiredFields.map((key) => metadataColumnLabel(key, language) === key ? key : `${metadataColumnLabel(key, language)} (${key})`).join(", ")}</p>}
             {step.name === "filter_by_keyvalue" ? <KeyvalueFilterEditor validationError={validationSubmitted ? stepIssues.filter((issue) => issue.position === position).map((issue) => issue.message).join(" ") : undefined} focusTargetId={`metadata-step-${position}-conditions`} conditions={parseKeyvalueConditions(step.conditions)} logic={typeof step.logic === "string" ? step.logic : "and"} fields={workspace.fields || []} disabled={busy || !desktop || metadataPending} previewTarget={position === previewPosition} preview={preview && preview.position === position ? preview : null} previewPending={previewPending?.position === position} previewError={previewError?.position === position ? previewError.message : ""} highlight={previewHighlight} onHighlight={highlightPreview} onChange={(conditions, logic) => updateKeyvalueStep(position, conditions, logic)} text={text} /> : step.name === "filter_by_shape" ? <ShapeFilterEditor validationError={validationSubmitted ? stepIssues.filter((issue) => issue.position === position).map((issue) => issue.message).join(" ") : undefined} focusTargetId={`metadata-step-${position}-shape_path`} step={step} shape={typeof step.shape_path === "string" ? shapeCache[step.shape_path.trim()] ?? null : null} disabled={busy || !desktop || metadataPending} previewTarget={position === previewPosition} preview={preview && preview.position === position ? preview : null} previewPending={previewPending?.position === position} previewError={previewError?.position === position ? previewError.message : ""} highlight={previewHighlight} onHighlight={highlightPreview} onChooseFile={() => void execute(() => chooseShapeFile(position))} onBufferChange={(meters) => updateStep(position, "buffer", meters)} onModeChange={(mode) => updateStep(position, "mode", mode)} text={text} /> : <SessionMetadataStepFields definition={definition} step={step} position={position} issues={stepIssues.filter((issue) => issue.position === position && (validationSubmitted || touchedMetadataFields.has(`${position}:${issue.key}`)))} onBlur={(key) => markMetadataField(position, key)} update={(key, value) => updateStep(position, key, value)} chooseFile={(key) => void execute(async () => { const path = await open({ multiple: false }); if (typeof path === "string") updateStep(position, key, path); })} language={language} text={text} />}
@@ -1092,16 +1135,6 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
 
           </div>;
         })}</div>
-        <Field className="metadata-result-name"><FieldLabel htmlFor="metadata-result-name">{text("处理结果名称（可选）", "Result name (optional)", "Nombre del resultado (opcional)", "処理結果名（任意）")}</FieldLabel><Input id="metadata-result-name" value={resultName} placeholder={text("留空使用默认编号", "Leave empty for an automatic name", "Déjalo vacío para un nombre automático", "空欄で自動命名")} onChange={(event) => setResultName(event.target.value)} /></Field>
-        <div className="session-actions metadata-processing-submit"><Button variant="outline" disabled={busy || metadataPending || !steps.length} onClick={() => { if (focusFirstStepIssue()) return; void execute(async () => {
-          const result = await invoke<SessionPreviewResult>("metadata_request", { request: {
-            action: "session_preview", workspaceDir: workspace.workspaceDir, revision: workspace.revision,
-            operationModules, extensions: workspace.extensions, extensionsDir: workspace.extensionsDir,
-            extensionPython: workspace.extensionPython, steps: prepareMetadataSteps(steps, availableOperations, language),
-          } });
-          setPreview({ ...result, position: steps.length - 1, bufferGeometry: result.bufferGeometry ?? null });
-          setPreviewError(null); setPreviewHighlight(true);
-        }); }}>{text("预览完整流程", "Preview complete flow", "Previsualizar el flujo completo", "フロー全体をプレビュー")}</Button><Button data-metadata-submit disabled={busy || metadataPending || workspace.summary.count === 0} onClick={processMetadata}>{text(steps.length ? "执行处理并保存结果" : "规范化并保存结果", steps.length ? "Process and save result" : "Normalize and save result", steps.length ? "Procesar y guardar" : "Normalizar y guardar", steps.length ? "処理して結果を保存" : "正規化して保存")}</Button></div>
         {/* Outside the disclosure: it starts closed, and Radix unmounts closed content, so an error inside it was never shown or announced. */}
         {desktopFlow.error && <Alert variant="destructive" className="metadata-flow-error">
           <AlertTitle>{text("无法连接 Agent 处理方案", "Could not connect to the Agent flow", "No se pudo conectar con el flujo del agente", "Agent の処理フローに接続できませんでした")}</AlertTitle>
@@ -1135,10 +1168,23 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
           }} />
 
         </CollapsibleContent></Collapsible>
+        <div className="session-actions metadata-processing-submit">
+          <Field className="metadata-result-name"><FieldLabel htmlFor="metadata-result-name">{text("处理结果名称（可选）", "Result name (optional)", "Nombre del resultado (opcional)", "処理結果名（任意）")}</FieldLabel><Input id="metadata-result-name" value={resultName} placeholder={text("留空使用默认编号", "Leave empty for an automatic name", "Déjalo vacío para un nombre automático", "空欄で自動命名")} onChange={(event) => setResultName(event.target.value)} /></Field>
+          <Button variant="outline" disabled={busy || metadataPending || !steps.length} onClick={() => { if (focusFirstStepIssue()) return; void execute(async () => {
+            const result = await invoke<SessionPreviewResult>("metadata_request", { request: {
+              action: "session_preview", workspaceDir: workspace.workspaceDir, revision: workspace.revision,
+              operationModules, extensions: workspace.extensions, extensionsDir: workspace.extensionsDir,
+              extensionPython: workspace.extensionPython, steps: prepareMetadataSteps(steps, availableOperations, language),
+            } });
+            setPreview({ ...result, position: steps.length - 1, bufferGeometry: result.bufferGeometry ?? null });
+            setPreviewError(null); setPreviewHighlight(true);
+          }); }}>{text("预览完整流程", "Preview complete flow", "Previsualizar el flujo completo", "フロー全体をプレビュー")}</Button>
+          <Button data-metadata-submit disabled={busy || metadataPending || workspace.summary.count === 0} onClick={processMetadata}>{text(steps.length ? "执行处理并保存结果" : "规范化并保存结果", steps.length ? "Process and save result" : "Normalize and save result", steps.length ? "Procesar y guardar" : "Normalizar y guardar", steps.length ? "処理して結果を保存" : "正規化して保存")}</Button>
+        </div>
         </CardContent></Card>
       </fieldset>
       {/* Without a preview or group results the card would be a bare title. */}
-      {(preview || previewPending || cardPreviewError || workspace.groupSummary || groupFocus) && <Card className="session-card"><CardHeader><CardTitle role="heading" aria-level={2}>{text("预览与分组", "Preview and groups", "Vista previa y grupos", "プレビューとグループ")}</CardTitle></CardHeader><CardContent className="session-card-content">
+      {(preview || previewPending || cardPreviewError || workspace.groupSummary || groupFocus) && <Card variant="flat" className="session-card"><CardHeader><CardTitle role="heading" aria-level={2}>{text("预览与分组", "Preview and groups", "Vista previa y grupos", "プレビューとグループ")}</CardTitle></CardHeader><CardContent className="session-card-content">
         {(preview || previewPending || cardPreviewError) && <div className="session-actions">
         {preview && <Field orientation="horizontal"><Checkbox id="metadata-preview-map" checked={previewHighlight} onCheckedChange={(checked) => { setPreviewHighlight(checked === true); if (checked === true) setResultMapOpen(true); }} /><FieldLabel htmlFor="metadata-preview-map">{text("在地图显示预览结果", "Show preview on map", "Mostrar la vista previa en el mapa", "プレビュー結果を地図に表示")} ({preview.after})</FieldLabel></Field>}
         {previewPending && <span>{text("正在计算预览", "Computing preview", "Calculando la vista previa", "プレビューを計算中")}</span>}
@@ -1223,8 +1269,8 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
     {!workspace?.revision && activeView === "download" && downloadFeedback(activeFollowed ? null : activeDownload?.jobId ?? null, busy || metadataPending || !!projectLoad)}
     {/* Other ways to download, closed at the end of the page: a Mapillary metadata folder (kept mounted while hidden, since it may be
         queueing parts) and an external ID list or metadata file. */}
-    {(activeView === "download" || (workspace && desktop)) && <div hidden={activeView !== "download"}><Card className="session-card session-external-card" id="session-external-download"><CardContent className="session-card-content session-external-ways">
-      {workspace && desktop && <Collapsible className="session-external" open={folderOpen} onOpenChange={setFolderOpen}><CollapsibleTrigger asChild><Button type="button" variant="ghost" className="w-full justify-start">{text("按文件夹批量下载 Mapillary", "Batch download Mapillary from a folder", "Descargar Mapillary por lotes desde una carpeta", "フォルダーから Mapillary を一括ダウンロード")}<ChevronDown className="ml-auto" size={14} aria-hidden="true" /></Button></CollapsibleTrigger><CollapsibleContent forceMount hidden={!folderOpen}><FolderDownloads key={workspace.workspaceDir}
+    {(activeView === "download" || (workspace && desktop)) && <div hidden={activeView !== "download"}><Card variant="flat" className="session-card session-external-card" id="session-external-download"><CardContent className="session-card-content session-external-ways">
+      {workspace && desktop && <Collapsible className="session-external" open={folderOpen} onOpenChange={setFolderOpen}><CollapsibleTrigger asChild><Button type="button" variant="ghost" className="w-full justify-start"><FolderDown size={16} aria-hidden="true" />{text("按文件夹批量下载 Mapillary", "Batch download Mapillary from a folder", "Descargar Mapillary por lotes desde una carpeta", "フォルダーから Mapillary を一括ダウンロード")}<ChevronDown className="ms-auto" size={14} aria-hidden="true" /></Button></CollapsibleTrigger><CollapsibleContent forceMount hidden={!folderOpen}><FolderDownloads key={workspace.workspaceDir}
       workspace={workspace} history={(workspace.manifest.downloads ?? []).map(job =>
         job.id === activeDownload?.id ? { ...job, state: downloadProgress?.state ?? activeDownload.state } : job)}
       text={text} disabled={busy || metadataPending || !!projectLoad || workerLocked} execute={execute}
@@ -1238,7 +1284,7 @@ export function SessionWorkspace({ activeView, config, sourcePlugins, coreOperat
         } });
         if (workspaceRef.current?.workspaceDir === directory) adoptWorkspace(result);
       }} /></CollapsibleContent></Collapsible>}
-      <Collapsible className="session-external" open={externalOpen} onOpenChange={setExternalOpen}><CollapsibleTrigger asChild><Button type="button" variant="ghost" className="w-full justify-start">{text("从外部 ID 或元信息文件下载", "Download from external ID or metadata files", "Descargar desde archivos externos", "外部 ID・メタデータファイルから取得")}<ChevronDown className="ml-auto" size={14} aria-hidden="true" /></Button></CollapsibleTrigger><CollapsibleContent>{externalDownload}</CollapsibleContent></Collapsible>
+      <Collapsible className="session-external" open={externalOpen} onOpenChange={open => open ? openExternalDownload() : setExternalOpen(false)}><CollapsibleTrigger asChild><Button id="session-external-download-trigger" type="button" variant="ghost" className="w-full justify-start"><FileInput size={16} aria-hidden="true" />{text("从外部 ID 或元信息文件下载", "Download from external ID or metadata files", "Descargar desde archivos externos", "外部 ID・メタデータファイルから取得")}<ChevronDown className="ms-auto" size={14} aria-hidden="true" /></Button></CollapsibleTrigger><CollapsibleContent>{externalDownload}</CollapsibleContent></Collapsible>
     </CardContent></Card></div>}
     </section>
     {/* Re-collection asks here rather than in window.confirm; Cancel takes the initial focus. */}

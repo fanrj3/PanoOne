@@ -60,7 +60,7 @@ export function PreferenceNumberField({
   }
 
   return (
-    <Card className="parameter-card" size="sm">
+    <Card className="parameter-card" size="sm" variant="flat">
       <CardContent className="parameter-card-content">
         <Field data-invalid={!!issue} aria-labelledby={labelId}>
           <div className="parameter-head">

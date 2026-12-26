@@ -321,9 +321,8 @@ export function createServer(options = {}) {
   }) : null);
   void pluginService?.start();
   const autoRemote = pluginService && kernel.kernelDir ? createAutoRemote({ directory: kernel.kernelDir, plugins: pluginService }) : null;
-  // Area jobs (/v1/area) collect in the GSV source plugin when the service runs plugins (M5),
-  // except while a Google Maps API key is configured, which the plugin does not take yet.
-  areaRuntimeOptions.areaSource = pluginService && !googleMapsKey ? { plugins: pluginService, namespace: "gsv" } : null;
+  // The host keeps API keys private; the GSV plugin uses its own gateway.
+  areaRuntimeOptions.areaSource = pluginService ? { plugins: pluginService, namespace: "gsv", hasMapsKey: Boolean(googleMapsKey) } : null;
   const acquisitions = options.acquisitionManager ?? (pluginService
     ? createProjectAcquisitionManager({
       metadata: metadataManager, plugins: pluginService, autoRemote,

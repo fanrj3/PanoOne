@@ -245,7 +245,7 @@ export default function App({
   }, [config.activeDownloadProfileId]);
   const [busy, setBusy] = useState(false);
   const [activeView, setActiveViewState] = useState<ActiveView>("area");
-  const pluginSettingsTarget = useRef<string>();
+  const navigationTarget = useRef<{ pluginSettings?: string; activityPanel?: ActivityViewProps["initialPanel"] }>({});
   const [launchMode, setLaunchMode] = useState<"quick" | "project">(() => readLaunchSelection().launchMode);
   const [pendingProjectDir, setPendingProjectDir] = useState(() => readLaunchSelection().pendingProjectDir);
   const [projectSelectionId, setProjectSelectionId] = useState<string | null>(() => isTauri() && !isWebRuntime() ? null : "web");
@@ -394,12 +394,8 @@ export default function App({
   useEffect(() => {
     if (autoServiceEnsureRef.current || !isTauri() || !projectSelectionId || launchMode !== "project" || activeView !== "area") return;
     autoServiceEnsureRef.current = true;
-    // The local service powers the Area page (PanoID scans and area metadata jobs).
-    // It starts on demand: here for the Area page, and through ensureSessionController
-    // for Google metadata and controller-mode downloads.
-    // Project opening should remain usable even when the optional local controller
-    // is still cold or unavailable. Surface the error when a real area operation
-    // needs the controller instead of interrupting the project-open flow.
+    // Warm up collection on demand. Keep project opening available when the
+    // local service is offline and surface errors on the first operation.
     void ensureLocalController().catch(() => undefined);
   }, [activeView, ensureLocalController, launchMode, projectSelectionId, showErrorToast]);
   const { store: recentTasksStore, publishImageSnapshot } = useRecentTasksController({
@@ -444,8 +440,8 @@ export default function App({
   navigationDependenciesRef.current.serviceAttempted = serviceHealth.attempted;
   navigationDependenciesRef.current.refreshServiceStatus = refreshServiceStatus;
 
-  const setActiveView = useCallback((nextView: ActiveView) => {
-    if (nextView !== "preferences") pluginSettingsTarget.current = undefined;
+  const setActiveView = useCallback((nextView: ActiveView, target: typeof navigationTarget.current = {}) => {
+    navigationTarget.current = target;
     const dependencies = navigationDependenciesRef.current;
     const needsService = nextView === "area" || nextView === "workers" || nextView === "activity" || nextView === "plugins";
     if (needsService && !dependencies.serviceAttempted) void dependencies.refreshServiceStatus(true);
@@ -601,7 +597,7 @@ export default function App({
     config,
     sourcePlugins,
     settingsPlugins,
-    pluginSettingsTarget: pluginSettingsTarget.current,
+    pluginSettingsTarget: navigationTarget.current.pluginSettings,
     settingsFile: fileSettings ? <UserSettingsFileControl settings={fileSettings} language={language} onError={showErrorToast} /> : undefined,
     onOpenPlugins: () => setActiveView("plugins"),
     onCheckMapillaryCredential: async () => {
@@ -628,7 +624,7 @@ export default function App({
     aboutLabels,
     commonLabels,
     onPreloadActivity: preloadActivity,
-    onOpenDiagnostics: () => setActiveView("activity"),
+    onOpenDiagnostics: () => setActiveView("activity", { activityPanel: "diagnostics" }),
     onPreloadAIIntegration: preloadAIIntegration,
     onOpenAIIntegration: () => setActiveView("ai"),
   } : null;
@@ -638,10 +634,7 @@ export default function App({
     pluginsLabels: uiText.plugins,
     onEnsureService: ensurePluginController,
     onPluginsChanged: invalidatePlugins,
-    onOpenSettings: (id) => {
-      pluginSettingsTarget.current = id;
-      setActiveView("preferences");
-    },
+    onOpenSettings: (id) => setActiveView("preferences", { pluginSettings: id }),
     onShowToast: showToast,
     onShowError: showErrorToast,
   } : null;
@@ -659,6 +652,7 @@ export default function App({
     onShowError: showErrorToast,
   } : null;
   const activityViewProps: ActivityViewProps | null = isActivityView ? {
+    initialPanel: navigationTarget.current.activityPanel,
     runtimeStore,
     activeJobId: runtimeStore.getSnapshot()?.id || activeJobId,
     busy,

@@ -453,7 +453,7 @@ function SourceDownloadPreferences({
               </Collapsible>
             </section>
             <Collapsible className="preferences-disclosure">
-              <CollapsibleTrigger asChild><Button type="button" variant="outline" className="preferences-disclosure-trigger"><ChevronDown size={15} />{preferencesLabels.image}</Button></CollapsibleTrigger>
+              <CollapsibleTrigger asChild><Button type="button" variant="ghost" className="preferences-disclosure-trigger"><ChevronDown size={15} />{preferencesLabels.image}</Button></CollapsibleTrigger>
               <CollapsibleContent><section className="preference-section">
                 {fields}
                 <ImageSizeSettings
@@ -480,10 +480,10 @@ function SourceDownloadPreferences({
               </section></CollapsibleContent>
             </Collapsible>
             <Collapsible className="preferences-disclosure">
-              <CollapsibleTrigger asChild><Button type="button" variant="outline" className="preferences-disclosure-trigger"><ChevronDown size={15} />{preferencesLabels.output}</Button></CollapsibleTrigger>
+              <CollapsibleTrigger asChild><Button type="button" variant="ghost" className="preferences-disclosure-trigger"><ChevronDown size={15} />{preferencesLabels.output}</Button></CollapsibleTrigger>
               <CollapsibleContent><section className="preference-section output-preferences">
               <PreferenceToggle label={preferencesLabels.overwriteExisting} description={preferencesLabels.overwriteHelp} checked={config.overwrite} onCheckedChange={(overwrite) => updatePreferenceSettings({ overwrite })} />
-              <Card className="template-builder" size="sm">
+              <Card className="template-builder" size="sm" variant="flat">
                 <CardHeader className="template-head">
                   <div className="flex items-center gap-1">
                     <CardTitle className="parameter-title" id={`${sectionId}-naming-template-label`}>
@@ -532,8 +532,8 @@ function SourceDownloadPreferences({
               </section></CollapsibleContent>
             </Collapsible>
             <Collapsible className="preferences-disclosure">
-              <CollapsibleTrigger asChild><Button type="button" variant="outline" className="preferences-disclosure-trigger"><ChevronDown size={15} />{preferencesLabels.requestSettings}</Button></CollapsibleTrigger>
-              <CollapsibleContent>              <section className="preference-section">
+              <CollapsibleTrigger asChild><Button type="button" variant="ghost" className="preferences-disclosure-trigger"><ChevronDown size={15} />{preferencesLabels.requestSettings}</Button></CollapsibleTrigger>
+              <CollapsibleContent><section className="preference-section" data-parameters="request">
                 <h2><Network size={16} /> {preferencesLabels.network}</h2>
                 <PreferenceToggle label={preferencesLabels.autoWorkers} description={preferencesLabels.autoWorkersHelp} checked={config.autoWorkers} onCheckedChange={(autoWorkers) => updatePreferenceSettings({ autoWorkers })} />
                 <PreferenceControl
@@ -582,8 +582,8 @@ function SourceDownloadPreferences({
 </CollapsibleContent>
             </Collapsible>
             {config.provider === "google" && <>            <Collapsible className="preferences-disclosure">
-              <CollapsibleTrigger asChild><Button type="button" variant="outline" className="preferences-disclosure-trigger"><ChevronDown size={15} />{preferencesLabels.panoramaMetadata}</Button></CollapsibleTrigger>
-              <CollapsibleContent>              {config.provider === "google" && <section className="preference-section">
+              <CollapsibleTrigger asChild><Button type="button" variant="ghost" className="preferences-disclosure-trigger"><ChevronDown size={15} />{preferencesLabels.panoramaMetadata}</Button></CollapsibleTrigger>
+              <CollapsibleContent>{config.provider === "google" && <section className="preference-section" data-parameters="metadata">
                 <h2><FileText size={16} /> {preferencesLabels.panoramaMetadata}</h2>
                 <PreferenceToggle label={preferencesLabels.metadataXmp360} description={preferencesLabels.metadataXmp360Help} checked={config.writeXmp360} onCheckedChange={(writeXmp360) => updatePreferenceSettings({ writeXmp360 })} />
                 <PreferenceToggle label={preferencesLabels.metadataPanoId} description={preferencesLabels.metadataPanoIdHelp} checked={config.writePanoId} onCheckedChange={(writePanoId) => updatePreferenceSettings({ writePanoId })} />
@@ -834,7 +834,7 @@ export function PreferencesView(props: PreferencesViewProps) {
             </section>
 
             <Collapsible className="preferences-disclosure">
-              <CollapsibleTrigger asChild><Button type="button" variant="outline" className="preferences-disclosure-trigger"><ChevronDown size={15} />{preferencesLabels.runtimeDiagnostics}</Button></CollapsibleTrigger>
+              <CollapsibleTrigger asChild><Button type="button" variant="ghost" className="preferences-disclosure-trigger"><ChevronDown size={15} />{preferencesLabels.runtimeDiagnostics}</Button></CollapsibleTrigger>
               <CollapsibleContent>            <RuntimeDiagnosticsPanel settings /></CollapsibleContent>
             </Collapsible>
 

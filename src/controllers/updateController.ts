@@ -19,6 +19,19 @@ let availableUpdate: AvailableUpdate | null = null;
 let checkPromise: Promise<void> | null = null;
 let installPromise: Promise<boolean> | null = null;
 
+// Tauri reports the same error for a missing feed and other non-success
+// statuses. Only an independent, successful GitHub response can confirm this.
+async function noStableRelease(error: unknown): Promise<boolean> {
+  const message = error instanceof Error ? error.message : String(error);
+  if (message !== "Could not fetch a valid release JSON from the remote") return false;
+  try {
+    const { invoke } = await import("../lib/invoke");
+    return await invoke<boolean>("github_has_no_stable_release") === true;
+  } catch {
+    return false;
+  }
+}
+
 export function checkForUpdates(source: UpdateCheckSource = "manual") {
   if (installPromise) return installPromise.then(() => undefined);
   if (checkPromise) return checkPromise;
@@ -49,6 +62,12 @@ export function checkForUpdates(source: UpdateCheckSource = "manual") {
         noticeDismissed: false,
       });
     } catch (error) {
+      if (await noStableRelease(error)) {
+        updateRuntimeStore.publish({
+          state: "unpublished", checkedAtMillis: Date.now(), noticeDismissed: true,
+        });
+        return;
+      }
       updateRuntimeStore.publish({
         state: "error",
         version: "",

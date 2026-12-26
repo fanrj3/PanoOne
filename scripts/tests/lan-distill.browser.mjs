@@ -38,7 +38,9 @@ try {
       if(command==='set_local_controller_sharing'){if(args.enabled&&q.connected)throw Error('Stop contributing first');q.lanSharingEnabled=args.enabled;return{...runtime,lanSharingEnabled:args.enabled};}
       if(command==='stop_controller_node'){q.running=false;q.rotateCode=true;return{...runtime,controllerRunning:false};}
       if(command==='get_local_controller_pairing')return{ok:true,pairingCode:q.identityCode,controllerId:'controller-1',controllerName:'研究主控'};
-      if(command==='pair_lan_controller'){if(q.pairDelayMs)await new Promise(resolve=>setTimeout(resolve,q.pairDelayMs));q.completedPairs=(q.completedPairs||0)+1;const success=String(args.pairingCode)==='654321'||(String(args.pairingCode)==='000007'&&(Boolean(args.serverUrl)||q.allowDiscovery));return{ok:success,serverUrl:success?'http://192.168.1.20:8787':'',controllerId:'controller-1',controllerName:'研究主控',protocolVersion:'p3.2',latencyMs:5,discoveryMethod:args.serverUrl?'manual':'lan',message:success?'':q.failureMessage||'局域网发现超时，请检查网络后重试。',diagnostics:[{stage:'discovery',status:success?'passed':'failed',message:success?'已发现主控':'局域网发现超时：检查同一网络与 UDP 防火墙。'},{stage:'identity',status:success?'passed':'pending',message:success?'身份已验证':'等待主控地址。'},{stage:'protocol',status:success?'passed':'pending',message:success?'协议兼容':'尚未检查协议。'}]};}
+      if(command==='pair_lan_controller'){
+        if(q.pendingPair)await q.pendingPair;
+        if(q.pairDelayMs)await new Promise(resolve=>setTimeout(resolve,q.pairDelayMs));q.completedPairs=(q.completedPairs||0)+1;const success=String(args.pairingCode)==='654321'||(String(args.pairingCode)==='000007'&&(Boolean(args.serverUrl)||q.allowDiscovery));return{ok:success,serverUrl:success?'http://192.168.1.20:8787':'',controllerId:'controller-1',controllerName:'研究主控',protocolVersion:'p3.2',latencyMs:5,discoveryMethod:args.serverUrl?'manual':'lan',message:success?'':q.failureMessage||'局域网发现超时，请检查网络后重试。',diagnostics:[{stage:'discovery',status:success?'passed':'failed',message:success?'已发现主控':'局域网发现超时：检查同一网络与 UDP 防火墙。'},{stage:'identity',status:success?'passed':'pending',message:success?'身份已验证':'等待主控地址。'},{stage:'protocol',status:success?'passed':'pending',message:success?'协议兼容':'尚未检查协议。'}]};}
       if(command==='start_worker_node'){if(q.lanSharingEnabled)throw Error('Close LAN first');q.connected=true;q.workerName=args.request.nodeName;return{runtime:{...runtime,workerRunning:true,workers:[{...connection,nodeName:q.workerName}]},channel:null};}
       if(command==='get_distributed_workers'){const present=String(args.serverUrl).includes('192.168.1.20')||q.controllerHasWorker;return{workers:present?[worker]:[],summary:{total:present?1:0,online:present?1:0,running:present&&!q.workerPaused?1:0,paused:present&&q.workerPaused?1:0},compatibility:{workerControl:{pauseResume:true,pauseMode:'graceful'}},serverTimeMillis:Date.now()};}
       if(command==='get_distributed_jobs')return{jobs:String(args.serverUrl).includes('192.168.1.20')||q.controllerHasWorker?[job]:[]};
@@ -150,14 +152,26 @@ try {
   assert.equal(await page.locator('input').count(),6,`Expected six OTP slots, saw ${await page.locator('input').count()}`);
   assert.equal(await slots.count(),6);
   await capture('worker-code');
-  await page.evaluate(()=>window.__lan.pairDelayMs=90);
-  // A paste fills every slot; editing a filled code takes a click on the slot to change.
-  await slots.first().focus();await page.keyboard.insertText('654321');
-  await slots.last().click();await page.keyboard.type('0');
-  await slots.last().click();await page.keyboard.type('1');
+  // Filling the sixth slot starts discovery immediately. Edit while the code is
+  // incomplete, then hold the mock response so the checking state is observable.
+  await page.evaluate(()=>{
+    const lan = window.__lan;
+    lan.pendingPair = new Promise(resolve => { lan.finishPair = resolve; });
+  });
+  await slots.first().focus();
+  await page.keyboard.insertText('65432');
+  await slots.nth(4).click();await page.keyboard.type('0');
+  await slots.nth(4).click();await page.keyboard.type('2');
+  assert.equal(await page.evaluate(()=>window.__lan.calls.some(call=>call.command==='pair_lan_controller')),false,'An incomplete code must not start discovery');
+  await page.keyboard.type('1');
+  await page.locator('.node-stage[data-stage="checking"]').waitFor();
+  assert.equal(await page.locator('[data-slot="otp-input-slot"]:disabled').count(),6,'Discovery locks all six slots');
+  await page.keyboard.type('01');
+  assert.deepEqual(await page.evaluate(()=>window.__lan.calls.filter(call=>call.command==='pair_lan_controller').map(call=>call.args.pairingCode)),['654321'],'Further typing must not restart discovery');
+  await page.evaluate(()=>{window.__lan.finishPair();delete window.__lan.pendingPair;delete window.__lan.finishPair;});
   await page.getByText('已找到主控',{exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>window.__lan.calls.filter(call=>call.command==='pair_lan_controller').length),1,'Rapid OTP edits must not duplicate a pairing handshake');
-  await page.evaluate(()=>window.__lan.pairDelayMs=0);
+  assert.equal(await slots.count(),0,'Successful discovery advances from code entry to naming');
   assert.equal(await page.getByLabel('工作节点名称',{exact:true}).evaluate(element => document.activeElement === element),true,'Name field should receive focus after pairing');
   assert.equal(await page.evaluate(()=>window.__lan.calls.filter(call=>call.command==='start_worker_node').length),0,'Worker process waits for naming confirmation');
   assert.equal(await page.locator('.node-pair-steps li[data-status="done"]').count(),3);
@@ -245,7 +259,7 @@ try {
   await page.getByRole('button',{name:'确认并开启',exact:true}).click();
   await page.getByRole('button',{name:'停止主控并更新配对码',exact:true}).waitFor();
   await page.getByRole('button',{name:'停止主控并更新配对码',exact:true}).click();
-  await page.getByText('主控仍有 Worker 或任务在工作，请先停止贡献并完成任务。',{exact:true}).waitFor();
+  await page.getByText('主控仍有工作节点或任务在工作，请先停止贡献并完成任务。',{exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>window.__lan.calls.filter(call=>call.command==='stop_controller_node').length),0,'Legacy migration must not interrupt active contribution');
   assert.equal(await page.evaluate(()=>window.__setup.pairingCode),'ABCD2345','A running legacy code remains unchanged until successful migration');
   await page.evaluate(()=>{window.__lan.controllerHasWorker=false;window.__errors=[];});

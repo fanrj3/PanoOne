@@ -47,6 +47,7 @@ const expectedClassSurface = [
   "Button:diagnostics-details-trigger",
   "Button:error-copy",
   "Button:error-toggle",
+  "Button:followed-history-toggle",
   "Button:launch-primary",
   "Button:picker-row",
   "Button:plugin-settings-trigger",
@@ -117,8 +118,7 @@ const expectedClassSurface = [
   "Item:panorama-preview-empty",
   "Item:readiness-item",
   "Item:recent-run",
-  "Item:recent-run activity-followed-run",
-  "Item:recent-run-detail-wide",
+  "Item:activity-followed-run",
   "Item:runtime-metric",
   "Item:runtime-stat",
   "Item:stage-step",
@@ -175,6 +175,13 @@ function walk(node, visit) {
 for (const relativePath of ["src/App.tsx", "src/views/AboutView.tsx", "src/views/ActivityView.tsx", "src/views/AppChrome.tsx", "src/views/DownloadView.tsx", "src/views/PanoramaViewer.tsx", "src/views/PreferencesView.tsx", "src/views/PreferenceNumberField.tsx", "src/views/ImageSizeSettings.tsx", "src/views/WorkersView.tsx"]) {
   const sourcePath = path.join(repoRoot, relativePath);
   const source = fs.readFileSync(sourcePath, "utf8");
+  if (relativePath === "src/views/ActivityView.tsx") {
+    const details = source.match(/<dl className="recent-run-details">([\s\S]*?)<\/dl>/)?.[1];
+    assert(
+      details && /<div className="recent-run-detail-wide">\s*<dt>/.test(details) && !/<Item\b/.test(details),
+      "Run details must use flat description list rows with full-width paths",
+    );
+  }
   const file = ts.createSourceFile(sourcePath, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   assert(file.parseDiagnostics.length === 0, `${relativePath} must parse without TypeScript diagnostics`);
   walk(file, (node) => {

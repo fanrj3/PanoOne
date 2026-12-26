@@ -114,20 +114,9 @@ const artifacts = [
   copyArtifact(`${nsis}.sig`),
 ];
 
-const baseUrl = "https://api.rjfan.org/panoon/releases";
-const latest = {
-  version,
-  notes: `PanoOn ${version} stable release`,
-  pub_date: new Date().toISOString(),
-  platforms: {
-    "windows-x86_64": {
-      signature: fs.readFileSync(`${nsis}.sig`, "utf8").trim(),
-      url: `${baseUrl}/v${version}/windows-x86_64/${nsisName}`,
-    },
-  },
-};
-fs.writeFileSync(path.join(releaseRoot, "latest.json"), `${JSON.stringify(latest, null, 2)}\n`, "utf8");
-fs.writeFileSync(path.join(releaseRoot, "manifest.json"), `${JSON.stringify({
+// github-updater.mjs assembles latest.json only after both builds have passed.
+fs.writeFileSync(path.join(windowsRoot, "manifest.json"), `${JSON.stringify({
+  platform: "windows-x86_64",
   version,
   ...identity,
   createdAt: new Date().toISOString(),

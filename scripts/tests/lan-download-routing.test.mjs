@@ -193,11 +193,11 @@ test("GSV project downloads stay on Kernel with an open LAN room, an unknown roo
 
 test("GSV project downloads cannot run on another controller", async () => {
   const worker = fixture(false, { downloadMode: "worker", workerControllerUrl: "http://192.168.1.20:8787", workerPairingCode: "abcd1234" });
-  await assert.rejects(worker.runner.launchDownload(), /another controller/);
+  await assert.rejects(worker.runner.launchDownload(), /Start this download on the controller computer/);
   const remote = fixture(false);
   await assert.rejects(remote.runner.launchDownload({
     ...remote.prepared, provider: "google", mode: "distributed", serverUrl: "http://192.168.1.20:8787", jobId: "remote_job", state: "failed",
-  }), /another controller/);
+  }), /Start this download on the controller computer/);
   for (const current of [worker, remote]) {
     assert.ok(!current.calls.some(([command]) => ["session_prepare_download", "start-acquisition", "create_session_distributed_download"].includes(command)));
   }
@@ -312,7 +312,10 @@ function externalDownloadFixture(sharing, options = {}) {
       async sources() {
         if (options.disabled) return [];
         const sources = options.sources ?? [{ namespace: "mapillary" }, { namespace: "gsv" }];
-        return sources.map((source) => ({ ...source, capabilities: { assets: ["image"], ...source.capabilities } }));
+        return sources.map((source) => ({
+          ...source,
+          capabilities: { assets: ["image"], ids: { lookup: source.namespace === "mapillary" }, ...source.capabilities },
+        }));
       },
       async postprocessors() { return options.postprocessors ?? []; },
       async credentialStatus() {
@@ -600,9 +603,9 @@ test("standalone GSV downloads stay on Kernel with an open LAN room and refuse w
   }
   const worker = externalDownloadFixture(false, { config: gsvConfig, sources: gsvSources });
   await assert.rejects(worker.launch("start", "start_download", { config: gsvConfig },
-    { serverUrl: "http://192.168.1.20:8787", pairingCode: "abcd1234" }), /another controller/);
+    { serverUrl: "http://192.168.1.20:8787", pairingCode: "abcd1234" }), /Start this download on the controller computer/);
   const browser = externalDownloadFixture(false, { config: gsvConfig, sources: gsvSources, browser: true });
-  await assert.rejects(browser.launch("start", "start_download", { config: gsvConfig }), /browser page/);
+  await assert.rejects(browser.launch("start", "start_download", { config: gsvConfig }), /Start this download in the desktop app/);
   for (const current of [worker, browser]) {
     assert.ok(!current.calls.some(([name]) => ["inspect_download_config", "start-acquisition", "start_download",
       "create_session_distributed_download"].includes(name)));
@@ -612,7 +615,7 @@ test("standalone GSV downloads stay on Kernel with an open LAN room and refuse w
 test("a GSV download Kernel cannot take says why instead of falling back", async () => {
   const tooMany = Array.from({ length: 20001 }, (_, index) => `pano${String(index).padStart(18, "0")}`);
   const limit = externalDownloadFixture(false, { config: gsvConfig, sources: gsvSources, ids: tooMany });
-  await assert.rejects(limit.launch("start", "start_download", { config: gsvConfig }), /at most 20,000 IDs/);
+  await assert.rejects(limit.launch("start", "start_download", { config: gsvConfig }), /up to 20,000 IDs/);
   const blocked = externalDownloadFixture(false, {
     config: gsvConfig, sources: gsvSources, preflight: { canStart: false, warnings: ["output folder is a file"] },
   });

@@ -113,15 +113,15 @@ export function ImageSizeSettings({ config, sourceSizes, labels, resetKey, onCha
     }
   }
 
-  return <Card className="parameter-card image-size-settings" size="sm">
-    {hasSizeMode && <CardHeader className="parameter-head">
-      <CardTitle className="flex items-center gap-1"><FieldLabel id={`${id}-source-label`} htmlFor={`${id}-source-mode`}>{labels.sourceSizeMode}</FieldLabel>
-        <HelpTip name={labels.sourceSizeMode} label={`${labels.sourceSizeModeHelp} ${automatic ? labels.sourceSizeAutoHelp : labels.sourceSizeManualHelp}`} />
-      </CardTitle>
-      <FieldDescription id={`${id}-source-help`} className="sr-only">{labels.sourceSizeModeHelp}</FieldDescription>
-    </CardHeader>}
+  return <Card className="parameter-card image-size-settings" size="sm" variant="flat">
     <CardContent className="image-size-settings-content">
     {hasSizeMode && <Field aria-labelledby={`${id}-source-label`}>
+      <CardHeader className="parameter-head">
+        <CardTitle className="flex items-center gap-1"><FieldLabel id={`${id}-source-label`} htmlFor={`${id}-source-mode`}>{labels.sourceSizeMode}</FieldLabel>
+          <HelpTip name={labels.sourceSizeMode} label={`${labels.sourceSizeModeHelp} ${automatic ? labels.sourceSizeAutoHelp : labels.sourceSizeManualHelp}`} />
+        </CardTitle>
+        <FieldDescription id={`${id}-source-help`} className="sr-only">{labels.sourceSizeModeHelp}</FieldDescription>
+      </CardHeader>
     <Select value={String(config.sourceSizeMode)} onValueChange={(value) => onChange({ sourceSizeMode: value as ProfileSettings["sourceSizeMode"] })}><SelectTrigger id={`${id}-source-mode`} aria-labelledby={`${id}-source-label`} aria-describedby={`${id}-source-help ${id}-source-behavior`} className={"w-full min-w-0 " + ("source-select")}><SelectValue /></SelectTrigger><SelectContent position="popper"><SelectGroup>
       <SelectItem value={"manual"}>{labels.sourceSizeManual}</SelectItem><SelectItem value={"auto"}>{labels.sourceSizeAuto}</SelectItem>
     </SelectGroup></SelectContent></Select>

@@ -2,9 +2,14 @@
 
 A desktop workspace for finding, collecting and processing street-level imagery. The public history starts at **0.7.0**.
 
+[Documentation](https://fanrj3.github.io/PanoOne-docs/en/) · [中文文档](https://fanrj3.github.io/PanoOne-docs/)
+
 ## Plugins
 
-The desktop installer includes Google Street View and Mapillary. Mapillary requires your own access token.
+The desktop installer includes Mapillary, which requires your own access token.
+Google Street View is the first recommendation under Plugins. Install it separately to enable this source.
+The Marketplace reads the [public plugin index](https://github.com/the-bluespace/panoone-plugin-index).
+It falls back to the bundled catalog offline and checks the selected package against the index before requesting approval.
 The Plugins page shows the GitHub repository and version for each bundled or GitHub-installed plugin.
 
 See the [source plugin guide](docs/guides/source-settings.md) and the
@@ -12,7 +17,7 @@ See the [source plugin guide](docs/guides/source-settings.md) and the
 
 | Repository | Role |
 | --- | --- |
-| [panoone.gsv](https://github.com/the-bluespace/panoone.gsv) | Google Street View, bundled |
+| [panoone.gsv](https://github.com/the-bluespace/panoone.gsv) | Google Street View, recommended download |
 | [panoone.mapillary](https://github.com/the-bluespace/panoone.mapillary) | Mapillary, bundled |
 | [panoone.gsv-depth](https://github.com/the-bluespace/panoone.gsv-depth) | Optional depth decoding |
 | [panoone.ops-core](https://github.com/the-bluespace/panoone.ops-core) | Metadata operations (also embedded in the data engine) |
@@ -40,3 +45,19 @@ The desktop resource list is in `src-tauri/tauri.conf.json`.
 
 Run `npm run tauri -- dev` for desktop development. The first run prepares the sidecars and downloads the pinned Python runtime.
 Use `npm run tauri -- build --no-bundle` for an unsigned local build. Signed distribution builds require a separate updater signing key.
+
+## Desktop updates
+
+Run `npm run release:windows` and `npm run release:mac` on their respective hosts at the same clean version tag.
+Gather the resulting `windows-x86_64/` and `darwin-aarch64/` directories, including their `manifest.json` files,
+under one release directory. From that same checkout, run:
+
+```sh
+node scripts/release/github-updater.mjs <release-directory>
+```
+
+This verifies both builds, file hashes and Tauri signatures before writing a single `latest.json`.
+Attach it, the NSIS installer, `PanoOne.app.tar.gz`, their `.sig` files and the DMG as flat assets of the
+[fanrj3/PanoOne release](https://github.com/fanrj3/PanoOne/releases) tagged `v<version>`.
+Publish the draft as the latest stable release only when all assets are present. Clients read
+`https://github.com/fanrj3/PanoOne/releases/latest/download/latest.json`.

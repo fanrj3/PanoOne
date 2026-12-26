@@ -22,11 +22,11 @@ export function RuntimeDiagnosticsPanel({ reload = false, settings = false, embe
     <div className="runtime-diagnostics-content">
     <RuntimeDiagnosticsStatus reload={reload} />
     <Collapsible className="runtime-diagnostics-disclosure">
-      <CollapsibleTrigger asChild><Button variant="outline" className="runtime-disclosure-trigger group">{labels.history}<ChevronDown data-icon="inline-end" className="group-data-[state=open]:rotate-180" /></Button></CollapsibleTrigger>
+      <CollapsibleTrigger asChild><Button variant="ghost" className="runtime-disclosure-trigger group">{labels.history}<ChevronDown data-icon="inline-end" className="group-data-[state=open]:rotate-180" /></Button></CollapsibleTrigger>
       <CollapsibleContent><RuntimeDiagnosticsHistory /></CollapsibleContent>
     </Collapsible>
     {settings ? <Collapsible className="runtime-diagnostics-disclosure">
-      <CollapsibleTrigger asChild><Button variant="outline" className="runtime-disclosure-trigger group">{labels.settingsTitle}<ChevronDown data-icon="inline-end" className="group-data-[state=open]:rotate-180" /></Button></CollapsibleTrigger>
+      <CollapsibleTrigger asChild><Button variant="ghost" className="runtime-disclosure-trigger group">{labels.settingsTitle}<ChevronDown data-icon="inline-end" className="group-data-[state=open]:rotate-180" /></Button></CollapsibleTrigger>
       <CollapsibleContent><RuntimeLoggingSettings /></CollapsibleContent>
     </Collapsible> : null}
     </div>

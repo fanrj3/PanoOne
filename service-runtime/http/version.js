@@ -1,4 +1,6 @@
-import { AREA_STRATEGY_MODES, AREA_STRATEGY_VERSION, GSV_COLLECTION_SETTINGS } from "../area/gsv-collector.js";
+import { AREA_STRATEGY_MODES, AREA_STRATEGY_VERSION } from "../area/gsv-collector.js";
+import { GSV_COLLECTION_MODES, GSV_COLLECTION_PLANNER_VERSION, GSV_COLLECTION_PLANNER_VERSIONS,
+  GSV_REQUEST_INTERVAL_MS, GSV_RADIUS_MULTIPLIERS } from "../area/request.js";
 import { AREA_LEGACY_PLANNER_VERSION, AREA_REGION_PLANNER_VERSION, AREA_REGION_GEOMETRY_SCHEMA_VERSION } from "../area/request.js";
 import {
   AREA_POLYGON_TILING_GENERATOR_VERSION,
@@ -26,9 +28,6 @@ import {
 } from "../area-tile-result-merger.js";
 import { distributedCompatibility } from "../distributed/compat.js";
 import { SERVER_NAME, SERVER_VERSION } from "../util/version.js";
-
-// GSV collection as panoone.gsv declares it in its source's discovery settings.
-const { properties: gsvSettings, "x-panoone-collection": gsvCollection } = GSV_COLLECTION_SETTINGS;
 
 export function serverVersion({
   buildId,
@@ -73,13 +72,13 @@ export function serverVersion({
       "integrated-local-worker",
     ],
     areaMetadata: {
-      collectionModes: gsvSettings.collectionMode.enum,
-      collectionPlannerVersion: gsvSettings.collectionPlannerVersion.default,
-      supportedCollectionPlannerVersions: gsvSettings.collectionPlannerVersion.enum,
-      resultBoundaryPolicy: gsvCollection.resultBoundaryPolicy,
-      requestIntervalMs: gsvCollection.requestIntervalMs,
-      requestIntervalScope: gsvCollection.requestIntervalScope,
-      radiusMultipliers: gsvSettings.radiusMultiplier.enum,
+      collectionModes: GSV_COLLECTION_MODES,
+      collectionPlannerVersion: GSV_COLLECTION_PLANNER_VERSION,
+      supportedCollectionPlannerVersions: GSV_COLLECTION_PLANNER_VERSIONS,
+      resultBoundaryPolicy: "query-unit",
+      requestIntervalMs: GSV_REQUEST_INTERVAL_MS,
+      requestIntervalScope: "process-route",
+      radiusMultipliers: GSV_RADIUS_MULTIPLIERS,
       regionGeometrySchemaVersion: AREA_REGION_GEOMETRY_SCHEMA_VERSION,
       regionGeometryTypes: ["Polygon", "MultiPolygon"],
       supportedPlannerVersions: [AREA_LEGACY_PLANNER_VERSION, AREA_REGION_PLANNER_VERSION],

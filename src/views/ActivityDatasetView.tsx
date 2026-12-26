@@ -224,20 +224,18 @@ export const ActivityDatasetView = memo(function ActivityDatasetView({
   };
 
   return (
-    <Card className="dataset-browser" size="sm">
+    <Card className="dataset-browser" variant="flat" size="sm">
       <CardHeader className="dataset-browser-head">
-        <div>
-          <CardTitle><Database size={17} /> {datasetLabels.title}</CardTitle>
-          <p>{datasetBrowser?.manifestPath || datasetManifestPath}</p>
-        </div>
+        <CardTitle><Database size={17} /> {datasetLabels.title}</CardTitle>
         <div className="dataset-browser-actions">
           <Button type="button" variant="outline" onClick={() => { void openDatasetPath(datasetBrowser?.outputDir || datasetManifestPath); }} disabled={!datasetBrowser || !isTauri()}>
             <FolderOpen size={16} /> {commonLabels.openFolder}
           </Button>
-          <Button type="button" variant="secondary" onClick={() => { void exportDatasetSelection(); }} disabled={datasetBusy || !datasetBrowser?.filteredRows || !isTauri()}>
+          <Button type="button" variant="default" onClick={() => { void exportDatasetSelection(); }} disabled={datasetBusy || !datasetBrowser?.filteredRows || !isTauri()}>
             <FileDown size={16} /> {datasetLabels.exportFiltered}
           </Button>
         </div>
+        <p>{datasetBrowser?.manifestPath || datasetManifestPath}</p>
       </CardHeader>
       <CardContent className="dataset-browser-content">
       <div className="dataset-filters">
@@ -280,7 +278,7 @@ export const ActivityDatasetView = memo(function ActivityDatasetView({
       {datasetBrowser ? (
         <div className="dataset-stat-row">
           {datasetStats.map(([label, value, icon]) => (
-            <Item className="dataset-stat" key={label} variant="outline" size="xs"><ItemContent><ItemTitle>{icon}{label}</ItemTitle><ItemDescription>{value.toLocaleString()}</ItemDescription></ItemContent></Item>
+            <Item className="dataset-stat" key={label} size="xs"><ItemContent><ItemTitle>{icon}{label}</ItemTitle><ItemDescription>{value.toLocaleString()}</ItemDescription></ItemContent></Item>
           ))}
         </div>
       ) : null}
@@ -306,9 +304,9 @@ export const ActivityDatasetView = memo(function ActivityDatasetView({
                   <TableHead>{datasetLabels.status}</TableHead>
                   <TableHead>{datasetLabels.panoid}</TableHead>
                   <TableHead>{datasetLabels.date}</TableHead>
-                  <TableHead>{datasetLabels.location}</TableHead>
+                  <TableHead numeric>{datasetLabels.location}</TableHead>
                   <TableHead>{datasetLabels.file}</TableHead>
-                  <TableHead>{datasetLabels.size}</TableHead>
+                  <TableHead numeric>{datasetLabels.size}</TableHead>
                   <TableHead>{datasetLabels.depth}</TableHead>
                   <TableHead>{datasetLabels.actions}</TableHead>
                 </TableRow>
@@ -327,12 +325,12 @@ export const ActivityDatasetView = memo(function ActivityDatasetView({
                     </TableCell>
                     <TableCell><code>{row.sourceId || row.panoid || "\u2014"}</code><small>{row.provider === "mapillary" ? "Mapillary" : row.provider === "google" ? "Google Street View" : row.provider}</small></TableCell>
                     <TableCell>{row.year ? (row.month ? `${row.year}-${row.month}` : row.year) : "\u2014"}</TableCell>
-                    <TableCell>{row.lat && row.lon ? <><span>{row.lat},</span><span>{row.lon}</span></> : "\u2014"}</TableCell>
+                    <TableCell numeric>{row.lat && row.lon ? <><span>{row.lat},</span><span>{row.lon}</span></> : "\u2014"}</TableCell>
                     <TableCell>
-                      <strong>{row.filename ? compactPath(row.filename) : "\u2014"}</strong>
-                      <small>{row.exists ? compactPath(row.absolutePath) : datasetLabels.fileMissing}</small>
+                      <strong title={row.filename || undefined}>{row.filename ? compactPath(row.filename) : "\u2014"}</strong>
+                      <small title={row.exists ? row.absolutePath || undefined : undefined}>{row.exists ? compactPath(row.absolutePath) : datasetLabels.fileMissing}</small>
                     </TableCell>
-                    <TableCell>
+                    <TableCell numeric>
                       <span>{row.fileSize ? formatBytes(row.fileSize) : "\u2014"}</span>
                       <small>
                         {row.actualWidth && row.actualHeight
@@ -350,16 +348,16 @@ export const ActivityDatasetView = memo(function ActivityDatasetView({
                     </TableCell>
                     <TableCell>
                       <div className="dataset-row-actions">
-                        <Button type="button" variant="outline" title={row.exists ? datasetLabels.openViewer : datasetLabels.fileMissing} aria-label={`${datasetLabels.openViewer} ${datasetRowName(row)}`} onPointerEnter={row.exists ? onPreloadPanoramaViewer : undefined} onFocus={row.exists ? onPreloadPanoramaViewer : undefined} onClick={() => openDatasetPanorama(row)} disabled={!row.exists}>
+                        <Button type="button" variant="secondary" size="icon-sm" title={row.exists ? datasetLabels.openViewer : datasetLabels.fileMissing} aria-label={`${datasetLabels.openViewer} ${datasetRowName(row)}`} onPointerEnter={row.exists ? onPreloadPanoramaViewer : undefined} onFocus={row.exists ? onPreloadPanoramaViewer : undefined} onClick={() => openDatasetPanorama(row)} disabled={!row.exists}>
                           <Eye size={15} />
                         </Button>
-                        <Button type="button" variant="outline" title={datasetLabels.openContainingFolder} aria-label={`${datasetLabels.openContainingFolder} ${datasetRowName(row)}`} onClick={() => { void openDatasetPath(row.exists ? row.absolutePath : datasetBrowser.outputDir); }} disabled={(!row.absolutePath && !datasetBrowser.outputDir) || !isTauri()}>
+                        <Button type="button" variant="ghost" size="icon-sm" title={datasetLabels.openContainingFolder} aria-label={`${datasetLabels.openContainingFolder} ${datasetRowName(row)}`} onClick={() => { void openDatasetPath(row.exists ? row.absolutePath : datasetBrowser.outputDir); }} disabled={(!row.absolutePath && !datasetBrowser.outputDir) || !isTauri()}>
                           <FolderOpen size={15} />
                         </Button>
-                        <Button type="button" variant="outline" title={datasetLabels.copyPanoid} aria-label={`${datasetLabels.copyPanoid} ${datasetRowName(row)}`} onClick={() => { void copyText(row.panoid, datasetLabels.panoidCopied, datasetLabels.copyPanoid); }} disabled={!row.panoid}>
+                        <Button type="button" variant="ghost" size="icon-sm" title={datasetLabels.copyPanoid} aria-label={`${datasetLabels.copyPanoid} ${datasetRowName(row)}`} onClick={() => { void copyText(row.panoid, datasetLabels.panoidCopied, datasetLabels.copyPanoid); }} disabled={!row.panoid}>
                           <Copy size={15} />
                         </Button>
-                        <Button type="button" variant="outline" title={datasetLabels.copyPath} aria-label={`${datasetLabels.copyPath} ${datasetRowName(row)}`} onClick={() => { void copyText(row.absolutePath, datasetLabels.pathCopied, datasetLabels.copyPath); }} disabled={!row.absolutePath}>
+                        <Button type="button" variant="ghost" size="icon-sm" title={datasetLabels.copyPath} aria-label={`${datasetLabels.copyPath} ${datasetRowName(row)}`} onClick={() => { void copyText(row.absolutePath, datasetLabels.pathCopied, datasetLabels.copyPath); }} disabled={!row.absolutePath}>
                           <FileText size={15} />
                         </Button>
                       </div>

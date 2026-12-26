@@ -149,7 +149,7 @@ for (const name of ["panoon", "panoon-tui", "panoon-worker"]) {
   });
 }
 // The service and what it loads beside it, at the desktop bundle's paths: the Node SDK toolkits,
-// the bundled panoone.gsv plugin, whose GSV collector area jobs use, and the contract schemas.
+// the bundled Mapillary source and the contract schemas.
 const serviceArtifacts = [];
 for (const tree of linuxServiceTrees(repoRoot)) {
   const destination = path.join(linuxRoot, tree.target);

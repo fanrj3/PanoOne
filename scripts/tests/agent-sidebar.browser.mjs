@@ -42,7 +42,7 @@ const bundle = await build({absWorkingDir:root,stdin:{contents:fixture,loader:'t
     if(!importer||!source.startsWith('.'))return;
     if(path.resolve(path.dirname(importer),source).replaceAll('\\','/').replace(/\.[jt]sx?$/,'')===invokeFile)return{path:'qa-boundary',namespace:'qa-boundary'};
   });
-  bundler.onLoad({filter:/.*/,namespace:'qa-boundary'},()=>({contents:boundary,loader:'ts',resolveDir:root}));
+  bundler.onLoad({filter:/.*/,namespace:'qa-boundary'},()=>({contents:boundary,loader:'ts',resolveDir:output}));
   bundler.onLoad({filter:/.*/,namespace:'qa-dialog'},()=>({contents:'export async function open(){return null}',loader:'ts'}));
 }}]});
 const html='<!doctype html><html data-window-chrome="custom"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><link rel="stylesheet" href="/fixture.css"></head><body><div id="root"></div><script type="module" src="/fixture.js"></script></body></html>';

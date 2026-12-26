@@ -359,64 +359,30 @@ const DownloadSetup = memo(function DownloadSetup({
         <h2 id="download-setup-title">{download.newDownload}</h2>
       </div>
       <FieldGroup className="download-field-group">
-        <SourceSettings config={config} sourcePlugins={sourcePlugins} onSetConfig={onSetConfig} language={language}
-          onOpenMetadata={() => onNavigate("metadata")} />
+        <div className="download-source-grid">
+          <SourceSettings config={config} sourcePlugins={sourcePlugins} onSetConfig={onSetConfig} language={language} onOpenMetadata={() => onNavigate("metadata")} />
+        </div>
         {fields}
-        {/* One save location: the folder the images go to. A chosen workspace decides it (<root>/<name>/images) and is
-            changed in the closed disclosure under it; without one, the folder is typed or picked here. */}
-        <Field>
-          <FieldLabel htmlFor="output-directory">{download.output}</FieldLabel>
-          <div className="output-control">
-            <Input
-              id="output-directory"
-              value={config.outputDir}
-              onChange={(event) => onSetConfig({ ...config, outputDir: event.target.value })}
-              readOnly={Boolean(config.workspaceRoot)}
-              placeholder={download.outputPlaceholder}
-            />
-            {config.workspaceRoot ? null : (
-              <Button type="button" size="icon" variant="outline" onClick={chooseOutput} aria-label={download.chooseOutput} title={download.chooseOutput}>
-                <FolderOpen size={16} />
-              </Button>
-            )}
-          </div>
-          {config.provider === "google" || config.provider === "mapillary"
-            ? <LanDownloadNotice language={language} gsv={config.provider === "google"} />
-            : <FieldDescription>{{ zh: "外部 ID 下载由本机执行。", en: "External ID downloads run on this device.",
-              es: "Los ID externos se descargan en este equipo.", ja: "外部 ID の画像はこの端末で取得します。" }[language]}</FieldDescription>}
-        </Field>
-        <DownloadWorkspaceField
-          config={config}
-          onSetConfig={onSetConfig}
-          chooseWorkspaceRoot={chooseWorkspaceRoot}
-          resource={resource}
-        />
-        <Field>
-          <FieldLabel htmlFor="task-name">{download.taskName}</FieldLabel>
-          <Input id="task-name" value={taskName} onChange={(event) => onSetTaskName(event.target.value)} />
-        </Field>
-        <Separator />
         {!(config.provider === "mapillary" && config.mapillary.bbox) && <Field>
-          <Button type="button" variant="outline" className="picker-row" onClick={chooseFiles}>
-            <span className="picker-row-action"><FileJson size={16} /><strong>{download.sources}</strong></span>
-            <span className="muted">{config.inputPaths.length ? formatTemplate(download.filesSelected, { count: config.inputPaths.length }) : download.sourceFormats}</span>
-          </Button>
+          <div className="field-label-row">
+            <FieldLabel htmlFor="inline-panoids">{config.provider === "mapillary" ? download.pasteMapillaryIds : config.provider === "google" ? download.pastePanoids : "ID"}</FieldLabel>
+            <div className="download-input-actions">
+              {!hasSources && config.provider === "google" ? (
+                <Button className="sample-button" type="button" size="sm" variant="ghost" onClick={() => onSetConfig({ ...config, inlinePanoids: samplePanoid })}>
+                  <ClipboardCheck size={16} /> {download.trySample}
+                </Button>
+              ) : null}
+              <Button type="button" variant="outline" className="picker-row" onClick={chooseFiles}>
+                <span className="picker-row-action"><FileJson size={16} /><strong>{download.sources}</strong></span>
+                <span className="muted">{config.inputPaths.length ? formatTemplate(download.filesSelected, { count: config.inputPaths.length }) : download.sourceFormats}</span>
+              </Button>
+            </div>
+          </div>
           {config.inputPaths.length > 0 && (
             <div className="path-list">
               {config.inputPaths.map((path) => <code key={path}>{path}</code>)}
             </div>
           )}
-        </Field>}
-        {!(config.provider === "mapillary" && config.mapillary.bbox) && <Field>
-          <div className="field-label-row">
-            <FieldLabel htmlFor="inline-panoids">{config.provider === "mapillary" ? download.pasteMapillaryIds
-              : config.provider === "google" ? download.pastePanoids : "ID"}</FieldLabel>
-            {!hasSources && config.provider === "google" ? (
-              <Button className="sample-button" type="button" size="sm" variant="ghost" onClick={() => onSetConfig({ ...config, inlinePanoids: samplePanoid })}>
-                <ClipboardCheck size={16} /> {download.trySample}
-              </Button>
-            ) : null}
-          </div>
           <Textarea
             id="inline-panoids"
             rows={5}
@@ -433,25 +399,60 @@ const DownloadSetup = memo(function DownloadSetup({
           </Suspense> : null}
           {!parseResult && parseError ? <FieldError id="inline-panoids-error">{{ zh: "无法识别 ID：", en: "Couldn't read the IDs: ", es: "No se pudieron leer los ID: ", ja: "ID を読み取れません: " }[language]}{parseError}</FieldError> : null}
         </Field>}
+        <Separator />
+        <div className="download-destination">
+          <Field>
+            <FieldLabel htmlFor="output-directory">{download.output}</FieldLabel>
+            <div className="output-control">
+              <Input
+                id="output-directory"
+                value={config.outputDir}
+                onChange={(event) => onSetConfig({ ...config, outputDir: event.target.value })}
+                readOnly={Boolean(config.workspaceRoot)}
+                placeholder={download.outputPlaceholder}
+              />
+              {config.workspaceRoot ? null : (
+                <Button type="button" size="icon" variant="outline" onClick={chooseOutput} aria-label={download.chooseOutput} title={download.chooseOutput}>
+                  <FolderOpen size={16} />
+                </Button>
+              )}
+            </div>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="task-name">{download.taskName}</FieldLabel>
+            <Input id="task-name" value={taskName} onChange={(event) => onSetTaskName(event.target.value)} />
+          </Field>
+          <DownloadWorkspaceField
+            config={config}
+            onSetConfig={onSetConfig}
+            chooseWorkspaceRoot={chooseWorkspaceRoot}
+            resource={resource}
+          />
+          {config.provider === "google" || config.provider === "mapillary"
+            ? <LanDownloadNotice language={language} gsv={config.provider === "google"} />
+            : <FieldDescription>{{ zh: "外部 ID 下载由本机执行。", en: "External ID downloads run on this device.",
+              es: "Los ID externos se descargan en este equipo.", ja: "外部 ID の画像はこの端末で取得します。" }[language]}</FieldDescription>}
+        </div>
         {readiness}
-        <DownloadLaunchActions
-          busy={busy}
-          canStart={canStart && settingsReady}
-          blockedReason={blockedReason}
-          runtimeStore={runtimeStore}
-          canResume={workMode === "local" && canResume && settingsReady}
-          startDownload={startDownload}
-          resumeDownload={resumeDownload}
-          resource={resource}
-        />
-        {/* Shown directly under Start: an "Advanced options" disclosure hid just these two. */}
-        <div className="launch-more-actions">
-          <Button onClick={parseInputs} disabled={busy || !hasSources} variant="outline">
-            <PressBusyIcon busy={busy}><FileCheck2 size={16} /></PressBusyIcon> {download.parse}
-          </Button>
-          <Button onPointerEnter={onPreloadPreferences} onFocus={onPreloadPreferences} onClick={() => onNavigate("preferences")} variant="ghost">
-            <Settings2 size={16} /> {navigation.preferences}
-          </Button>
+        <div className="download-submit-row">
+          <div className="launch-more-actions">
+            <Button onClick={parseInputs} disabled={busy || !hasSources} variant="outline">
+              <PressBusyIcon busy={busy}><FileCheck2 size={16} /></PressBusyIcon> {download.parse}
+            </Button>
+            <Button onPointerEnter={onPreloadPreferences} onFocus={onPreloadPreferences} onClick={() => onNavigate("preferences")} variant="ghost">
+              <Settings2 size={16} /> {navigation.preferences}
+            </Button>
+          </div>
+          <DownloadLaunchActions
+            busy={busy}
+            canStart={canStart && settingsReady}
+            blockedReason={blockedReason}
+            runtimeStore={runtimeStore}
+            canResume={workMode === "local" && canResume && settingsReady}
+            startDownload={startDownload}
+            resumeDownload={resumeDownload}
+            resource={resource}
+          />
         </div>
       </FieldGroup>
       <Dialog open={workerPromptOpen}>

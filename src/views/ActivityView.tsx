@@ -70,6 +70,7 @@ import { Progress } from "@/components/ui/progress";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import "./ActivityView.css";
 
 export type VerificationReport = {
@@ -101,7 +102,7 @@ type TaskCard = {
   manifestPath?: string | null;
   progress: number;
   profile?: RecentTaskProfileSummary;
-  description: string;
+  description: ReactNode;
   icon: ReactNode;
   metrics: Array<{ label: string; value: ReactNode; icon: ReactNode }>;
   stages?: JobStageProgress[];
@@ -122,6 +123,7 @@ type PreferencesLabels = I18nResource["preferences"];
 
 const activityCopy = {
   en: {
+    tasks: "Tasks", verify: "Verify output", diagnostics: "Diagnostics",
     details: "Troubleshoot and view diagnostics",
     restoredCompleted: "Previously completed",
     runCompleted: "Processed this time",
@@ -130,6 +132,7 @@ const activityCopy = {
     restored: "Restored to recent tasks",
   },
   zh: {
+    tasks: "任务", verify: "输出验证", diagnostics: "诊断",
     details: "排障与查看详细诊断",
     restoredCompleted: "历史已完成",
     runCompleted: "本次已处理",
@@ -138,6 +141,7 @@ const activityCopy = {
     restored: "已恢复到最近任务",
   },
   ja: {
+    tasks: "タスク", verify: "出力検証", diagnostics: "診断",
     details: "トラブルシューティングと診断の詳細",
     restoredCompleted: "前回までの完了数",
     runCompleted: "今回の処理数",
@@ -146,6 +150,7 @@ const activityCopy = {
     restored: "最近のタスクに戻しました",
   },
   es: {
+    tasks: "Tareas", verify: "Verificar archivos", diagnostics: "Diagnóstico",
     details: "Solucionar problemas y ver diagnósticos",
     restoredCompleted: "Completadas anteriormente",
     runCompleted: "Procesadas esta vez",
@@ -193,6 +198,7 @@ export type ActivityViewProps = {
   onShowToast: (tone: "success" | "warning" | "error" | "info", title: string, description?: string) => void;
   onShowError: (error: unknown) => void;
   onLocalizeError: (error: unknown) => Promise<string>;
+  initialPanel?: "tasks" | "diagnostics";
 };
 
 function formatRecentError(line: string): { head: string; tail: string; full: string } {
@@ -227,7 +233,7 @@ function renderTaskCard(card: TaskCard, runStatusLabels: RunStatusLabels) {
       </div>
       <ItemGroup className="metrics">
         {card.metrics.map((metric) => (
-          <Item className="metric" variant="muted" size="xs" key={`${card.id}-${metric.label}`}>
+          <Item className="metric" size="xs" key={`${card.id}-${metric.label}`}>
             <ItemContent><ItemTitle>{metric.icon}{metric.label}</ItemTitle><ItemDescription>{metric.value}</ItemDescription></ItemContent>
           </Item>
         ))}
@@ -237,7 +243,7 @@ function renderTaskCard(card: TaskCard, runStatusLabels: RunStatusLabels) {
           {card.stages.map((stage) => {
             const stageProgress = stage.total > 0 ? Math.min(100, ((stage.completed + stage.failed) / stage.total) * 100) : 0;
             return (
-              <Item className="stage-step" variant="outline" size="xs" data-state={stage.state} key={`${card.id}-${stage.key}`}>
+              <Item className="stage-step" size="xs" data-state={stage.state} key={`${card.id}-${stage.key}`}>
                 <ItemContent><ItemTitle>{stage.label}</ItemTitle><ItemDescription>{stage.completed.toLocaleString()} / {stage.total.toLocaleString()}</ItemDescription>
                 <Progress className="stage-track" value={stageProgress} aria-label={stage.label} />
                 {stage.failed ? <Badge variant="destructive">{formatTemplate(runStatusLabels.stageFailedCount, { count: stage.failed.toLocaleString() })}</Badge> : null}</ItemContent>
@@ -246,8 +252,8 @@ function renderTaskCard(card: TaskCard, runStatusLabels: RunStatusLabels) {
           })}
         </div>
       ) : null}
-      {card.actions}
       {card.footer}
+      {card.actions}
       </CardContent>
     </Card>
   );
@@ -289,7 +295,7 @@ function ActivityAreaTask({
   if (!areaActivity) {
     if (hasImageTask) return null;
     return (
-      <Item className="activity-empty" variant="muted"><CircleDot size={18} /><ItemContent><ItemTitle>{runStatusLabels.waitingForRun}</ItemTitle><ItemDescription>{runStatusLabels.waitingForRunDescription}</ItemDescription></ItemContent></Item>
+      <Item className="activity-empty"><CircleDot size={18} /><ItemContent><ItemTitle>{runStatusLabels.waitingForRun}</ItemTitle><ItemDescription>{runStatusLabels.waitingForRunDescription}</ItemDescription></ItemContent></Item>
     );
   }
 
@@ -443,8 +449,8 @@ function ActivityRecentRuns({
   }
 
   return (
-    <Card className="recent-runs activity-recent-runs" size="sm">
-      <CardHeader><CardTitle role="heading" aria-level={2}><span className="flex items-center gap-2" ref={headingRef} tabIndex={-1}><ListChecks size={16} /> {runStatusLabels.recentRuns}</span></CardTitle></CardHeader>
+    <Card className="recent-runs activity-recent-runs" data-empty={recentTasks.length === 0} variant="flat" size="sm">
+      <CardHeader><CardTitle role="heading" aria-level={2}><span className="flex items-center gap-2" ref={headingRef} tabIndex={-1}><ListChecks size={16} /> {runStatusLabels.recentRuns}{recentTasks.length > 0 && <span className="recent-run-count">{recentTasks.length}</span>}</span></CardTitle></CardHeader>
       <CardContent className="recent-runs-content">
       {recentTasks.length ? (
         <>
@@ -452,7 +458,7 @@ function ActivityRecentRuns({
             {pageTasks.map((task) => {
               const presentation = presentRecentTask(task, labels);
               return (
-                <Item className="recent-run" variant="outline" size="sm" key={task.id}>
+                <Item className="recent-run" size="sm" key={task.id}>
                   <Button
                     type="button"
                     variant="ghost"
@@ -469,14 +475,19 @@ function ActivityRecentRuns({
                   >
                     <span className="recent-run-primary">
                       <strong>{presentation.title}</strong>
-                      <span>{formatDateTime(task.startedAtMillis)} {"\u00b7"} {compactPath(task.outputPath)}</span>
+                      {task.profile ? <span>{runStatusLabels.profile}: {formatRunProfileName(task.profile, preferencesLabels)}</span> : null}
+                      <span title={task.outputPath || undefined}>{formatDateTime(task.startedAtMillis)} {"\u00b7"} {compactPath(task.outputPath)}</span>
                     </span>
                     <ChevronRight className="recent-run-open" size={16} aria-hidden="true" />
                   </Button>
-                  <div className="recent-run-meta">
+                  <div className="recent-run-status">
                     <Badge variant="outline">{presentation.state}</Badge>
-                    <Badge variant="secondary">{task.progress.toFixed(0)}%</Badge>
-                    {task.profile ? <Badge variant="outline">{runStatusLabels.profile}: {formatRunProfileName(task.profile, preferencesLabels)}</Badge> : null}
+                    <div className="recent-run-progress">
+                      <Progress value={task.progress} aria-label={presentation.title} />
+                      <span>{task.progress.toFixed(0)}%</span>
+                    </div>
+                  </div>
+                  <div className="recent-run-meta">
                     <span className="recent-run-rename-open">
                       <Button
                         type="button"
@@ -569,24 +580,24 @@ function ActivityRecentRuns({
               <DialogDescription>{selectedPresentation.state} {"\u00b7"} {selectedTask.progress.toFixed(0)}%</DialogDescription>
             </DialogHeader>
             <dl className="recent-run-details">
-              <Item variant="muted" asChild><div><dt>{runStatusLabels.started}</dt><dd>{formatDateTime(selectedTask.startedAtMillis)}</dd></div></Item>
-              <Item variant="muted" asChild><div><dt>{runStatusLabels.updated}</dt><dd>{formatDateTime(selectedTask.updatedAtMillis)}</dd></div></Item>
-              <Item className="recent-run-detail-wide" variant="muted" asChild><div><dt>{runStatusLabels.outputPath}</dt><dd>{selectedTask.outputPath || "\u2014"}</dd></div></Item>
+              <div><dt>{runStatusLabels.started}</dt><dd>{formatDateTime(selectedTask.startedAtMillis)}</dd></div>
+              <div><dt>{runStatusLabels.updated}</dt><dd>{formatDateTime(selectedTask.updatedAtMillis)}</dd></div>
+              <div className="recent-run-detail-wide"><dt>{runStatusLabels.outputPath}</dt><dd>{selectedTask.outputPath || "\u2014"}</dd></div>
               {selectedTask.manifestPath ? (
-                <Item className="recent-run-detail-wide" variant="muted" asChild><div><dt>{runStatusLabels.manifestPath}</dt><dd>{selectedTask.manifestPath}</dd></div></Item>
+                <div className="recent-run-detail-wide"><dt>{runStatusLabels.manifestPath}</dt><dd>{selectedTask.manifestPath}</dd></div>
               ) : null}
               {selectedTask.profile ? (
-                <Item className="recent-run-detail-wide" variant="muted" asChild><div>
+                <div className="recent-run-detail-wide">
                   <dt>{runStatusLabels.profile}</dt>
                   <dd>
                     {formatRunProfileName(selectedTask.profile, preferencesLabels)} {"\u00b7"} Z{selectedTask.profile.settings.zoom}
                     {" \u00b7 "}{formatTemplate(preferencesLabels.workersCount, { n: selectedTask.profile.settings.workers })}
                     {" \u00b7 "}JPEG {selectedTask.profile.settings.jpegQuality}
                   </dd>
-                </div></Item>
+                </div>
               ) : null}
               {selectedPresentation.metrics.map((metric) => (
-                <Item variant="muted" asChild key={`${selectedTask.id}-detail-${metric.label}`}><div><dt>{metric.label}</dt><dd>{metric.value}</dd></div></Item>
+                <div key={`${selectedTask.id}-detail-${metric.label}`}><dt>{metric.label}</dt><dd>{metric.value}</dd></div>
               ))}
             </dl>
             <form
@@ -609,14 +620,14 @@ function ActivityRecentRuns({
             </form>
             <div className="recent-run-dialog-actions">
               {selectedTask.manifestPath ? (
-                <Button type="button" variant="outline" onClick={() => onOpenDataset(selectedTask.manifestPath)}>
+                <Button type="button" variant="secondary" onClick={() => onOpenDataset(selectedTask.manifestPath)}>
                   <Database size={14} /> {datasetLabels.openDataset}
                 </Button>
               ) : null}
               <Button
                 ref={detailRemoveRef}
                 type="button"
-                variant="outline"
+                variant="ghost"
                 className="recent-run-dialog-delete"
                 aria-label={`${runStatusLabels.deleteRun}: ${selectedPresentation.title}`}
                 onClick={(event) => requestRemoval(selectedTask.id, selectedPresentation.title, event.currentTarget, true)}
@@ -648,10 +659,9 @@ function ActivityDownloadRate({
   const snapshot = useSyncExternalStore(runtimeStore.subscribe, runtimeStore.getSnapshot);
   if (!snapshot) return null;
   return (
-    <Badge className="status-rate" variant="secondary">
-      <Gauge size={16} />
+    <span className="status-rate" title={runStatusLabels.statusDescription}>
       {formatTemplate(runStatusLabels.imagesPerMinute, { speed: formatSpeed(snapshot.bytesPerSecond), rate: snapshot.imagesPerMinute.toFixed(1) })}
-    </Badge>
+    </span>
   );
 }
 
@@ -727,7 +737,7 @@ function ActivityDownloadTask({
     id: snapshot.id,
     kind: "image",
     title: runStatusLabels.downloadStatus,
-    description: formatTemplate(runStatusLabels.imagesPerMinute, { speed: formatSpeed(snapshot.bytesPerSecond), rate: snapshot.imagesPerMinute.toFixed(1) }),
+    description: <ActivityDownloadRate runtimeStore={runtimeStore} runStatusLabels={runStatusLabels} />,
     state: jobState,
     startedAtMillis: snapshot.startedAtMillis || Date.now(),
     updatedAtMillis: snapshot.finishedAtMillis || Date.now(),
@@ -760,7 +770,7 @@ function ActivityDownloadTask({
     ),
     actions: (
       <div className="control-row task-actions">
-        <div className="retry-filter">
+        {(snapshot.failed > 0 || snapshot.failedRetryPath || snapshot.failedListPath) && <div className="retry-filter">
           <span id={retryLabelId} className="retry-filter-label">{runStatusLabels.retryCategoriesLabel}</span>
           <ToggleGroup className="retry-filter-row" type="multiple" aria-labelledby={retryLabelId} value={retryCategories} onValueChange={setRetryCategories}>
             {retryCategoryOptions.map((option) => (
@@ -772,7 +782,7 @@ function ActivityDownloadTask({
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-        </div>
+        </div>}
         <Button onClick={() => onRetryFailed(retryCategories)} disabled={busy || !(snapshot.failedRetryPath || snapshot.failedListPath)} variant="secondary"><RefreshCcw size={16} /> {runStatusLabels.retryFailed}</Button>
         <Button onClick={() => onOpenDataset(snapshot.manifestPath)} disabled={!snapshot.manifestPath} aria-describedby={!snapshot.manifestPath ? datasetNoteId : undefined} variant="outline"><Database size={16} /> {runStatusLabels.browseDataset}</Button>
         <Button
@@ -782,7 +792,7 @@ function ActivityDownloadTask({
         >
           <Square size={16} /> {isCancellingDownload ? runStatusLabels.stopping : runStatusLabels.stop}
         </Button>
-        {onSetJobPaused && <Button variant="outline" aria-hidden={!resumable}
+        {onSetJobPaused && <Button variant="default" aria-hidden={!resumable}
           disabled={controlling || !resumable} onClick={async () => {
           if (controllingRef.current) return;
           controllingRef.current = true; setControlling(true);
@@ -859,6 +869,10 @@ const agentFollowCopy = {
 
 const FOLLOWED_TASKS_PAGE_SIZE = 6;
 
+function followedTaskHasErrors(task: FollowedTask) {
+  return task.failed > 0 || ["completed_with_errors", "failed", "interrupted"].includes(task.state);
+}
+
 function FollowedTaskList({ tasks, renderTask, language, pageSummary }: {
   tasks: FollowedTask[];
   renderTask: (task: FollowedTask) => ReactNode;
@@ -897,11 +911,12 @@ export function ActivityFollowedTasks({ language, runStatusLabels, onShowToast, 
   const [controlling, setControlling] = useState<Set<string>>(new Set());
   const controlPending = useRef(new Set<string>());
   const actionText = (zh: string, en: string, es: string, ja: string) => ({ zh, en, es, ja }[language] ?? en);
-  const trackedTasks = followedTasks.filter(task => task.state !== "cancelled");
-  const archivedTasks = followedTasks.filter(task => task.state === "cancelled");
+  const trackedTasks = followedTasks.filter(isFollowedTaskActive);
+  const archivedTasks = followedTasks.filter(task => !isFollowedTaskActive(task));
+  const errorTasks = archivedTasks.filter(followedTaskHasErrors).length;
   const activeAgentTasks = followedTasks.filter(task => task.source === "agent" && isFollowedTaskActive(task)).map(task => `${task.serverUrl}/${task.id}`).join("|");
-  const hasAgent = trackedTasks.some(task => task.source === "agent");
-  const hasRemote = trackedTasks.some(task => task.source !== "agent");
+  const hasAgent = followedTasks.some(task => task.source === "agent");
+  const hasRemote = followedTasks.some(task => task.source !== "agent");
   const copy = agentFollowCopy[language as keyof typeof agentFollowCopy] ?? agentFollowCopy.en;
   useEffect(() => {
     if (!isTauri()) return;
@@ -954,48 +969,59 @@ export function ActivityFollowedTasks({ language, runStatusLabels, onShowToast, 
     finally { controlPending.current.delete(task.id); setControlling(new Set(controlPending.current)); }
   }
   function renderTask(task: FollowedTask) {
-          const active = isFollowedTaskActive(task) && task.state !== "cancelling";
-          const paused = ["pausing", "paused"].includes(task.state);
-          const controlBusy = controlling.has(task.id);
-          const percent = Math.round(task.percent);
-          return (
-            <Item className="recent-run activity-followed-run" size="xs">
-              <div className="recent-run-primary">
-                <strong>{task.name}</strong>
-                <span>{task.serverUrl} {"\u00b7"} {task.jobId ?? task.id}</span>
-              </div>
-              <div className="recent-run-meta">
-                <Badge className="followed-badge" variant="outline">{task.source === "agent" ? copy.badge : runStatusLabels.followedBadge}</Badge>
-                <Badge variant="outline">{task.state === "pausing" ? actionText("正在暂停", "Pausing", "Pausando", "一時停止中") : task.state === "paused" ? actionText("已暂停", "Paused", "En pausa", "一時停止済み") : runStatusLabels.states[task.state as keyof typeof runStatusLabels.states] ?? task.state}</Badge>
-                {task.state !== "cancelled" && <Badge variant="secondary">{task.completed.toLocaleString()} / {task.total.toLocaleString()} {"\u00b7"} {percent}%</Badge>}
-                {active && isTauri() ? (
-                  <Button type="button" variant="outline" size="sm" disabled={controlBusy} onClick={() => { void pauseFollowed(task, !paused); }} title={paused ? actionText("继续原任务，保留已下载图片和进度", "Continue this task with saved progress", "Continuar la tarea con su progreso", "進捗を保持して同じジョブを再開") : actionText("正在处理的图片完成后暂停", "Pause after in-flight images finish", "Pausar al terminar las imágenes en curso", "処理中の画像が完了したら一時停止")}>
-                    <BusyIcon busy={controlBusy} className="size-3.5">{paused ? <Play size={14} /> : <Pause size={14} />}</BusyIcon>{paused ? actionText("继续", "Resume", "Reanudar", "再開") : actionText("暂停", "Pause", "Pausar", "一時停止")}
-                  </Button>
-                ) : null}
-                {active && isTauri() ? (
-                  <Button type="button" variant="outline" size="sm" disabled={controlBusy} onClick={() => { void cancelFollowed(task); }}>
-                    <Square size={14} /> {runStatusLabels.followedCancelAction}
-                  </Button>
-                ) : null}
-              </div>
-              {/* A live region that stays mounted while the task is followed (visually hidden while empty), so the stale notice is announced when it appears. */}
-              {task.source === "agent" && isFollowedTaskActive(task) ? <div role="status" className="basis-full empty:sr-only">{task.refreshFailed ? <ItemFooter className="justify-start gap-2"><span className="text-xs text-muted-foreground">{copy.stale}</span><Button variant="outline" size="sm" onClick={() => setRefreshRevision(value => value + 1)}><RefreshCcw size={14} aria-hidden="true" />{copy.retry}</Button></ItemFooter> : null}</div> : null}
-              {task.state !== "cancelled" && <div className="progress-row"><Progress value={percent} className="task-card-progress" aria-label={task.name} /></div>}
-            </Item>
-          );
+    const live = isFollowedTaskActive(task);
+    const active = live && task.state !== "cancelling";
+    const paused = ["pausing", "paused"].includes(task.state);
+    const controlBusy = controlling.has(task.id);
+    const percent = Math.round(task.percent);
+    const state = runStatusLabels.states[task.state as keyof typeof runStatusLabels.states] ?? task.state;
+    return (
+      <Item className="activity-followed-run" data-live={live} size="xs">
+        <div className="recent-run-primary">
+          <strong>{task.name}</strong>
+          <span>{task.serverUrl} {"\u00b7"} {task.jobId ?? task.id}</span>
+          <span className="followed-badge">{task.source === "agent" ? copy.badge : runStatusLabels.followedBadge}</span>
+        </div>
+        <div className="followed-status">
+          <span className="followed-state" data-error={followedTaskHasErrors(task)}>
+            {followedTaskHasErrors(task) && <AlertTriangle size={14} aria-hidden="true" />}
+            {state}{task.state === "failed" && task.failed > 0 ? ` (${task.failed.toLocaleString()})` : ""}
+          </span>
+          {task.state !== "failed" && task.failed > 0 && <span className="followed-failures">{runStatusLabels.failed} {task.failed.toLocaleString()}</span>}
+        </div>
+        <div className="followed-count">
+          <span>{task.completed.toLocaleString()} / {task.total.toLocaleString()} {"\u00b7"} {percent}%</span>
+          {live && <Progress value={percent} aria-label={task.name} />}
+        </div>
+        {active && isTauri() && <div className="followed-actions">
+          <Button type="button" variant="secondary" size="sm" disabled={controlBusy} onClick={() => { void pauseFollowed(task, !paused); }} title={paused ? actionText("继续原任务，保留已下载图片和进度", "Continue this task with saved progress", "Continuar la tarea con su progreso", "進捗を保持して同じジョブを再開") : actionText("正在处理的图片完成后暂停", "Pause after in-flight images finish", "Pausar al terminar las imágenes en curso", "処理中の画像が完了したら一時停止")}>
+            <BusyIcon busy={controlBusy} className="size-3.5">{paused ? <Play size={14} /> : <Pause size={14} />}</BusyIcon>{paused ? actionText("继续", "Resume", "Reanudar", "再開") : actionText("暂停", "Pause", "Pausar", "一時停止")}
+          </Button>
+          <Button type="button" variant="ghost" size="sm" disabled={controlBusy} onClick={() => { void cancelFollowed(task); }}>
+            <Square size={14} /> {runStatusLabels.followedCancelAction}
+          </Button>
+        </div>}
+        {task.source === "agent" && live && <div role="status" className="followed-feedback empty:sr-only">
+          {task.refreshFailed && <ItemFooter className="justify-start gap-2">
+            <span className="text-xs text-muted-foreground">{copy.stale}</span>
+            <Button variant="ghost" size="sm" onClick={() => setRefreshRevision(value => value + 1)}><RefreshCcw size={14} aria-hidden="true" />{copy.retry}</Button>
+          </ItemFooter>}
+        </div>}
+      </Item>
+    );
   }
   return (
-    <div ref={host}><Card className="recent-runs activity-followed-runs" size="sm">
+    <div ref={host}><Card className="recent-runs activity-followed-runs" data-tracking={trackedTasks.length > 0} variant="flat" size="sm">
       {trackedTasks.length > 0 && <CardHeader><CardTitle className="flex items-center gap-2">
-        <MonitorUp size={16} /> {hasAgent ? copy.title : runStatusLabels.followedTitle}
+        <MonitorUp size={16} /> {hasAgent ? copy.title : runStatusLabels.followedTitle} ({trackedTasks.length})
         <HelpTip name={hasAgent ? copy.title : runStatusLabels.followedTitle} label={[hasAgent ? copy.banner : "", hasRemote ? runStatusLabels.followedBanner : ""].filter(Boolean).join(" ")} />
       </CardTitle></CardHeader>}
       <CardContent className="recent-runs-content">
         {trackedTasks.length > 0 && <FollowedTaskList tasks={trackedTasks} renderTask={renderTask} language={language} pageSummary={runStatusLabels.pageSummary} />}
-        {archivedTasks.length > 0 && <Collapsible className="activity-followed-archive">
-          <CollapsibleTrigger asChild><Button type="button" variant="ghost" size="sm">
-            <ChevronDown size={14} aria-hidden="true" />{actionText("已取消任务归档", "Cancelled task archive", "Archivo de tareas canceladas", "キャンセル済みタスクのアーカイブ")} ({archivedTasks.length})
+        {archivedTasks.length > 0 && <Collapsible className="activity-followed-archive" defaultOpen={trackedTasks.length === 0}>
+          <CollapsibleTrigger asChild><Button className="followed-history-toggle" type="button" variant="ghost" size="sm">
+            <ChevronDown size={14} aria-hidden="true" />{runStatusLabels.followedHistory} ({archivedTasks.length})
+            {errorTasks > 0 && <span className="followed-errors"><AlertTriangle size={14} aria-hidden="true" />{runStatusLabels.followedErrors} ({errorTasks})</span>}
           </Button></CollapsibleTrigger>
           <CollapsibleContent>
             <FollowedTaskList tasks={archivedTasks} renderTask={renderTask} language={language} pageSummary={runStatusLabels.pageSummary} />
@@ -1135,22 +1161,22 @@ function ActivityVerificationPanel({
   ] : [];
 
   return (
-    <Card className="output-verification" size="sm">
+    <Card className="output-verification" variant="flat" size="sm">
       <CardHeader className="output-verification-head">
         <div>
           <CardTitle><FileCheck2 size={16} /> {verificationLabels.title}</CardTitle>
           <CardDescription>{verificationLabels.description}</CardDescription>
         </div>
+        <Button type="button" variant="default" onClick={verifyCurrentOutput} disabled={verificationBusy || !manifestPath || !isTauri()} title={!manifestPath ? verificationLabels.noManifest : undefined}>
+          <ClipboardCheck size={16} /> {verificationBusy ? verificationLabels.running : verificationLabels.action}
+        </Button>
       </CardHeader>
       <CardContent className="output-verification-content">
-      <Button type="button" variant="secondary" onClick={verifyCurrentOutput} disabled={verificationBusy || !manifestPath || !isTauri()} title={!manifestPath ? verificationLabels.noManifest : undefined}>
-        <ClipboardCheck size={16} /> {verificationBusy ? verificationLabels.running : verificationLabels.action}
-      </Button>
       {verificationReport ? (
         <>
           <ItemGroup className="verification-grid">
             {verificationStats.map(([label, value]) => (
-              <Item key={label} variant="outline" size="xs"><ItemContent><ItemTitle>{label}</ItemTitle><ItemDescription>{Number(value).toLocaleString()}</ItemDescription></ItemContent></Item>
+              <Item key={label} size="xs"><ItemContent><ItemTitle>{label}</ItemTitle><ItemDescription>{Number(value).toLocaleString()}</ItemDescription></ItemContent></Item>
             ))}
           </ItemGroup>
           {verificationReport.exportedPath ? (
@@ -1214,6 +1240,7 @@ export function ActivityView({
   onShowToast,
   onShowError,
   onLocalizeError,
+  initialPanel = "tasks",
 }: ActivityViewProps) {
   const {
     diagnosticsBusy,
@@ -1274,99 +1301,100 @@ export function ActivityView({
 
   return (
     <section className="activity-workbench" data-view-transition>
-      <div className="workbench-section-heading activity-section-heading">
-        <div>
-          <h2><Activity size={18} /> {runStatusLabels.downloadStatus}</h2>
-          <p>{runStatusLabels.statusDescription}</p>
-        </div>
-        <ActivityDownloadRate runtimeStore={runtimeStore} runStatusLabels={runStatusLabels} />
-      </div>
-      <div className="activity-workbench-body">
-        <div className="activity-layout">
-          <section className="activity-main">
-            <ActivityAreaTask
-              runtimeStore={runtimeStore}
-              recentTasksStore={recentTasksStore}
-              runStatusLabels={runStatusLabels}
-              areaActivityLabels={areaActivityLabels}
-              navLabels={navLabels}
-              commonLabels={commonLabels}
-              onOpenArea={onOpenArea}
-            />
-            <ActivityDownloadTask
-              runtimeStore={runtimeStore}
-              activeJobId={activeJobId}
-              busy={busy}
-              runProfiles={runProfiles}
-              message={message}
-              runStatusLabels={runStatusLabels}
-              preferencesLabels={preferencesLabels}
-              commonLabels={commonLabels}
-              onRetryFailed={onRetryFailed}
-              onCancelJob={onCancelJob}
-              onSetJobPaused={onSetJobPaused}
-              onShowError={onShowError}
-              language={diagnosticsContext.language}
-              onOpenDataset={openDatasetBrowser}
-            />
+      <Tabs className="activity-tabs" defaultValue={initialPanel}>
+        <TabsList variant="line" aria-label={navLabels.activity}>
+          <TabsTrigger value="tasks"><ListChecks aria-hidden="true" />{copy.tasks}</TabsTrigger>
+          <TabsTrigger value="verification"><FileCheck2 aria-hidden="true" />{copy.verify}</TabsTrigger>
+          <TabsTrigger value="diagnostics"><Activity aria-hidden="true" />{copy.diagnostics}</TabsTrigger>
+        </TabsList>
+        {/* Keep history position, filters and open rows intact when inspecting output or service logs. */}
+        <TabsContent value="tasks" className="activity-workbench-body" forceMount>
+          <div className="activity-layout">
+            <section className="activity-main">
+              <ActivityAreaTask
+                runtimeStore={runtimeStore}
+                recentTasksStore={recentTasksStore}
+                runStatusLabels={runStatusLabels}
+                areaActivityLabels={areaActivityLabels}
+                navLabels={navLabels}
+                commonLabels={commonLabels}
+                onOpenArea={onOpenArea}
+              />
+              <ActivityDownloadTask
+                runtimeStore={runtimeStore}
+                activeJobId={activeJobId}
+                busy={busy}
+                runProfiles={runProfiles}
+                message={message}
+                runStatusLabels={runStatusLabels}
+                preferencesLabels={preferencesLabels}
+                commonLabels={commonLabels}
+                onRetryFailed={onRetryFailed}
+                onCancelJob={onCancelJob}
+                onSetJobPaused={onSetJobPaused}
+                onShowError={onShowError}
+                language={diagnosticsContext.language}
+                onOpenDataset={openDatasetBrowser}
+              />
 
-            <ActivityFollowedTasks
-              language={diagnosticsContext.language}
-              runStatusLabels={runStatusLabels}
-              onShowToast={onShowToast}
-              onShowError={onShowError}
-            />
+              <ActivityFollowedTasks
+                language={diagnosticsContext.language}
+                runStatusLabels={runStatusLabels}
+                onShowToast={onShowToast}
+                onShowError={onShowError}
+              />
 
-            <ActivityDatasetView
-              activityDataset={activityDataset}
-              onSetActivityDataset={onSetActivityDataset}
-              datasetLabels={datasetLabels}
-              failureCategoryLabels={runStatusLabels.retryCategories}
-              commonLabels={commonLabels}
-              onPreloadPanoramaViewer={onPreloadPanoramaViewer}
-              onOpenDatasetPanorama={onOpenDatasetPanorama}
-              onShowToast={onShowToast}
-              onShowError={onShowError}
-              onLocalizeError={onLocalizeError}
-            />
+              <ActivityDatasetView
+                activityDataset={activityDataset}
+                onSetActivityDataset={onSetActivityDataset}
+                datasetLabels={datasetLabels}
+                failureCategoryLabels={runStatusLabels.retryCategories}
+                commonLabels={commonLabels}
+                onPreloadPanoramaViewer={onPreloadPanoramaViewer}
+                onOpenDatasetPanorama={onOpenDatasetPanorama}
+                onShowToast={onShowToast}
+                onShowError={onShowError}
+                onLocalizeError={onLocalizeError}
+              />
 
-            <ActivityRecentRuns
-              recentTasksStore={recentTasksStore}
-              runStatusLabels={runStatusLabels}
-              areaActivityLabels={areaActivityLabels}
-              datasetLabels={datasetLabels}
-              commonLabels={commonLabels}
-              preferencesLabels={preferencesLabels}
-              copy={copy}
-              onOpenDataset={openDatasetBrowser}
-            />
-          </section>
+              <ActivityRecentRuns
+                recentTasksStore={recentTasksStore}
+                runStatusLabels={runStatusLabels}
+                areaActivityLabels={areaActivityLabels}
+                datasetLabels={datasetLabels}
+                commonLabels={commonLabels}
+                preferencesLabels={preferencesLabels}
+                copy={copy}
+                onOpenDataset={openDatasetBrowser}
+              />
+            </section>
 
-          <aside className="activity-side">
-            <ActivityPreviewPanels
-              runtimeStore={runtimeStore}
-              defaultPanoramaViewerOpen={defaultPanoramaViewerOpen}
-              runStatusLabels={runStatusLabels}
-              panoramaViewerLabels={panoramaViewerLabels}
-              depthPreviewLabels={depthPreviewLabels}
-              onOpenPanoramaPreview={onOpenPanoramaPreview}
-              onPreloadPanoramaViewer={onPreloadPanoramaViewer}
-            />
-
-            <ActivityVerificationPanel
-              runtimeStore={runtimeStore}
-              activityOperations={activityOperations}
-              onSetActivityOperations={onSetActivityOperations}
-              verificationLabels={verificationLabels}
-              onShowToast={onShowToast}
-              onShowError={onShowError}
-            />
-
-          </aside>
-        </div>
-
-        <Collapsible defaultOpen={false}>
-          <Card className="diagnostics-panel" size="sm">
+            <aside className="activity-side">
+              <ActivityPreviewPanels
+                runtimeStore={runtimeStore}
+                defaultPanoramaViewerOpen={defaultPanoramaViewerOpen}
+                runStatusLabels={runStatusLabels}
+                panoramaViewerLabels={panoramaViewerLabels}
+                depthPreviewLabels={depthPreviewLabels}
+                onOpenPanoramaPreview={onOpenPanoramaPreview}
+                onPreloadPanoramaViewer={onPreloadPanoramaViewer}
+              />
+            </aside>
+          </div>
+        </TabsContent>
+        <TabsContent value="verification">
+          <ActivityVerificationPanel
+            runtimeStore={runtimeStore}
+            activityOperations={activityOperations}
+            onSetActivityOperations={onSetActivityOperations}
+            verificationLabels={verificationLabels}
+            onShowToast={onShowToast}
+            onShowError={onShowError}
+          />
+        </TabsContent>
+        <TabsContent value="diagnostics">
+          <Collapsible defaultOpen>
+            <Card className="diagnostics-panel" variant="flat" size="sm">
               <CardHeader className="diagnostics-head">
                 <div>
                   <CardTitle><FileJson size={16} /> {diagnosticsLabels.title}</CardTitle>
@@ -1375,45 +1403,46 @@ export function ActivityView({
                 <Badge variant="outline">{diagnosticsLabels.safeBadge}</Badge>
               </CardHeader>
               <CardContent className="diagnostics-content">
-              <Item className="diagnostics-summary" variant="muted" size="xs">
-                <ItemContent>
-                  <ItemTitle>{diagnosticsLabels.service}</ItemTitle>
-                  <ItemDescription>{serviceStateLabel}</ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                  <CollapsibleTrigger asChild>
-                    <Button type="button" variant="outline" className="diagnostics-details-trigger">
-                      <ChevronDown size={16} aria-hidden="true" /> {copy.details}
-                    </Button>
-                  </CollapsibleTrigger>
-                </ItemActions>
-              </Item>
-              <CollapsibleContent>
-              <div className="diagnostics-details">
-                <RuntimeDiagnosticsPanel />
-              <div className="diagnostics-actions">
-                <Button type="button" variant="secondary" onClick={copyDiagnosticsSummary}>
-                  <Copy size={16} /> {diagnosticsLabels.copySummary}
-                </Button>
-                <Button type="button" variant="secondary" onClick={exportDiagnosticsBundle} disabled={diagnosticsBusy}>
-                  <FileDown size={16} /> {diagnosticsBusy ? diagnosticsLabels.exporting : diagnosticsLabels.exportBundle}
-                </Button>
-              </div>
-              <ItemGroup className="diagnostics-readout">
-                <Item variant="outline" size="xs"><ItemContent><ItemTitle>{diagnosticsLabels.activeJob}</ItemTitle><ItemDescription><ActivityDownloadState runtimeStore={runtimeStore} noActiveJob={diagnosticsLabels.noActiveJob} /></ItemDescription></ItemContent></Item>
-                <Item variant="outline" size="xs"><ItemContent><ItemTitle>{diagnosticsLabels.recentTasks}</ItemTitle><ItemDescription><ActivityRecentTaskCount recentTasksStore={recentTasksStore} /></ItemDescription></ItemContent></Item>
-              </ItemGroup>
-              {diagnosticsExportPath ? (
-                <Item className="diagnostics-export-path" variant="muted">
-                  <ItemContent><ItemTitle>{diagnosticsLabels.lastExport}</ItemTitle><ItemDescription><code>{diagnosticsExportPath}</code></ItemDescription></ItemContent>
+                <Item className="diagnostics-summary" size="xs">
+                  <ItemContent>
+                    <ItemTitle>{diagnosticsLabels.service}</ItemTitle>
+                    <ItemDescription>{serviceStateLabel}</ItemDescription>
+                  </ItemContent>
+                  <ItemActions>
+                    <CollapsibleTrigger asChild>
+                      <Button type="button" variant="ghost" className="diagnostics-details-trigger">
+                        <ChevronDown size={16} aria-hidden="true" /> {copy.details}
+                      </Button>
+                    </CollapsibleTrigger>
+                  </ItemActions>
                 </Item>
-              ) : null}
-              </div>
-              </CollapsibleContent>
+                <CollapsibleContent>
+                  <div className="diagnostics-details">
+                    <RuntimeDiagnosticsPanel />
+                    <div className="diagnostics-actions">
+                      <Button type="button" variant="outline" onClick={copyDiagnosticsSummary}>
+                        <Copy size={16} /> {diagnosticsLabels.copySummary}
+                      </Button>
+                      <Button type="button" variant="secondary" onClick={exportDiagnosticsBundle} disabled={diagnosticsBusy}>
+                        <FileDown size={16} /> {diagnosticsBusy ? diagnosticsLabels.exporting : diagnosticsLabels.exportBundle}
+                      </Button>
+                    </div>
+                    <ItemGroup className="diagnostics-readout">
+                      <Item size="xs"><ItemContent><ItemTitle>{diagnosticsLabels.activeJob}</ItemTitle><ItemDescription><ActivityDownloadState runtimeStore={runtimeStore} noActiveJob={diagnosticsLabels.noActiveJob} /></ItemDescription></ItemContent></Item>
+                      <Item size="xs"><ItemContent><ItemTitle>{diagnosticsLabels.recentTasks}</ItemTitle><ItemDescription><ActivityRecentTaskCount recentTasksStore={recentTasksStore} /></ItemDescription></ItemContent></Item>
+                    </ItemGroup>
+                    {diagnosticsExportPath ? (
+                      <Item className="diagnostics-export-path" variant="muted">
+                        <ItemContent><ItemTitle>{diagnosticsLabels.lastExport}</ItemTitle><ItemDescription><code>{diagnosticsExportPath}</code></ItemDescription></ItemContent>
+                      </Item>
+                    ) : null}
+                  </div>
+                </CollapsibleContent>
               </CardContent>
-          </Card>
-        </Collapsible>
-      </div>
+            </Card>
+          </Collapsible>
+        </TabsContent>
+      </Tabs>
     </section>
   );
 }

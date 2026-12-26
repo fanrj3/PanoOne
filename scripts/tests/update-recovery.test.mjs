@@ -78,6 +78,44 @@ test("a failed fresh check cannot offer a stale update; a later successful check
   assert.equal(app.updateRuntimeStore.getSnapshot().error, "");
 });
 
+const noFeed = "Could not fetch a valid release JSON from the remote";
+
+test("startup and manual checks treat an empty release channel as unpublished, then recover", async t => {
+  let published = false;
+  const app = await harness(t, {
+    check: async () => {
+      if (!published) throw noFeed;
+      return { version: "0.7.1" };
+    },
+    invoke: async command => command === "github_has_no_stable_release",
+  });
+  for (const source of ["startup", "manual"]) {
+    await app.checkForUpdates(source);
+    const status = app.updateRuntimeStore.getSnapshot();
+    assert.equal(status.state, "unpublished");
+    assert.equal(status.error, "");
+    assert.equal(status.errorStage, "");
+    assert.equal(status.noticeDismissed, true);
+    assert.ok(status.checkedAtMillis > 0);
+    assert.equal(await app.installAvailableUpdate(), false);
+  }
+  published = true;
+  await app.checkForUpdates("manual");
+  assert.equal(app.updateRuntimeStore.getSnapshot().state, "available");
+  assert.equal(app.invocations.length, 2);
+});
+
+test("a broken release or unreachable GitHub API keeps the updater error", async t => {
+  for (const invoke of [async () => false, async () => { throw new Error("timeout"); }]) {
+    const app = await harness(t, { check: async () => { throw noFeed; }, invoke });
+    await app.checkForUpdates("manual");
+    const status = app.updateRuntimeStore.getSnapshot();
+    assert.equal(status.state, "error");
+    assert.equal(status.error, noFeed);
+    assert.equal(status.errorStage, "checking");
+  }
+});
+
 test("concurrent update checks share one request", async (t) => {
   const check = deferred();
   const app = await harness(t, { check: () => check.promise });

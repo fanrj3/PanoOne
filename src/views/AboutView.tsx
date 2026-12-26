@@ -1,5 +1,5 @@
 import { invoke, isTauri } from "../lib/invoke";
-import { Activity, Bot, Check, ChevronDown, Copy, Download, Earth, FileJson, RefreshCw, RotateCcw, TriangleAlert } from "lucide-react";
+import { Activity, BookOpen, Bot, Check, ChevronDown, Copy, Download, Earth, FileJson, Github, RefreshCw, RotateCcw, Star, Tags, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import panoramaLogoUrl from "../assets/panorama-logo.png";
 import type { I18nResource, Locale } from "../i18n";
@@ -8,7 +8,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemFooter, ItemGroup, ItemMedia, ItemSeparator, ItemTitle } from "@/components/ui/item";
-import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { BusyIcon, TurningIcon } from "../components/feedback/LoadingStates";
 import { useDelayedFlag } from "../hooks/useDelayedFlag";
@@ -22,6 +21,9 @@ import { manualCopyStore } from "../lib/manualCopy";
 import { beginFirstPanoramaTour, createTourProject } from "../lib/onboarding";
 import { rememberRecentProject } from "../lib/recentProjects";
 import { isWebRuntime } from "../lib/webRuntime";
+import { openProjectLink, projectRepository, type ProjectLink } from "../lib/projectLinks";
+
+const starDismissedKey = "panoone.about.starDismissed.v1";
 
 type AppVersionInfo = { name: string; version: string; buildId: string };
 let appVersionPromise: Promise<AppVersionInfo> | null = null;
@@ -100,11 +102,26 @@ export function AboutView({
   const [versionFailed, setVersionFailed] = useState(false);
   const [versionRequest, setVersionRequest] = useState(0);
   const [copyState, setCopyState] = useState<"" | "copied" | "error">("");
+  const [starDismissed, setStarDismissed] = useState(() => {
+    try { return localStorage.getItem(starDismissedKey) === "1"; }
+    catch { return false; }
+  });
   const updateSnapshot = useSyncExternalStore(updateRuntimeStore.subscribe, updateRuntimeStore.getSnapshot);
   const updateState = updateSnapshot.state;
   const availableVersion = updateSnapshot.version;
   const updateBusy = updateState === "checking" || updateState === "installing";
   const platform = currentPlatform();
+
+  function dismissStar() {
+    setStarDismissed(true);
+    try { localStorage.setItem(starDismissedKey, "1"); }
+    catch { /* Storage may be unavailable in a private browser session. */ }
+  }
+
+  async function openLink(target: ProjectLink) {
+    try { await openProjectLink(target, language); }
+    catch { onShowToast("error", target === "documentation" ? aboutLabels.documentationFailed : aboutLabels.githubLinkFailed); }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -126,8 +143,8 @@ export function AboutView({
 
   const updateStatus = !desktop
     ? aboutLabels.updateUnavailablePreview
-    : updateState === "current"
-      ? aboutLabels.upToDate
+    : updateState === "current" || updateState === "unpublished"
+      ? (updateState === "unpublished" ? aboutLabels.noStableRelease : aboutLabels.upToDate)
       : updateState === "checking"
         ? aboutLabels.checkingForUpdates
         : updateState === "installing"
@@ -185,15 +202,15 @@ export function AboutView({
 
   return (
     <div className="about-workbench about-layout" data-view-transition>
-      <section aria-labelledby="about-identity-title">
-        <Item variant="outline" className="about-identity">
+      <section className="about-project" aria-labelledby="about-identity-title">
+        <Item className="about-identity">
           <ItemMedia variant="image"><img src={panoramaLogoUrl} alt="" aria-hidden="true" /></ItemMedia>
           <ItemContent>
             <ItemTitle id="about-identity-title" role="heading" aria-level={2}>{commonLabels.appName}</ItemTitle>
             <ItemDescription>{aboutLabels.summary}</ItemDescription>
           </ItemContent>
           <ItemActions>
-            <Button type="button" variant="outline" size="sm" disabled={!appVersion || versionLoading} onClick={() => void copyVersion()}>
+            <Button type="button" variant="ghost" size="sm" disabled={!appVersion || versionLoading} onClick={() => void copyVersion()}>
               {copyState === "copied" ? <Check aria-hidden="true" data-icon="inline-start" /> : <Copy aria-hidden="true" data-icon="inline-start" />}
               {aboutLabels.copyVersionInfo}
             </Button>
@@ -219,6 +236,30 @@ export function AboutView({
               </AlertDescription>
             </Alert>}
           </ItemFooter>
+          <div className="about-project-links">
+            <Button type="button" size="sm" variant="ghost" onClick={() => void openLink("repository")}>
+              <Github aria-hidden="true" data-icon="inline-start" />{projectRepository}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => void openLink("releases")}>
+              <Tags aria-hidden="true" data-icon="inline-start" />{aboutLabels.releases}
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => void openLink("documentation")}>
+              <BookOpen aria-hidden="true" data-icon="inline-start" />{aboutLabels.documentation}
+            </Button>
+          </div>
+          {!starDismissed && (
+            <div className="about-star">
+              <Star className="about-star-icon" size={18} fill="currentColor" aria-hidden="true" />
+              <span>{aboutLabels.starInvitation}</span>
+              <Button type="button" size="sm" variant="outline" onClick={() => void openLink("repository")}>
+                <Github aria-hidden="true" data-icon="inline-start" />{aboutLabels.starAction}
+              </Button>
+              <Button type="button" variant="ghost" size="icon-sm"
+                aria-label={aboutLabels.dismissStar} title={aboutLabels.dismissStar} onClick={dismissStar}>
+                <X aria-hidden="true" />
+              </Button>
+            </div>
+          )}
         </Item>
       </section>
 
@@ -238,7 +279,7 @@ export function AboutView({
           ) : null}
         </ItemContent>
         <ItemActions>
-          <Button type="button" size="sm" variant="outline" disabled={!desktop || updateBusy} onClick={() => void handleUpdate()}>
+          <Button type="button" size="sm" variant={availableVersion ? "default" : "outline"} disabled={!desktop || updateBusy} onClick={() => void handleUpdate()}>
             {availableVersion
               ? <BusyIcon busy={updateBusy} dataIcon="inline-start"><Download aria-hidden="true" data-icon="inline-start" /></BusyIcon>
               : <TurningIcon turning={updateBusy}><RefreshCw aria-hidden="true" data-icon="inline-start" /></TurningIcon>}
@@ -267,7 +308,6 @@ export function AboutView({
         </ItemFooter>}
       </Item>
 
-      <Separator />
       <ItemGroup className="about-links">
         <Item size="sm">
           <ItemMedia variant="icon"><FileJson aria-hidden="true" /></ItemMedia>

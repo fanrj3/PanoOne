@@ -240,8 +240,9 @@ assert(chromeSource.includes("useState(false)"), "Task status must start in its 
 assert(chromeSource.includes("setIsOpen((current) => !current)"), "The progress orb must toggle explicitly after pointer gesture handling");
 assert(!chromeSource.includes("<SidebarRail"), "The collapse control must stay inside the sidebar header, not on its divider");
 assert(
-  /\.workspace\[data-slot="workspace"\]\s*\{[^}]*scrollbar-gutter:\s*stable;/s.test(stylesSource),
-  "Workspace must reserve a stable scrollbar gutter so topbar status does not shift",
+  !/\.workspace\[data-slot="workspace"\]\s*\{[^}]*scrollbar-gutter:\s*stable;/s.test(stylesSource) &&
+    /\[data-pano-viewport\]\s*\{[^}]*scrollbar-width:\s*none/s.test(readFileSync("src/components/scroll/scroll-indicators.css", "utf8")),
+  "Workspace must not reserve a gutter for the overlay scrollbar",
 );
 assert(
   /\.topbar-actions\s*\{[^}]*position:\s*fixed;[^}]*inset:\s*0;[^}]*pointer-events:\s*none;/s.test(stylesSource),

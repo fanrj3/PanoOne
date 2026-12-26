@@ -40,31 +40,33 @@ export function MapillarySourceSettings({ config, onSetConfig, language, onOpenM
     });
   }
   return <>
-      <p className="muted">{{ zh: "Mapillary 影像分三步获取：采集点位 → 处理元信息 → 下载影像。", en: "Mapillary images take three steps: collect points → process metadata → download images.", es: "Las imágenes de Mapillary se obtienen en tres pasos: obtener puntos → procesar metadatos → descargar.", ja: "Mapillary の画像は 3 段階で取得します：地点取得 → メタデータ処理 → 画像ダウンロード。" }[language]}</p>
-      <Button type="button" variant="outline" className="self-start" onClick={onOpenMetadata}>
-        {{ zh: "前往「元信息处理」", en: "Go to Process metadata", es: "Ir a Procesar metadatos", ja: "「メタデータ処理」へ移動" }[language]}
-      </Button>
-      <MapillaryCredentialField language={language} />
-      <Field>
-        <FieldLabel htmlFor="mapillary-proxy-port">{{ zh: "代理端口（可选）", en: "Proxy port (optional)", es: "Puerto proxy (opcional)", ja: "プロキシポート（任意）" }[language]}</FieldLabel>
-        <Input id="mapillary-proxy-port" type="number" min={1} max={65535} disabled={!desktop}
-          value={config.mapillary.proxyPort ?? ""} onChange={(event) => onSetConfig((current) => ({ ...current,
-            mapillary: { ...current.mapillary, proxyPort: event.target.value === "" ? null : Number(event.target.value) } }))} />
-        <p className="muted">{{ zh: "元信息采集与桌面影像下载共用本机 HTTP 代理端口。", en: "Metadata collection and desktop image downloads share this local HTTP proxy port.", es: "Los metadatos y las descargas de escritorio comparten este puerto HTTP local.", ja: "メタデータ取得とデスクトップ画像取得で共通のローカル HTTP プロキシポートです。" }[language]}</p>
-      </Field>
-      <Field>
+      <Field data-source-option="size">
         <FieldLabel htmlFor="mapillary-size">{text.size}</FieldLabel>
         <Select value={String(config.mapillary.imageSize)} onValueChange={(value) => onSetConfig((current) => ({ ...current,
           mapillary: { ...current.mapillary, imageSize: value as JobConfig["mapillary"]["imageSize"] } }))}><SelectTrigger id="mapillary-size" className={"w-full min-w-0 " + ("source-select")}><SelectValue /></SelectTrigger><SelectContent position="popper"><SelectGroup>
           <SelectItem value={"256"}>256 px</SelectItem><SelectItem value={"1024"}>1024 px</SelectItem><SelectItem value={"2048"}>2048 px</SelectItem><SelectItem value={"original"}>{originalNames[language]}</SelectItem>
         </SelectGroup></SelectContent></Select>
       </Field>
-      <Field>
+      <Field data-source-option="mode">
         <FieldLabel htmlFor="mapillary-input-mode">{text.mode}</FieldLabel>
         <Select value={String(config.mapillary.bbox ? "area" : "ids")} onValueChange={changeInputMode}><SelectTrigger id="mapillary-input-mode" className={"w-full min-w-0 " + ("source-select")}><SelectValue /></SelectTrigger><SelectContent position="popper"><SelectGroup>
           <SelectItem value={"ids"}>{text.ids}</SelectItem><SelectItem value={"area"} disabled={!desktop}>{text.area}</SelectItem>
         </SelectGroup></SelectContent></Select>
       </Field>
+      <MapillaryCredentialField language={language} />
+      <Field data-source-option="proxy">
+        <FieldLabel htmlFor="mapillary-proxy-port">{{ zh: "代理端口（可选）", en: "Proxy port (optional)", es: "Puerto proxy (opcional)", ja: "プロキシポート（任意）" }[language]}</FieldLabel>
+        <Input id="mapillary-proxy-port" type="number" min={1} max={65535} disabled={!desktop}
+          value={config.mapillary.proxyPort ?? ""} onChange={(event) => onSetConfig((current) => ({ ...current,
+            mapillary: { ...current.mapillary, proxyPort: event.target.value === "" ? null : Number(event.target.value) } }))} />
+        <p className="muted">{{ zh: "元信息采集与桌面影像下载共用本机 HTTP 代理端口。", en: "Metadata collection and desktop image downloads share this local HTTP proxy port.", es: "Los metadatos y las descargas de escritorio comparten este puerto HTTP local.", ja: "メタデータ取得とデスクトップ画像取得で共通のローカル HTTP プロキシポートです。" }[language]}</p>
+      </Field>
+      <div className="source-guide">
+        <p className="muted">{{ zh: "Mapillary 影像分三步获取：采集点位 → 处理元信息 → 下载影像。", en: "Mapillary images take three steps: collect points → process metadata → download images.", es: "Las imágenes de Mapillary se obtienen en tres pasos: obtener puntos → procesar metadatos → descargar.", ja: "Mapillary の画像は 3 段階で取得します：地点取得 → メタデータ処理 → 画像ダウンロード。" }[language]}</p>
+        <Button type="button" variant="link" size="sm" onClick={onOpenMetadata}>
+          {{ zh: "前往「元信息处理」", en: "Go to Process metadata", es: "Ir a Procesar metadatos", ja: "「メタデータ処理」へ移動" }[language]}
+        </Button>
+      </div>
       {config.mapillary.bbox && <div className="source-bounds">
         {([text.west, text.south, text.east, text.north]).map((label, index) => <Field key={index}>
           <FieldLabel htmlFor={`mapillary-bound-${index}`}>{label}</FieldLabel>
@@ -76,6 +78,6 @@ export function MapillarySourceSettings({ config, onSetConfig, language, onOpenM
             })} />
         </Field>)}
       </div>}
-      <p className="muted">{text.note}</p>
+      {config.mapillary.bbox && <p className="muted source-area-note">{text.note}</p>}
   </>;
 }

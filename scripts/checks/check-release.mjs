@@ -432,9 +432,13 @@ assert(updateControllerSource.includes('await import("@tauri-apps/plugin-process
 assert(aboutSource.includes('checkForUpdates("manual")'), "About must retain the manual updater check");
 assert(appSource.includes("<AppFeedback "), "The application shell must mount automatic update reminders");
 assert(!appSource.includes('@tauri-apps/plugin-updater'), "The application root must not statically load updater code");
-assert(tauriConfig.includes("https://api.rjfan.org/panoon/releases/latest.json"), "Tauri updater endpoint must remain configured");
-assert(macRelease.includes("darwin-${macArch}/PanoOne.app.tar.gz"), "macOS updater URLs must use the produced PanoOne.app.tar.gz filename");
-assert(!macRelease.includes("darwin-${macArch}/PanoOn.app.tar.gz"), "macOS updater URLs must not use the old PanoOn.app.tar.gz typo");
+const endpoints = JSON.parse(tauriConfig).plugins.updater.endpoints;
+const releases = "https://github.com/fanrj3/PanoOne/releases";
+assert(endpoints.length === 1 && endpoints[0] === `${releases}/latest/download/latest.json`,
+  "The desktop updater must use the public PanoOne GitHub release feed");
+const feed = readText("scripts/release/github-updater.mjs");
+assert(feed.includes(releases) && feed.includes("PanoOne.app.tar.gz"),
+  "The updater manifest must reference PanoOne assets on GitHub Releases");
 assert(linuxRelease.includes('"zigbuild"'), "Linux release builds must use cargo-zigbuild");
 assert(linuxRelease.includes('PANOON_LINUX_GLIBC_VERSION || "2.31"'), "Linux release builds must default to glibc 2.31");
 assert(linuxRelease.includes('requiredGlibcVersion'), "Linux release builds must inspect required glibc symbols");

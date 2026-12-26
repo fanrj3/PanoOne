@@ -15,8 +15,8 @@ const signingKey = process.env.PANOON_SIGNING_PRIVATE_KEY_PATH
   || (fs.existsSync(sharedSigningKey) ? sharedSigningKey : path.join(repoRoot, ".private", "panoon-updater.key"));
 const releaseRoot = process.env.PANOON_RELEASE_DIR
   || path.resolve(repoRoot, "..", "PanoOn-builds", "releases", `v${version}`);
-const macRoot = path.join(releaseRoot, `darwin-${process.arch === "arm64" ? "aarch64" : "x86_64"}`);
 const macArch = process.arch === "arm64" ? "aarch64" : "x86_64";
+const macRoot = path.join(releaseRoot, `darwin-${macArch}`);
 
 function run(command, args, extraEnv = {}) {
   const result = spawnSync(command, args, {
@@ -107,20 +107,9 @@ const artifacts = [
 if (fs.existsSync(`${dmgPath}.sig`)) artifacts.push(copyArtifact(`${dmgPath}.sig`));
 if (artifacts[0].sizeBytes < 1_000_000) throw new Error("The macOS dmg is unexpectedly small");
 
-const baseUrl = "https://api.rjfan.org/panoon/releases";
-const latest = {
-  version,
-  notes: `PanoOn ${version} stable release`,
-  pub_date: new Date().toISOString(),
-  platforms: {
-    [`darwin-${macArch}`]: {
-      signature: fs.readFileSync(`${appTarPath}.sig`, "utf8").trim(),
-      url: `${baseUrl}/v${version}/darwin-${macArch}/PanoOne.app.tar.gz`,
-    },
-  },
-};
-fs.writeFileSync(path.join(releaseRoot, "latest.json"), `${JSON.stringify(latest, null, 2)}\n`, "utf8");
-fs.writeFileSync(path.join(releaseRoot, "manifest.json"), `${JSON.stringify({
+// github-updater.mjs assembles latest.json only after both builds have passed.
+fs.writeFileSync(path.join(macRoot, "manifest.json"), `${JSON.stringify({
+  platform: `darwin-${macArch}`,
   version,
   ...identity,
   createdAt: new Date().toISOString(),

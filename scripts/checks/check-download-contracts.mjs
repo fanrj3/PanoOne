@@ -789,7 +789,7 @@ assert.deepEqual(typeFields(files.activity, "ActivityViewProps"), [
   "runStatusLabels", "areaActivityLabels", "navLabels", "panoramaViewerLabels", "depthPreviewLabels", "verificationLabels",
   "diagnosticsLabels", "datasetLabels", "commonLabels", "preferencesLabels", "onRetryFailed", "onSetActivityDataset",
   "onCancelJob", "onSetJobPaused", "onOpenArea", "onOpenPanoramaPreview", "onPreloadPanoramaViewer", "onRefreshService",
-  "onOpenDatasetPanorama", "onShowToast", "onShowError", "onLocalizeError",
+  "onOpenDatasetPanorama", "onShowToast", "onShowError", "onLocalizeError", "initialPanel",
 ]);
 
 const previewHook = functionNamed(files.preview, "useThrottledPreviewDataUrl");

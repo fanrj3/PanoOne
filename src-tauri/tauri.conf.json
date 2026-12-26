@@ -66,7 +66,6 @@
     "resources": {
       "binaries/python-runtime": "python-runtime",
       "binaries/collector-runtime": "mapillary-runtime",
-      "../plugins/panoone.gsv": "plugins/panoone.gsv",
       "../plugins/panoone.mapillary": "plugins/panoone.mapillary",
       "../sdk/node/src/": "sdk/node/src/",
       "../sdk/python/src/panoone_sdk": "sdk/python/src/panoone_sdk",
@@ -220,7 +219,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFGM0E4NDBENjAyMDJDRkMKUldUOExDQmdEWVE2cjNjMnBGVlJaZGV4QnN5UlJBRXRZdllzQzdYeTRmMzRhVEVUYXFVUFNGK0YK",
       "endpoints": [
-        "https://api.rjfan.org/panoon/releases/latest.json"
+        "https://github.com/fanrj3/PanoOne/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

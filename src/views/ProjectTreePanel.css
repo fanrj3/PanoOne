@@ -53,6 +53,7 @@ html[data-window-chrome="custom"] .project-tree-panel { --project-tree-chrome: 3
 .project-tree-heading-viewport {
   min-width: 0;
   overflow: hidden;
+  container: file-preview / inline-size;
   opacity: 1;
   visibility: visible;
   transition: opacity var(--project-tree-panel-duration) ease-out, visibility 0s;
@@ -277,22 +278,23 @@ html[data-window-chrome="custom"] .project-tree-panel { --project-tree-chrome: 3
   flex: 0 0 auto;
   max-height: 25%;
   overflow: auto;
-  padding-right: 1.5rem;
+  padding-inline-end: 1.75rem;
 }
 
 .project-tree-preview-title {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  flex-wrap: wrap;
   gap: .5rem;
   line-height: 1.4;
+  min-width: 0;
 }
 
 .project-tree-preview-title > svg { flex: 0 0 auto; }
-.project-tree-preview-title > span:not([data-slot]) { min-width: 0; overflow-wrap: anywhere; }
+.project-tree-preview-title > span { min-width: 0; overflow-wrap: anywhere; }
 .project-tree-preview-title > [data-slot="badge"] { flex: 0 0 auto; }
 
-.project-tree-preview-meta { overflow-wrap: anywhere; font-size: calc(6rem / 7); line-height: 1.5; }
+.project-tree-preview-meta { overflow-wrap: anywhere; font-size: calc(6rem / 7); line-height: 1.5; font-variant-numeric: tabular-nums; }
 
 .project-tree-preview-body {
   display: flex;
@@ -305,6 +307,12 @@ html[data-window-chrome="custom"] .project-tree-panel { --project-tree-chrome: 3
   margin: -3px;
 }
 
+.project-tree-preview-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+}
 .project-tree-preview-tools {
   display: flex;
   flex-wrap: wrap;
@@ -315,13 +323,16 @@ html[data-window-chrome="custom"] .project-tree-panel { --project-tree-chrome: 3
 
 .project-tree-preview-option[data-slot="field"] { width: auto; }
 .project-tree-preview-option [data-slot="field-label"] { font-weight: 400; }
-.project-tree-preview-mode { margin-left: auto; font-size: 1rem; color: var(--muted-foreground); }
+.project-tree-preview-mode { font-size: calc(6rem / 7); font-weight: 400; color: var(--muted-foreground); }
 
 .project-tree-preview-find {
   display: flex;
   align-items: center;
   gap: .25rem;
-  flex: 0 0 auto;
+  flex: 1 1 22rem;
+  min-width: 0;
+  max-width: 36rem;
+  margin-inline-start: auto;
 }
 .project-tree-preview-find [data-slot="input"] { flex: 1; min-width: 0; }
 .project-tree-find-count { flex: 0 0 auto; min-width: 4.5rem; font-size: calc(6rem / 7); text-align: center; font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
@@ -407,7 +418,18 @@ html[data-window-chrome="custom"] .project-tree-panel { --project-tree-chrome: 3
 .project-tree-preview-image { max-width: 100%; max-height: 60dvh; object-fit: contain; align-self: center; border-radius: var(--radius); }
 
 .project-tree-preview > [data-slot="dialog-footer"] { flex: 0 0 auto; flex-wrap: wrap; }
-@media (min-width: 640px) { .project-tree-reveal { margin-right: auto; } }
+@media (min-width: 640px) { .project-tree-reveal { margin-inline-end: auto; } }
+@container file-preview (max-width: 44rem) {
+  .project-tree-preview-find { max-width: none; flex-basis: 100%; }
+  .project-tree-preview-title { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .project-tree-preview-mode { grid-column: 2; grid-row: 2; }
+  .project-tree-preview-title > [data-slot="badge"] { grid-column: 3; grid-row: 2; }
+}
+@container file-preview (max-width: 24rem) {
+  .project-tree-preview-find { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
+  .project-tree-preview-find [data-slot="input"] { grid-column: 1 / -1; }
+  .project-tree-find-count { text-align: start; }
+}
 
 @media (max-width: 1100px) {
   .session-shell { flex-direction: column; }
@@ -462,7 +484,6 @@ html[data-window-chrome="custom"] .project-tree-panel { --project-tree-chrome: 3
 @media (max-width: 560px) {
   .project-tree-preview { width: calc(100vw - 1rem); max-width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); }
   .project-tree-preview[data-phase="text"] { height: calc(100dvh - 1rem); }
-  .project-tree-preview-mode { margin-left: 0; }
-  .project-tree-preview > [data-slot="dialog-footer"] { flex-direction: row; }
+  .project-tree-preview > [data-slot="dialog-footer"] { flex-direction: row; justify-content: flex-end; }
   .project-tree-preview > [data-slot="dialog-footer"] [data-slot="button"] { flex: 1 1 auto; white-space: normal; height: auto; min-height: 2rem; }
 }

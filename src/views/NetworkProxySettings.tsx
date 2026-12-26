@@ -111,7 +111,7 @@ export function NetworkProxySettings({ config, language, onSetConfig }: {
             </FieldDescription>
           </Field>
         )}
-        <Item variant="outline" className="network-proxy-status" aria-live="polite" aria-busy={resolving || networkBusy}>
+        <Item className="network-proxy-status" aria-live="polite" aria-busy={resolving || networkBusy}>
             <ItemMedia variant="icon">
               {resolving ? <LoaderCircle className="animate-spin" size={16} aria-hidden="true" />
                 : resolution.error ? <XCircle size={16} aria-hidden="true" /> : <Globe2 size={16} aria-hidden="true" />}

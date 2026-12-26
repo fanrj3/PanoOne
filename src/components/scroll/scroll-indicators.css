@@ -1,0 +1,126 @@
+/* Only registered scrollports lose their native indicator. The browser still
+   owns the viewport, scrolling, text selection and focus movement. */
+[data-pano-viewport] {
+  scrollbar-width: none !important;
+  scrollbar-gutter: auto !important;
+}
+[data-pano-viewport]::-webkit-scrollbar { display: none !important; }
+[data-pano-viewport] ~ [data-slot="scroll-area-scrollbar"] { display: none !important; }
+[data-pano-viewport]:focus-visible:not(textarea) { outline: 2px solid var(--ring); outline-offset: -2px; }
+:is(.project-tree-body, .source-parse-lines, .activity-download-errors,
+    .plugins-warning-body, .app-notification-list, .agent-session-list, .agent-draft-attachments,
+    .agent-chat-notices, .agent-trace-raw, .agent-trace-preview, [data-scroll-region],
+    [data-pano-scroll], .runtime-report-details pre, .session-error-notice-details pre)[data-pano-y] {
+  padding-inline-end: 16px;
+}
+[data-slot="sidebar-content"][data-pano-y] { padding-inline-end: 10px; margin-inline-end: -10px; }
+.project-tree-preview-text[data-pano-viewport] { padding-inline-end: 16px; }
+:is(.start-recent-scroll,.runtime-diagnostics-scroll,.agent-overview-model-scroll) [data-pano-y] { padding-inline-end: 16px; }
+:is(.session-table,.metadata-table,.dataset-table-wrap,.agent-trace-ledger-scroll,[data-slot="table-container"],[data-pano-scroll])[data-pano-x] { padding-block-end: 16px; }
+:is(.session-table,.metadata-table) > [data-slot="table-container"] { overflow: visible; }
+:is(.session-table,.metadata-table,.dataset-table-wrap,.agent-trace-ledger-scroll,[data-pano-scroll],[data-slot="table-container"])[data-pano-viewport] {
+  scroll-padding-inline-end: 16px;
+  scroll-padding-block-end: 16px;
+}
+:is(.session-table,.metadata-table,.dataset-table-wrap,.agent-trace-ledger-scroll,[data-pano-scroll],[data-slot="table-container"])[data-pano-y] :is(td,th):last-child { padding-inline-end: 16px; }
+[data-pano-y]:is([data-radix-select-viewport], [role="listbox"]) { padding-inline-end: 16px; }
+[data-pano-y][role="listbox"] > [aria-hidden="true"] { right: 16px; }
+
+.pano-scroll-layer, .pano-scroll-layer * { pointer-events: none !important; user-select: none; }
+.pano-rail, .pano-scroll-preview {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 36;
+  color: var(--foreground);
+}
+.pano-rail[data-raised] { z-index: 96; }
+.pano-rail {
+  --size: 4px;
+  --weight: 40%;
+  --inset: 3px;
+  --track: 0%;
+  width: 16px;
+  height: 16px;
+  opacity: 1;
+  transition: opacity 200ms;
+}
+.pano-scroll-layer[data-auto] .pano-rail:not([data-near],[data-drag]) {
+  --weight: 30%;
+}
+.pano-scroll-layer[data-auto] .pano-rail:not([data-awake],[data-near],[data-drag]) { opacity: 0; }
+.pano-rail[data-menu] { --inset: 6px; }
+.pano-rail:is([data-near],[data-drag]) { --size: 8px; --weight: 50%; --track: 6%; }
+.pano-rail[data-drag] { --weight: 60%; }
+.pano-rail::before, .pano-thumb {
+  content: "";
+  position: absolute;
+  display: block;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor var(--weight), transparent);
+  transition: background-color 150ms;
+}
+.pano-rail::before { background: color-mix(in srgb, currentColor var(--track), transparent); }
+.pano-rail[data-axis=y]::before { inset: 0 var(--inset) 0 auto; width: 8px; }
+.pano-rail[data-axis=x]::before { inset: auto 0 var(--inset); height: 8px; }
+.pano-rail[data-axis=y] .pano-thumb { right: var(--inset); width: var(--size); transition-property: width, background-color; }
+.pano-rail[data-axis=x] .pano-thumb { bottom: var(--inset); height: var(--size); transition-property: height, background-color; }
+.pano-rail[data-stuck]:not([data-near],[data-drag]) .pano-thumb {
+  background: color-mix(in srgb, var(--foreground) 17%, var(--background));
+  box-shadow: 0 0 0 2px var(--background);
+}
+.pano-turn, .pano-match { position: absolute; border-radius: 999px; transform: translateY(-50%); }
+.pano-turn {
+  right: 14px;
+  height: 3px;
+  width: 8px;
+  opacity: 0;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+  transition: opacity 180ms, width 90ms;
+}
+.pano-turn[data-current] { background: color-mix(in srgb, currentColor 55%, transparent); }
+.pano-rail:is([data-near],[data-drag]) .pano-turn { opacity: 1; transition-delay: var(--delay), 0ms; }
+.pano-match {
+  right: 1px;
+  height: 4px;
+  width: 12px;
+  background: color-mix(in srgb, var(--primary) 55%, var(--background));
+}
+.pano-match[data-current] { background: var(--primary); }
+.pano-match[data-over] { width: 16px; }
+.pano-scroll-preview {
+  z-index: 99;
+  width: min(330px, calc(100vw - 16px));
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  font-size: 13px;
+  line-height: 1.55;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 12%);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  max-height: min(45vh, 220px);
+  overflow: hidden;
+}
+.pano-scroll-preview:empty { display: none; }
+.pano-scroll-preview :is(strong,p) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.pano-scroll-preview p { margin: 4px 0 0; }
+.pano-scroll-preview small { color: var(--muted-foreground); }
+.pano-scroll-preview mark { color: var(--primary-foreground); background: var(--primary); }
+@media (prefers-reduced-motion: reduce) {
+  .pano-scroll-layer *, .pano-rail::before { transition: none !important; }
+}
+@media (forced-colors: active), (pointer: coarse), (hover: none) {
+  .pano-scroll-layer, [data-slot="scroll-area-scrollbar"] { display: none !important; }
+  [data-slot="scroll-area-viewport"], [data-slot="sidebar-content"], [data-radix-select-viewport],
+  [role="listbox"], .workspace[data-slot="workspace"], .start-screen, .agent-conversation-home,
+  .agent-session-list, .agent-trace-ledger-scroll, .agent-trace-inspector, .agent-chat-detail,
+  .agent-overview-calendar-scroll, .agent-markdown pre, .agent-markdown [data-slot="table-container"],
+  .agent-draft-attachments, .agent-chat-notices[data-agent-notices], .agent-permission-json {
+    scrollbar-width: auto !important;
+    scrollbar-color: auto !important;
+  }
+  [data-slot="scroll-area-viewport"]::-webkit-scrollbar,
+  [data-radix-select-viewport]::-webkit-scrollbar, [data-slot="sidebar-content"]::-webkit-scrollbar { display: block !important; }
+}

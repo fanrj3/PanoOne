@@ -50,6 +50,66 @@ function preferencesItems(t: Text): FaqItem[] {
         "不要です。言語とテーマはすぐに各ウィンドウへ反映され、プロキシの変更は以降の接続に即時適用されます。ログ設定は別に保存します。",
       ),
     },
+    {
+      id: "profile-choice",
+      question: t("网络慢时选哪个档位？", "Which profile should I use on a slow connection?", "¿Qué perfil uso si la conexión es lenta?", "回線が遅いときはどのプロファイルが適していますか？"),
+      answer: t(
+        "网速慢或多人共用网络时，选“低带宽”减少同时发出的请求。只想先看看影像是否合适，可以选“快速预览”下载小文件。",
+        "Use Low bandwidth to send fewer requests at once on a slow or shared connection. To check the imagery first, use Quick preview for smaller files.",
+        "Elige Ancho de banda bajo para enviar menos solicitudes a la vez en una red lenta o compartida. Para revisar las imágenes primero, usa Vista rápida y descarga archivos más pequeños.",
+        "低速回線や共有回線では「低帯域」で同時リクエスト数を抑えられます。まず画像を確認したいときは「高速プレビュー」で小さなファイルをダウンロードできます。",
+      ),
+    },
+    {
+      id: "running-downloads",
+      question: t("改了下载参数，正在下载的任务会变吗？", "Do changes affect downloads already in progress?", "¿Los cambios afectan a las descargas en curso?", "変更した設定は進行中のダウンロードにも反映されますか？"),
+      answer: t(
+        "不会。正在运行的任务沿用启动时的参数，新任务才会使用新设置。修改数值后，点一下输入框外面即可应用。",
+        "No. Running downloads keep their original settings. New downloads use the updated values. After editing a number, click outside the field to apply it.",
+        "No. Las descargas en curso conservan sus ajustes iniciales. Los cambios se aplican a las nuevas descargas. Al editar un número, haz clic fuera del campo para aplicarlo.",
+        "進行中のタスクには開始時の設定が使われます。変更は新しいタスクから有効です。数値を編集したら、入力欄の外をクリックして適用してください。",
+      ),
+    },
+    {
+      id: "reset-source",
+      question: t("怎么只重置一个来源的下载参数？", "How do I reset just one source?", "¿Cómo restablezco los ajustes de una sola fuente?", "特定のソースだけ設定を戻すには？"),
+      answer: t(
+        "在“下载参数”里展开对应来源，选择“恢复均衡参数”并确认。其他来源、已保存的档位和代理设置都不会变。",
+        "Expand the source in Download settings, select Restore balanced settings and confirm. Other sources, saved profiles and proxy settings stay unchanged.",
+        "En Ajustes de descarga, despliega la fuente, elige Restaurar ajustes equilibrados y confirma. Se conservan las demás fuentes, los perfiles guardados y el proxy.",
+        "「ダウンロード設定」で対象のソースを開き、「標準設定に戻す」を選んで確定します。他のソースや保存済みプロファイル、プロキシの設定は変わりません。",
+      ),
+    },
+    {
+      id: "plugin-settings",
+      question: t("为什么在“插件”里找不到下载参数？", "Why can't I find download settings under Plugins?", "¿Por qué no veo los ajustes de descarga en Plugins?", "「プラグイン」にダウンロード設定がないのはなぜですか？"),
+      answer: t(
+        "Google Street View 和 Mapillary 的参数在“下载参数”里，点来源名称即可展开。“插件”只列出已启用且有独立设置的插件。",
+        "Open Download settings and select Google Street View or Mapillary. The Plugins tab lists only enabled plugins with their own settings.",
+        "Abre Ajustes de descarga y selecciona Google Street View o Mapillary. En Plugins solo aparecen los plugins activos con ajustes propios.",
+        "「ダウンロード設定」で Google Street View または Mapillary を開いてください。「プラグイン」には、独自の設定がある有効なプラグインだけが表示されます。",
+      ),
+    },
+    {
+      id: "proxy-check",
+      question: t("怎么确认代理能用？", "How can I test my proxy?", "¿Cómo compruebo si funciona el proxy?", "プロキシの接続を確認するには？"),
+      answer: t(
+        "在“高级与诊断”的“网络代理”里查看“当前连接”，再点“检查连接”。如果是手动设置，请核对地址里的协议、主机和端口。",
+        "Under Advanced and diagnostics, open Network proxy, review Current connection and select Check connections. For a manual proxy, verify the protocol, host and port.",
+        "En Avanzado y diagnóstico, busca Proxy de red, revisa Conexión actual y pulsa Comprobar conexión. Si usas un proxy manual, verifica el protocolo, el servidor y el puerto.",
+        "「詳細設定と診断」の「ネットワークプロキシ」で「現在の接続」を見て、「接続を確認」を押します。手動設定の場合は、プロトコル、ホスト、ポートを確認してください。",
+      ),
+    },
+    {
+      id: "reload-settings",
+      question: t("改了 settings.json，为什么没生效？", "Why haven't my edits to settings.json taken effect?", "¿Por qué no se aplican mis cambios en settings.json?", "settings.json の変更が反映されないのはなぜですか？"),
+      answer: t(
+        "先在编辑器里保存文件，再点偏好设置右上角的“重新读取”。如果提示无法解析，检查 JSON 里的引号和逗号，修正后再读一次。",
+        "Save the file in your editor, then select Reload at the top of Preferences. If the file can't be parsed, check the JSON quotes and commas, fix the file and reload it.",
+        "Guarda el archivo en el editor y pulsa Recargar en la parte superior de Preferencias. Si no se puede interpretar el JSON, revisa las comillas y las comas, corrige el archivo y vuelve a cargarlo.",
+        "エディターでファイルを保存し、設定画面上部の「再読み込み」を押します。JSON を解析できない場合は引用符やカンマを確認し、修正してから再度読み込んでください。",
+      ),
+    },
   ];
 }
 

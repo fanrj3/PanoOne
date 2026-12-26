@@ -308,7 +308,7 @@ try{
   assert.equal(focused.wheel,true,"Pointer focus activates map wheel zoom");
   assert.equal(await region.evaluate(element=>element===document.activeElement),true,"Pointer interaction gives the map a real DOM focus");
   assert(focused.boxShadow!=="none"||(focused.outlineStyle!=="none"&&parseFloat(focused.outlineWidth)>0),`Focused map has a visible focus ring: ${JSON.stringify(focused)}`);
-  assert(await region.evaluate(element=>(element.getAttribute("aria-describedby")||"").split(/\s+/).some(id=>document.getElementById(id)?.textContent?.includes("Map focused: scroll to zoom. Click outside or press Escape to scroll the page."))));
+  assert(await region.evaluate(element=>(element.getAttribute("aria-describedby")||"").split(/\s+/).some(id=>document.getElementById(id)?.textContent?.includes("The map is focused. Scroll to zoom. Click outside or press Escape to scroll the page."))));
   await page.mouse.wheel(0,-200);
   await page.waitForFunction(zoom=>window.__mapFixture.maps.at(-1).getZoom()>zoom,focused.zoom);
   await settleMap(page);

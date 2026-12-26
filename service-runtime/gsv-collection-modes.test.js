@@ -1,7 +1,7 @@
 import { GeoJSONReader, RelateOp } from "./geometry/jsts.bundle.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { mkdirSync } from "node:fs";
@@ -14,7 +14,6 @@ import { findAreaBaselineSpec } from "../scripts/benchmarks/area-baseline-areas.
 import { createAreaRegion } from "../plugins/panoone.gsv/collector/region.mjs";
 import { prepareAreaProbePlan } from "../plugins/panoone.gsv/collector/probe-plan.mjs";
 import * as gsvOptions from "../plugins/panoone.gsv/collector/collection-options.mjs";
-import { GSV_COLLECTION_SETTINGS } from "./area/gsv-collector.js";
 import { createServer } from "./server.js";
 import { listenOnFetchablePort } from "./listen-support.mjs";
 import { jsonLineValues, writeJsonFile, readJsonFile } from "./util/json-streams.js";
@@ -365,7 +364,8 @@ test("collectionMode 请求必须显式提供受支持的采集规划版本", ()
 });
 
 test("panoone.gsv declares the collection settings its collector accepts", () => {
-  const { properties, "x-panoone-collection": collection } = GSV_COLLECTION_SETTINGS;
+  const settings = new URL("../plugins/panoone.gsv/collection-settings.json", import.meta.url);
+  const { properties, "x-panoone-collection": collection } = JSON.parse(readFileSync(settings, "utf8"));
   assert.deepEqual(properties.collectionMode.enum, gsvOptions.GSV_COLLECTION_MODES);
   assert.deepEqual(properties.collectionPlannerVersion.enum, gsvOptions.GSV_COLLECTION_PLANNER_VERSIONS);
   assert.equal(properties.collectionPlannerVersion.default, gsvOptions.GSV_COLLECTION_PLANNER_VERSION);

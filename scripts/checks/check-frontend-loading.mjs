@@ -734,8 +734,12 @@ assert(!appSource.includes("const datasetBrowserPanel ="), "App.tsx must not con
 for (const selector of [".activity-layout", ".task-card", ".stage-stepper", ".output-verification", ".diagnostics-panel", ".recent-runs", ".dataset-table", ".errors"]) {
   assert(activityStylesSource.includes(selector), `Activity feature CSS must retain ${selector}`);
 }
-for (const breakpoint of ["1180px", "860px", "560px"]) {
-  assert(activityStylesSource.includes(`@media (max-width: ${breakpoint})`), `Activity feature CSS must retain its ${breakpoint} responsive boundary`);
+// Activity follows the available pane, including when the navigation sidebar expands.
+for (const [container, widths] of [["activity", [820, 640, 480, 420]], ["tracking", [780, 540]]]) {
+  for (const width of widths) {
+    assert(activityStylesSource.includes(`@container ${container} (max-width: ${width}px)`),
+      `Activity CSS must retain its ${container} layout at ${width}px`);
+  }
 }
 assert(
   /\[data-slot="progress"\]\.task-card-progress\s*\{[^}]*height:\s*11px;/s.test(activityStylesSource),

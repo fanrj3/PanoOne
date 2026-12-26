@@ -213,7 +213,7 @@ test("GSV estimate returns the same tile and sample plans as the existing previe
       assert.deepEqual(result.body, { estimate: { requests: legacy.body.totalUnits, preview: legacy.body } });
     }
     const invalid = await svc.call(path, { method: "POST", body: { region, settings: { collectionMode: "unknown" } } });
-    assert.deepEqual([invalid.status, invalid.body.error.code], [400, "invalid_collection_settings"]);
+    assert.deepEqual([invalid.status, invalid.body.error.code], [400, "invalid_discovery_settings"]);
     assert.deepEqual(fixture.requests, []);
   } finally {
     await svc.close();

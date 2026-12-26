@@ -2,6 +2,7 @@
 // state in the profile, the install warning, the installs and approvals that
 // wait for a person, and the approvals PanoOne remembers (F-034).
 import { open } from "@tauri-apps/plugin-dialog";
+import { Download, MapPinned } from "lucide-react";
 import { Check, ChevronDown, FolderOpen, PackageCheck, Power, PowerOff, Puzzle, RefreshCw, ShieldAlert, Trash2, TriangleAlert, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { I18nResource, Locale } from "../i18n";
@@ -18,7 +19,10 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle }
 import { Spinner } from "@/components/ui/spinner";
 import { BusyIcon } from "../components/feedback/LoadingStates";
 import { useDelayedFlag } from "../hooks/useDelayedFlag";
-import { isTauri } from "../lib/invoke";
+import { invoke, isTauri } from "../lib/invoke";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { type CatalogEntry, bundledCatalog, matchesCatalogEntry, validRepository } from "../lib/pluginCatalog";
+import { PluginMarket } from "./PluginMarket";
 import { type Approval, type ApprovalPolicy, type InstalledPlugin, type InstallNotice, type InstallPermission, type InstallWarning, KernelApiError, kernelApi, localizedText, type PluginContribution, type PluginInstall, type PluginState, type RecordedApproval, sourceLabel } from "../lib/kernelApi";
 import { formatTemplate } from "../lib/uiFormatters";
 import { hasPluginSettings } from "../lib/sourcePlugins";
@@ -74,7 +78,8 @@ export function PluginsView({ language, controllerPort, pluginsLabels: labels, o
   const [unavailable, setUnavailable] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [source, setSource] = useState("");
-  const [checking, setChecking] = useState(false);
+  const [checkingId, setCheckingId] = useState<string | null>(null);
+  const checking = checkingId !== null;
   const [problems, setProblems] = useState<{ message: string; items: string[] } | null>(null);
   const [review, setReview] = useState<PluginInstall | null>(null);
   const [deciding, setDeciding] = useState<string | null>(null);
@@ -121,21 +126,37 @@ export function PluginsView({ language, controllerPort, pluginsLabels: labels, o
     if (typeof path === "string") setSource(path);
   }
 
-  async function check() {
-    const value = source.trim();
-    if (!value) return;
-    setChecking(true);
+  function openRepo(repository: string) {
+    if (!validRepository(repository)) return;
+    const url = `https://github.com/${repository}`;
+    if (isTauri()) void invoke("open_external_url", { url }).catch(onShowError);
+    else window.open(url, "_blank", "noopener,noreferrer");
+  }
+
+  async function check(entry?: CatalogEntry) {
+    const value = entry ? `github:${entry.repository}@v${entry.version}` : source.trim();
+    if (!value || checking) return;
+    const previous = entry && state?.installs.find(install => matchesCatalogEntry(entry, install));
+    if (previous) return setReview(previous);
+    setCheckingId(entry?.id ?? "");
     setProblems(null);
     try {
       const install = await kernelApi.requestInstall(controllerPort, value);
+      if (entry && !matchesCatalogEntry(entry, install)) {
+        await kernelApi.rejectInstall(controllerPort, install.id);
+        void refresh();
+        onShowToast("error", labels.checkFailed, marketLabels.mismatch);
+        return;
+      }
       setReview(install);
       void refresh();
     } catch (error) {
-      if (error instanceof KernelApiError) {
+      if (entry) onShowError(error);
+      else if (error instanceof KernelApiError) {
         setProblems({ message: error.message, items: error.problems.map((problem) => [problem.code, problem.path, problem.detail ?? problem.message].filter(Boolean).join(" · ")) });
       } else onShowError(error);
     } finally {
-      setChecking(false);
+      setCheckingId(null);
     }
   }
 
@@ -223,10 +244,24 @@ export function PluginsView({ language, controllerPort, pluginsLabels: labels, o
   }
 
   const waiting = (state?.installs.length ?? 0) + (state?.approvals.length ?? 0);
+  const recommended = state && !state.installed.some(plugin => plugin.id === "panoone.gsv")
+    ? bundledCatalog.find(entry => entry.id === "panoone.gsv") : null;
+  const recommendLabel = { zh: "推荐", en: "Recommended", es: "Recomendado", ja: "おすすめ" }[language];
+  const installLabel = { zh: "安装", en: "Install", es: "Instalar", ja: "インストール" }[language];
+  const marketLabels = {
+    zh: { manage: "插件管理", market: "插件市场", mismatch: "插件包与市场索引不一致，已取消安装。" },
+    en: { manage: "Manage", market: "Marketplace", mismatch: "Installation cancelled: the package does not match the catalog." },
+    ja: { manage: "プラグイン管理", market: "マーケット", mismatch: "パッケージがカタログと一致しないため、インストールを中止しました。" },
+    es: { manage: "Gestionar", market: "Mercado", mismatch: "Instalación cancelada: el paquete no coincide con el catálogo." },
+  }[language];
   const detailsLabel = { zh: "详情", en: "Details", es: "Detalles", ja: "詳細" }[language];
 
   return (
-    <div className="plugins-workbench" data-view-transition>
+    <Tabs defaultValue="manage" className="plugins-workbench" data-view-transition>
+      <TabsList>
+        <TabsTrigger data-plugin-manager-tab value="manage">{marketLabels.manage}{waiting > 0 && <Badge variant="secondary">{waiting}</Badge>}</TabsTrigger>
+        <TabsTrigger data-plugin-market-tab value="market">{marketLabels.market}</TabsTrigger>
+      </TabsList>
       {unavailable ? (
         <Alert variant="destructive">
           <ShieldAlert aria-hidden="true" />
@@ -242,6 +277,29 @@ export function PluginsView({ language, controllerPort, pluginsLabels: labels, o
 
       {loadingShown ? <p className="plugins-status" role="status"><Spinner aria-hidden="true" /> {labels.loading}</p> : null}
 
+      <TabsContent value="market" className="min-w-0">
+        <PluginMarket language={language} installed={state?.installed ?? []} pending={checkingId}
+          disabled={!state || Boolean(unavailable || deciding)} onInstall={entry => void check(entry)} onOpenRepo={openRepo} />
+      </TabsContent>
+      <TabsContent value="manage" className="plugins-manager">
+      {recommended && (
+        <Item variant="muted" className="plugins-recommended" data-recommended-plugin={recommended.id}>
+          <MapPinned size={20} className="text-primary" aria-hidden="true" />
+          <ItemContent>
+            <ItemTitle>{localizedText(recommended.name, language === "zh" ? "zh-CN" : language)} <Badge variant="secondary">{recommendLabel}</Badge></ItemTitle>
+            <ItemDescription>{localizedText(recommended.description, language === "zh" ? "zh-CN" : language)}</ItemDescription>
+            <button type="button" className="plugins-link w-fit" onClick={() => openRepo(recommended.repository)}>
+              GitHub: {recommended.repository}@v{recommended.version}
+            </button>
+          </ItemContent>
+          <ItemActions>
+            <Button type="button" size="sm" disabled={checking || Boolean(unavailable || deciding)} onClick={() => void check(recommended)}>
+              <BusyIcon busy={checkingId === recommended.id} dataIcon="inline-start"><Download aria-hidden="true" data-icon="inline-start" /></BusyIcon>
+              {installLabel}
+            </Button>
+          </ItemActions>
+        </Item>
+      )}
       <section aria-labelledby="plugins-waiting-title" className="plugins-section">
         <header className="plugins-waiting-header">
           <h2 id="plugins-waiting-title">{labels.waitingTitle}{waiting ? <Badge variant="destructive">{waiting}</Badge> : null}</h2>
@@ -250,7 +308,7 @@ export function PluginsView({ language, controllerPort, pluginsLabels: labels, o
         </header>
         {waiting > 0 && <ItemGroup>
           {state?.installs.map((install) => (
-            <Item key={install.id} variant="outline">
+            <Item key={install.id}>
               <ItemContent>
                 <ItemTitle>{formatTemplate(labels.installRequestTitle, { name: localizedText(install.plugin.displayName, language) || install.plugin.id, version: install.plugin.version })}</ItemTitle>
                 <ItemDescription>{formatTemplate(labels.requestedBy, { label: install.origin.label, kind: install.origin.kind })} · {sourceLabel(install.source)}</ItemDescription>
@@ -261,7 +319,7 @@ export function PluginsView({ language, controllerPort, pluginsLabels: labels, o
             </Item>
           ))}
           {state?.approvals.map((approval) => (
-            <Item key={approval.id} variant="outline">
+            <Item key={approval.id}>
               <ItemContent>
                 <ItemTitle>{actionLabel(labels, approval.action)}</ItemTitle>
                 <ItemDescription>{approval.summary}</ItemDescription>
@@ -355,16 +413,21 @@ export function PluginsView({ language, controllerPort, pluginsLabels: labels, o
               : plugin.hasSettings;
             return (
               <Collapsible key={key} asChild>
-              <Item variant="outline" size="xs" className="plugins-installed-item" data-plugin-id={plugin.id} data-plugin-state={plugin.state}>
+              <Item size="xs" className="plugins-installed-item" data-plugin-id={plugin.id} data-plugin-state={plugin.state}>
                 <ItemContent>
                   <ItemTitle>
-                    {name} <Badge variant="secondary">{plugin.version}</Badge>
-                    {plugin.state ? <Badge variant={STATE_BADGES[plugin.state] ?? "outline"}>{stateName(labels, plugin)}</Badge> : null}
+                    <span>{name}</span> <span className="plugins-version">{plugin.version}</span>
                   </ItemTitle>
                   {plugin.source?.kind === "github" && (
                     <ItemDescription>
                       {plugin.bundled ? `${labels.bundled} · ` : null}
-                      <a className="plugins-link" href={plugin.source.url} target="_blank" rel="noreferrer">
+                      <a className="plugins-link" href={plugin.source.url} target="_blank" rel="noreferrer"
+                        onClick={event => {
+                          if (isTauri() && plugin.source?.kind === "github") {
+                            event.preventDefault();
+                            openRepo(plugin.source.repository);
+                          }
+                        }}>
                         GitHub: {plugin.source.repository}@{plugin.source.tag}
                       </a>
                     </ItemDescription>
@@ -378,8 +441,9 @@ export function PluginsView({ language, controllerPort, pluginsLabels: labels, o
                     </ul>
                   ) : null}
                 </ItemContent>
+                {plugin.state ? <Badge variant={STATE_BADGES[plugin.state] ?? "outline"}>{stateName(labels, plugin)}</Badge> : null}
                 <ItemActions>
-                  {showSettings && onOpenSettings && <Button type="button" size="sm" variant="outline" onClick={() => onOpenSettings(plugin.id)}>
+                  {showSettings && onOpenSettings && <Button type="button" size="sm" variant="ghost" onClick={() => onOpenSettings(plugin.id)}>
                     {{ zh: "设置", en: "Settings", es: "Ajustes", ja: "設定" }[language]}
                   </Button>}
                   {canToggle ? (
@@ -390,9 +454,6 @@ export function PluginsView({ language, controllerPort, pluginsLabels: labels, o
                       {plugin.disabled ? labels.enable : labels.disable}
                     </Button>
                   ) : null}
-                  <Button type="button" size="sm" variant="outline" disabled={deciding === key} onClick={(event) => { uninstallReturn.current = event.currentTarget; setUninstallTarget(plugin); setUninstallOpen(true); }}>
-                    <BusyIcon busy={deciding === key} dataIcon="inline-start"><Trash2 aria-hidden="true" data-icon="inline-start" /></BusyIcon>{labels.uninstall}
-                  </Button>
                   {/* Last, so it lines up across rows whichever actions a plugin has. */}
                   <CollapsibleTrigger asChild>
                     <Button type="button" size="sm" variant="ghost">
@@ -406,11 +467,16 @@ export function PluginsView({ language, controllerPort, pluginsLabels: labels, o
                   <dl className="plugins-details">
                     {plugin.installedAt ? <div><dt>{labels.installedAt}</dt><dd>{formatDate(plugin.installedAt, language)}</dd></div> : null}
                     {!plugin.bundled ? <div><dt>{labels.signedBy}</dt><dd>{plugin.publisherKey ?? labels.unsigned}</dd></div> : null}
-                    {plugin.permissions.length ? <div><dt>{labels.permissions}</dt><dd>{plugin.permissions.map((item) => permissionName(labels, item.permission)).join(", ")}</dd></div> : null}
+                    {plugin.permissions.length ? <div className="plugins-full-row"><dt>{labels.permissions}</dt><dd>{plugin.permissions.map((item) => permissionName(labels, item.permission)).join(", ")}</dd></div> : null}
                     {contributionGroups(plugin.contributions).map(([point, names]) => (
                       <div key={point}><dt>{contributionName(labels, point)}</dt><dd>{names.join(", ")}</dd></div>
                     ))}
                   </dl>
+                  <ItemActions>
+                    <Button type="button" size="sm" variant="outline" disabled={deciding === key} onClick={(event) => { uninstallReturn.current = event.currentTarget; setUninstallTarget(plugin); setUninstallOpen(true); }}>
+                      <BusyIcon busy={deciding === key} dataIcon="inline-start"><Trash2 aria-hidden="true" data-icon="inline-start" /></BusyIcon>{labels.uninstall}
+                    </Button>
+                  </ItemActions>
                 </CollapsibleContent>
               </Item>
               </Collapsible>
@@ -430,14 +496,14 @@ export function PluginsView({ language, controllerPort, pluginsLabels: labels, o
             {state.recorded.map((record) => {
               const key = `${record.action}:${record.sha256}`;
               return (
-                <Item key={key} variant="outline" data-recorded-approval={record.sha256}>
+                <Item key={key} data-recorded-approval={record.sha256}>
                   <ItemContent>
                     <ItemTitle>{recordName(record)} <Badge variant="secondary">{actionLabel(labels, record.action)}</Badge></ItemTitle>
                     {record.path ? <ItemDescription>{record.path}</ItemDescription> : null}
                     <dl className="plugins-details">
                       <div><dt>{labels.approvedAt}</dt><dd>{formatDate(record.decidedAt, language)}</dd></div>
                       <div><dt>{labels.approvedBy}</dt><dd>{principalName(labels, record.decidedBy)}</dd></div>
-                      <div><dt>{labels.fileHash}</dt><dd className="plugins-hash">{record.sha256}</dd></div>
+                      <div className="plugins-full-row"><dt>{labels.fileHash}</dt><dd className="plugins-hash">{record.sha256}</dd></div>
                     </dl>
                   </ItemContent>
                   <ItemActions>
@@ -473,8 +539,10 @@ export function PluginsView({ language, controllerPort, pluginsLabels: labels, o
         </section>
       ) : null}
 
+      </TabsContent>
       {review ? (
         <InstallWarningDialog
+          onOpenRepo={openRepo}
           install={review}
           labels={labels}
           language={language}
@@ -502,12 +570,13 @@ export function PluginsView({ language, controllerPort, pluginsLabels: labels, o
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Tabs>
   );
 }
 
 /** The install warning (design §16.2). Closing it leaves the install pending. */
-function InstallWarningDialog({ install, labels, language, busy, onAccept, onReject, onClose }: {
+function InstallWarningDialog({ install, labels, language, busy, onAccept, onReject, onClose, onOpenRepo }: {
+  onOpenRepo: (repository: string) => void;
   install: PluginInstall;
   labels: Labels;
   language: Locale;
@@ -527,42 +596,52 @@ function InstallWarningDialog({ install, labels, language, busy, onAccept, onRej
           <DialogTitle>{formatTemplate(strong ? labels.warningStrongTitle : labels.warningTitle, { name, version: warning.plugin.version })}</DialogTitle>
           <DialogDescription>{labels.notReviewed}</DialogDescription>
         </DialogHeader>
-        {warning.notices.filter((notice) => notice.code !== "not_reviewed").map((notice) => (
-          <Alert key={notice.code} variant={strong || notice.code === "high_risk" ? "destructive" : "default"}>
-            <ShieldAlert aria-hidden="true" />
-            <AlertDescription>{noticeText(labels, notice)}</AlertDescription>
-          </Alert>
-        ))}
-        <dl className="plugins-details plugins-warning-details">
-          <div><dt>{labels.pluginId}</dt><dd>{warning.plugin.id}</dd></div>
-          <div><dt>{labels.version}</dt><dd>{warning.plugin.version}{warning.update ? ` (${formatTemplate(warning.update.direction === "upgrade" ? labels.upgradeFrom : labels.downgradeFrom, { from: warning.update.from })})` : ""}</dd></div>
-          <div><dt>{labels.publisher}</dt><dd>{warning.plugin.publisher}</dd></div>
-          {warning.plugin.license ? <div><dt>{labels.license}</dt><dd>{warning.plugin.license}</dd></div> : null}
-          <div><dt>{labels.source}</dt><dd>{source.kind === "github" ? <a className="plugins-link" href={source.url} target="_blank" rel="noreferrer">{sourceLabel(source)}</a> : sourceLabel(source)}</dd></div>
-          {source.kind === "github" && source.releaseDate ? <div><dt>{labels.released}</dt><dd>{formatDate(source.releaseDate, language)}</dd></div> : null}
-          <div><dt>{labels.signedBy}</dt><dd>{warning.publisherKey ? `${warning.publisherKey.fingerprint} · ${warning.publisherKey.known ? labels.keyKnown : labels.keyNew}` : labels.unsigned}</dd></div>
-          <div><dt>{labels.packageHash}</dt><dd className="plugins-hash">{warning.packageHash}</dd></div>
-          {install.origin.kind !== "desktop" ? <div><dt>{labels.requestedByLabel}</dt><dd>{install.origin.label} ({install.origin.kind})</dd></div> : null}
-        </dl>
-        <h3>{labels.permissions}</h3>
-        <ul className="plugins-permissions">
-          {warning.permissions.map((item) => (
-            <li key={item.permission} data-high-risk={item.highRisk ? "true" : undefined}>
-              <span>{permissionName(labels, item.permission)}{item.highRisk ? <Badge variant="destructive">{labels.highRisk}</Badge> : null}</span>
-              <span className="plugins-muted">{permissionValue(labels, item)}</span>
-            </li>
+        <div className="plugins-warning-body" role="region" aria-label={labels.review} tabIndex={0}>
+          {warning.notices.filter((notice) => notice.code !== "not_reviewed").map((notice) => (
+            <Alert key={notice.code} variant={strong || notice.code === "high_risk" ? "destructive" : "default"}>
+              <ShieldAlert aria-hidden="true" />
+              <AlertDescription>{noticeText(labels, notice)}</AlertDescription>
+            </Alert>
           ))}
-        </ul>
-        {warning.terms.some((term) => term.url) ? (
-          <>
-            <h3>{labels.terms}</h3>
-            <ul className="plugins-permissions">
-              {warning.terms.filter((term) => term.url).map((term) => (
-                <li key={term.namespace}><span>{term.namespace}</span><a className="plugins-link" href={term.url ?? undefined} target="_blank" rel="noreferrer">{term.url}</a></li>
-              ))}
-            </ul>
-          </>
-        ) : null}
+          <dl className="plugins-details plugins-warning-details">
+            <div><dt>{labels.pluginId}</dt><dd>{warning.plugin.id}</dd></div>
+            <div><dt>{labels.version}</dt><dd>{warning.plugin.version}{warning.update ? ` (${formatTemplate(warning.update.direction === "upgrade" ? labels.upgradeFrom : labels.downgradeFrom, { from: warning.update.from })})` : ""}</dd></div>
+            <div><dt>{labels.publisher}</dt><dd>{warning.plugin.publisher}</dd></div>
+            {warning.plugin.license ? <div><dt>{labels.license}</dt><dd>{warning.plugin.license}</dd></div> : null}
+            <div className="plugins-full-row"><dt>{labels.source}</dt><dd>{source.kind === "github" ? (
+              <a className="plugins-link" href={source.url} target="_blank" rel="noreferrer"
+                onClick={event => {
+                  if (isTauri()) {
+                    event.preventDefault();
+                    onOpenRepo(source.repository);
+                  }
+                }}>{sourceLabel(source)}</a>
+            ) : sourceLabel(source)}</dd></div>
+            {source.kind === "github" && source.releaseDate ? <div><dt>{labels.released}</dt><dd>{formatDate(source.releaseDate, language)}</dd></div> : null}
+            <div><dt>{labels.signedBy}</dt><dd>{warning.publisherKey ? `${warning.publisherKey.fingerprint} · ${warning.publisherKey.known ? labels.keyKnown : labels.keyNew}` : labels.unsigned}</dd></div>
+            <div className="plugins-full-row"><dt>{labels.packageHash}</dt><dd className="plugins-hash">{warning.packageHash}</dd></div>
+            {install.origin.kind !== "desktop" ? <div><dt>{labels.requestedByLabel}</dt><dd>{install.origin.label} ({install.origin.kind})</dd></div> : null}
+          </dl>
+          <h3>{labels.permissions}</h3>
+          <ul className="plugins-permissions">
+            {warning.permissions.map((item) => (
+              <li key={item.permission} data-high-risk={item.highRisk ? "true" : undefined}>
+                <span>{permissionName(labels, item.permission)}{item.highRisk ? <Badge variant="destructive">{labels.highRisk}</Badge> : null}</span>
+                <span className="plugins-muted">{permissionValue(labels, item)}</span>
+              </li>
+            ))}
+          </ul>
+          {warning.terms.some((term) => term.url) ? (
+            <>
+              <h3>{labels.terms}</h3>
+              <ul className="plugins-permissions">
+                {warning.terms.filter((term) => term.url).map((term) => (
+                  <li key={term.namespace}><span>{term.namespace}</span><a className="plugins-link" href={term.url ?? undefined} target="_blank" rel="noreferrer">{term.url}</a></li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </div>
         <DialogFooter>
           <Button type="button" variant="outline" disabled={busy} onClick={onReject}>{labels.reject}</Button>
           <Button type="button" variant={strong ? "destructive" : "default"} disabled={busy} onClick={onAccept}>

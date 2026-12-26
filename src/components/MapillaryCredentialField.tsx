@@ -8,6 +8,7 @@ import type { Locale } from "../i18n";
 import { isTauri } from "../lib/invoke";
 import type { CredentialCheckStatus } from "../lib/kernelApi";
 import { isWebRuntime } from "../lib/webRuntime";
+import "./MapillaryCredentialField.css";
 import type { Text } from "../views/sessionWorkspaceText";
 
 export function MapillaryCredentialField({ language = "en", text, checkCredential }: {
@@ -43,7 +44,7 @@ export function MapillaryCredentialField({ language = "en", text, checkCredentia
   async function save(value: string) {
     if (await updateMapillaryCredential(value)) setDraft("");
   }
-  return <Field>
+  return <Field data-mapillary-credential={editable ? (status === "present" ? "saved" : "empty") : "server"}>
     {editable ? <FieldLabel htmlFor={input}>{label}</FieldLabel> : null}
     {editable && <>
       <Input id={input} type="password" autoComplete="off" spellCheck={false} value={draft} disabled={busy}
@@ -53,7 +54,7 @@ export function MapillaryCredentialField({ language = "en", text, checkCredentia
           event.preventDefault();
           void save(draft);
         }} />
-      <div className="flex flex-wrap gap-2">
+      <div className="credential-actions flex flex-wrap gap-2">
         <Button type="button" size="sm" variant="outline" disabled={busy || !draft.trim()} onClick={() => void save(draft)}>
           {t("保存令牌", "Save token", "Guardar token", "トークンを保存")}
         </Button>

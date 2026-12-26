@@ -128,6 +128,8 @@ pub fn run() {
             runtime::shutdown::confirm_app_close,
             runtime::shutdown::cancel_app_close,
             commands::app::get_app_version,
+            commands::app::github_has_no_stable_release,
+            commands::app::fetch_plugin_catalog,
             commands::mcp::get_mcp_integration_status,
             commands::agent::agent_request,
             commands::agent_attachments::agent_import_attachment,

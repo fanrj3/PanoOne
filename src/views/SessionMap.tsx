@@ -549,7 +549,7 @@ export function SessionMap({ regionGeometry, points, active, editable, mode, onC
     : text("点击地图后可用滚轮缩放。点击外部恢复页面滚动。", "Click the map to use the scroll wheel to zoom. Click outside to scroll the page.", "Haz clic en el mapa para ampliar con la rueda. Haz clic fuera para desplazar la página.", "地図をクリックするとホイールで拡大縮小できます。外側をクリックするとページをスクロールできます。");
   const pointsHelp = text("点位显示当前所选数据，区域保留任务的采集范围。", "Points show the selected data within the task collection area.", "Los puntos muestran los datos seleccionados y el contorno conserva el área de la tarea.", "点は選択中のデータ、境界はタスクの取得範囲を示します。");
   return <div className="session-steps">
-    <div className="session-actions">
+    <div className="session-actions session-map-tools">
       {editable && mode && polygons.length > 0 && <>
         <label>{text("当前多边形", "Selected polygon", "Polígono seleccionado", "選択中のポリゴン")}<Select value={String(Math.min(selection.polygonIndex, polygons.length - 1))} disabled={Boolean(drawingTarget)} onValueChange={(value) => chooseSelection({ polygonIndex: Number(value), ringIndex: 0 })}><SelectTrigger className="w-full min-w-0"><SelectValue /></SelectTrigger><SelectContent position="popper"><SelectGroup>
           {polygons.map((_, index) => <SelectItem key={index} value={String(index)}>{text("多边形", "Polygon", "Polígono", "ポリゴン")} {index + 1}</SelectItem>)}
@@ -563,17 +563,19 @@ export function SessionMap({ regionGeometry, points, active, editable, mode, onC
           ...deleteConfirmLabels(text),
         }} onConfirm={deleteSelected} />
       </>}
-      {editable && mode === "rectangle" && <Button variant="outline" onClick={() => startDrawing(null)}>{text("添加矩形", "Add rectangle", "Añadir rectángulo", "矩形を追加")}</Button>}
+      {editable && mode === "rectangle" && <Button variant="secondary" onClick={() => startDrawing(null)}>{text("添加矩形", "Add rectangle", "Añadir rectángulo", "矩形を追加")}</Button>}
       {editable && mode === "polygon" && !drawingTarget && <>
-        <Button variant="outline" onClick={() => startDrawing("polygon")}>{text("添加多边形", "Add polygon", "Añadir polígono", "ポリゴンを追加")}</Button>
-        <Button variant="outline" disabled={!regionGeometry} onClick={() => startDrawing("hole")}>{text("添加内部空洞", "Add hole", "Añadir hueco", "穴を追加")}</Button>
+        <Button variant="secondary" onClick={() => startDrawing("polygon")}>{text("添加多边形", "Add polygon", "Añadir polígono", "ポリゴンを追加")}</Button>
+        <Button variant="secondary" disabled={!regionGeometry} onClick={() => startDrawing("hole")}>{text("添加内部空洞", "Add hole", "Añadir hueco", "穴を追加")}</Button>
       </>}
       {editable && mode === "polygon" && drawingTarget && <>
         <Button disabled={pointCount < 3} onClick={finishDrawing}>{text("完成绘制", "Finish polygon", "Terminar polígono", "描画を完了")}</Button>
-        <Button variant="outline" onClick={cancelDrawing}>{text("取消绘制", "Cancel drawing", "Cancelar dibujo", "描画をキャンセル")}</Button>
+        <Button variant="ghost" onClick={cancelDrawing}>{text("取消绘制", "Cancel drawing", "Cancelar dibujo", "描画をキャンセル")}</Button>
       </>}
-      <Button variant="ghost" disabled={!regionGeometry && !points.length} onClick={fitRange}><MapPinned size={15} />{text("显示全部范围", "Fit to extent", "Mostrar extensión", "全範囲を表示")}</Button>
-      <HelpTip label={editable ? scrollHelp : `${scrollHelp} ${pointsHelp}`} />
+      <div className="session-actions session-map-view">
+        <Button variant="ghost" disabled={!regionGeometry && !points.length} onClick={fitRange}><MapPinned size={15} />{text("显示全部范围", "Fit to extent", "Mostrar extensión", "全範囲を表示")}</Button>
+        <HelpTip label={editable ? scrollHelp : `${scrollHelp} ${pointsHelp}`} />
+      </div>
     </div>
     <div className="session-map" ref={element} role="region" tabIndex={active ? 0 : -1} data-focused={mapFocused ? "true" : "false"}
       aria-label={text("元信息区域地图", "Metadata area map", "Mapa de metadatos", "メタデータ範囲地図")} aria-describedby={mapHelpId}

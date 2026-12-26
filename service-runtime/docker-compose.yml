@@ -5,7 +5,6 @@ services:
       context: .
       additional_contexts:
         sdk: ../sdk
-        plugins: ../plugins
         schemas: ../schemas
       args:
         PANOON_SERVER_VERSION: ${PANOON_SERVER_VERSION:-0.7.0}

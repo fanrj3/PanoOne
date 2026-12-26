@@ -19,6 +19,8 @@ import { chromium } from "playwright-core";
 import { createKernelService } from "../../service-runtime/kernel-api/kernel-api.js";
 import { listenOnFetchablePort } from "../../service-runtime/listen-support.mjs";
 import { PluginInstaller } from "../../service-runtime/plugins/plugin-installer.js";
+import { writePanoplugin } from "../../service-runtime/plugins/panoplugin.js";
+import { sha256 } from "../../service-runtime/plugins/plugin-package.js";
 import { installedEntryId, PluginService, userProfilePath } from "../../service-runtime/plugins/plugin-service.js";
 import { createServer } from "../../service-runtime/server.js";
 import { buildPackage } from "../fixtures/plugins/install-fixtures.mjs";
@@ -32,7 +34,29 @@ const FAKE = "test.fake-source";
 const work = mkdtempSync(path.join(tmpdir(), "panoone-plugins-page-"));
 const kernel = createKernelService({ configDir: path.join(work, "config") });
 const pluginsDir = path.join(work, "plugins");
-const installer = new PluginInstaller({ dir: pluginsDir });
+// Keep the actual installer and approval flow; only GitHub's release API and assets are local.
+const optionalId = "panoone.gsv-depth";
+const depthDir = path.join(root, "plugins", optionalId);
+const depthManifest = readFileSync(path.join(depthDir, "plugin.json"));
+const depthVersion = JSON.parse(depthManifest).version;
+const asset = `${optionalId}-${depthVersion}-any.panoplugin`;
+await writePanoplugin(depthDir, path.join(work, asset));
+const payload = readFileSync(path.join(work, asset));
+const installer = new PluginInstaller({
+  dir: pluginsDir,
+  async fetch(url) {
+    const release = `https://api.github.com/repos/the-bluespace/${optionalId}/releases/`;
+    if (url === release + "latest" || url === release + "tags/v" + depthVersion) {
+      return Response.json({
+        tag_name: `v${depthVersion}`,
+        assets: [asset, asset + ".sha256"].map(name => ({ name, browser_download_url: "https://fixture.invalid/" + name })),
+      });
+    }
+    if (url === "https://fixture.invalid/" + asset) return new Response(payload);
+    if (url === "https://fixture.invalid/" + asset + ".sha256") return new Response(sha256(payload));
+    throw new Error("Unexpected market download: " + url);
+  },
+});
 const plugins = new PluginService({
   installer,
   stateDir: pluginsDir,
@@ -65,9 +89,22 @@ const invokeFile = path.join(root, "src/lib/invoke").replaceAll("\\", "/");
 const mockFile = path.join(output, "invoke-mock.ts");
 writeFileSync(mockFile, `
 export const isTauri = () => true;
+import catalog from "../../src/lib/plugin-index.json";
 export const convertFileSrc = (file: string) => file;
 export async function invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   if (command === "get_mapillary_credential_status") return "absent" as T;
+  if (command === "open_external_url") {
+    window.__pluginsQA.links.push(args.url);
+    return;
+  }
+  if (command === "fetch_plugin_catalog") {
+    window.__pluginsQA.catalogRequests++;
+    if (window.__pluginsQA.offline) throw new Error("catalog offline");
+    const result = structuredClone(catalog);
+    result.plugins.find(entry => entry.id === "${optionalId}").packageHash =
+      window.__pluginsQA.wrongHash ? "0".repeat(64) : "${sha256(depthManifest)}";
+    return result as T;
+  }
   if (command !== "kernel_request") throw new Error("unexpected command " + command);
   const response = await fetch("/__kernel", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(args) });
   if (!response.ok) throw new Error(await response.text());
@@ -86,8 +123,10 @@ import { UserSettingsFileControl } from "../../src/components/UserSettingsFileCo
 import { defaultConfig } from "../../src/lib/appStorage";
 import { applyReloadedSettingsConfig } from "../../src/lib/userSettings";
 import en from "../../src/i18n/locales/en.json";
+import zh from "../../src/i18n/locales/zh.json";
+const language = new URLSearchParams(location.search).get("language") === "zh" ? "zh" : "en";
 const port = Number(new URLSearchParams(location.search).get("port"));
-const qa = (window as unknown as { __pluginsQA: { toasts: string[]; errors: string[] } }).__pluginsQA = { toasts: [], errors: [] };
+const qa = window.__pluginsQA = { toasts: [], errors: [], links: [], catalogRequests: 0, offline: false, wrongHash: false };
 const ensure = async () => {};
 const file = { path: "settings.json", revision: "initial", document: { version: 1 }, invalid: false };
 function Fixture() {
@@ -109,10 +148,10 @@ function FixtureView({ view, setView, target, setTarget, config, setConfig, prof
     <main className="plugins-fixture">
       <button type="button" onClick={() => setView("plugins")}>Show plugins</button>
       <button type="button" onClick={() => { setTarget(undefined); setView("preferences"); }}>Show preferences</button>
-      {view === "plugins" ? <PluginsView language="en" controllerPort={port} pluginsLabels={en.plugins}
+      {view === "plugins" ? <PluginsView language={language} controllerPort={port} pluginsLabels={language === "zh" ? zh.plugins : en.plugins}
         onEnsureService={ensure} onPluginsChanged={invalidatePlugins}
         onOpenSettings={(id) => { setTarget(id); setView("preferences"); }}
-        onShowToast={(tone, title) => qa.toasts.push(tone + ": " + title)}
+        onShowToast={(tone, title, description) => { qa.toasts.push(tone + ": " + title); qa.lastDescription = description; }}
         onShowError={(error) => qa.errors.push(error instanceof Error ? error.message : String(error))} /> :
         <PreferencesView config={config} sourcePlugins={sourcePlugins} settingsPlugins={settingsPlugins} pluginSettingsTarget={target} progressOverlayEnabled
           settingsFile={settings && <UserSettingsFileControl language="en" settings={settings} onError={() => {}} />}
@@ -133,7 +172,9 @@ assert(appCss.length, "Build the frontend (npm run build) before running the Plu
 const css = [
   ...appCss.map((name) => readFileSync(path.join(assets, name), "utf8")),
   readFileSync(path.join(root, "src/views/PluginsView.css"), "utf8"),
+  readFileSync(path.join(root, "src/views/PluginMarket.css"), "utf8"),
   readFileSync(path.join(root, "src/views/PreferencesView.css"), "utf8"),
+  readFileSync(path.join(root, "src/views/NetworkProxySettings.css"), "utf8"),
   ".plugins-fixture { box-sizing: border-box; padding: 24px 16px; } body { margin: 0; background: var(--background); color: var(--foreground); }",
 ].join("\n");
 const bundle = await build({
@@ -226,11 +267,17 @@ try {
   pass("installed plugins show status immediately and reveal declared tools on demand");
 
   const builtIn = page.locator('[data-plugin-id="panoone.gsv-depth"]');
+  const recommendedGsv = page.locator('[data-recommended-plugin="panoone.gsv"]');
+  assert.equal(await recommendedGsv.count(), 0, "an installed GSV should not be recommended again");
   for (const id of ["panoone.gsv", "panoone.mapillary"]) {
     const link = page.locator(`[data-plugin-id="${id}"] a.plugins-link`);
     assert.equal(await link.getAttribute("href"), `https://github.com/the-bluespace/${id}`);
     assert.equal(await link.innerText(), `GitHub: the-bluespace/${id}@v0.1.0`);
+    await link.click();
+    assert.equal(await page.evaluate(() => window.__pluginsQA.links.at(-1)), `https://github.com/the-bluespace/${id}`);
   }
+  assert.equal(context.pages().length, 1, "desktop links delegate to the system browser");
+  pass("installed repository links preserve href and open the system browser");
   await builtIn.getByRole("button", { name: "Details", exact: true }).click();
   await builtIn.getByText("Built-in · panoone.gsv-depth", { exact: true }).waitFor();
   await builtIn.getByRole("button", { name: "Details", exact: true }).click();
@@ -320,6 +367,23 @@ try {
   await page.getByRole("tooltip").getByText(preferencesLabels.jpegHelp, { exact: true }).waitFor();
   await page.mouse.move(0, 0);
   await page.screenshot({ path: path.join(output, "mapillary-settings-open.png"), animations: "disabled" });
+  await preferences.getByRole("button", { name: preferencesLabels.output, exact: true }).click();
+  await preferences.getByRole("button", { name: preferencesLabels.requestSettings, exact: true }).press("Enter");
+  const parameters = preferences.locator('[data-parameters="request"] .parameter-card');
+  await parameters.first().waitFor();
+  for (const width of [1180, 375]) {
+    await page.setViewportSize({ width, height: 900 });
+    const rows = await parameters.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().top));
+    assert.equal(rows.length, 4);
+    assert.equal(rows[0] === rows[1], width === 1180, "numeric controls share a row only when space permits");
+    const sources = await preferences.locator(".image-size-settings .source-select").evaluateAll(nodes => nodes.map(node => node.clientWidth));
+    assert.equal(sources.length, 2);
+    assert.equal(sources[0], sources[1], "both source selectors fill their column");
+    assert.ok(await preferences.evaluate(node => node.scrollWidth <= node.clientWidth), `settings overflow at ${width}px`);
+    await preferences.screenshot({ path: path.join(output, `plugin-parameters-${width}.png`), animations: "disabled" });
+  }
+  await page.setViewportSize({ width: 1180, height: 900 });
+  pass("download parameters reflow to a single column and all expanded sections fit the preferences panel");
   await showPlugins();
   await mapillary.getByRole("button", { name: "Disable", exact: true }).click();
   await mapillary.getByRole("button", { name: "Enable", exact: true }).waitFor();
@@ -334,12 +398,15 @@ try {
   await showPlugins();
   pass("source preferences and credentials follow actual plugin disable and enable operations");
   await page.screenshot({ path: path.join(output, "bundled-plugins-light.png"), animations: "disabled" });
+  assert.equal(await builtIn.getByRole("button", { name: "Uninstall", exact: true }).isVisible(), false);
+  await builtIn.getByRole("button", { name: "Details", exact: true }).press("Enter");
   await builtIn.getByRole("button", { name: "Uninstall", exact: true }).click();
   const uninstallDialog = page.getByRole("alertdialog");
   await uninstallDialog.getByRole("heading", { name: /^Uninstall Street View depth/ }).waitFor();
   await uninstallDialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await uninstallDialog.waitFor({ state: "detached" });
   assert.equal(await builtIn.count(), 1, "Cancel keeps the plugin");
+  await builtIn.getByRole("button", { name: "Uninstall", exact: true }).and(page.locator(":focus")).waitFor();
   await builtIn.getByRole("button", { name: "Uninstall", exact: true }).click();
   await uninstallDialog.getByRole("button", { name: "Uninstall plugin", exact: true }).click();
   await builtIn.waitFor({ state: "detached" });
@@ -349,6 +416,98 @@ try {
   assert.equal(await depth.count(), 0);
   await showPlugins();
   pass("a bundled plugin is labeled, and uninstalling it asks first and can be cancelled");
+
+  const market = page.locator("[data-plugin-market-tab]");
+  const manager = page.locator("[data-plugin-manager-tab]");
+  const entry = id => page.locator(`[data-catalog-id="${id}"]`);
+  const installDepth = entry(optionalId).locator("[data-catalog-install]");
+  await market.click();
+  await installDepth.waitFor();
+  await page.waitForFunction(() => window.__pluginsQA.catalogRequests > 0);
+  for (const id of ["panoone.gsv", "panoone.mapillary", "panoone.autoremote", "panoone.ops-core"]) {
+    await entry(id).waitFor();
+    assert.equal(await entry(id).locator("[data-catalog-install]").count(), 0, `${id} must not offer a second install`);
+  }
+  const marketShot = name => page.screenshot({ path: path.join(output, name), fullPage: true, animations: "disabled",
+    style: ".plugins-fixture > button { display: none; }" });
+  await marketShot("market-en.png");
+  const index = page.locator("[data-catalog-index]");
+  const indexRepository = await index.getAttribute("title");
+  await index.click();
+  assert.equal(await page.evaluate(() => window.__pluginsQA.links.at(-1)), "https://github.com/" + indexRepository);
+  const search = page.locator("[data-catalog-search]");
+  await search.fill("AUTOREMOTE");
+  await entry(optionalId).waitFor({ state: "hidden" });
+  assert.equal(await page.locator("[data-catalog-id]").count(), 1);
+  await entry("panoone.autoremote").locator("[data-catalog-repo]").click();
+  assert.equal(await page.evaluate(() => window.__pluginsQA.links.at(-1)), "https://github.com/the-bluespace/panoone.autoremote");
+  await search.fill("no-matching-plugin");
+  await page.locator("[data-catalog-reset]").click();
+  await installDepth.waitFor();
+  await page.locator("[data-catalog-category]").click();
+  await page.getByRole("option", { name: "Sources", exact: true }).click();
+  await entry(optionalId).waitFor({ state: "hidden" });
+  await entry("panoone.gsv").waitFor();
+  await page.locator("[data-catalog-category]").click();
+  await page.getByRole("option", { name: "All categories", exact: true }).click();
+  await installDepth.waitFor();
+  pass("market filters, resets, opens repositories and avoids duplicate installs");
+
+  await page.evaluate(() => { window.__pluginsQA.offline = true; });
+  await page.locator("[data-catalog-refresh]").click();
+  await page.locator("[data-catalog-error]").waitFor();
+  await entry("panoone.gsv").waitFor();
+  await page.evaluate(() => { window.__pluginsQA.offline = false; });
+  await page.locator("[data-catalog-refresh]").click();
+  await page.locator("[data-catalog-error]").waitFor({ state: "hidden" });
+  pass("an offline catalog retains entries and can recover");
+
+  await installDepth.click();
+  const review = page.getByRole("dialog").filter({ hasText: optionalId });
+  await review.waitFor();
+  for (const width of [375, 1180]) {
+    await page.setViewportSize({ width, height: width === 375 ? 640 : 900 });
+    const body = review.locator(".plugins-warning-body");
+    await page.screenshot({ path: path.join(output, `plugin-review-${width}.png`), animations: "disabled" });
+    assert.ok(await body.evaluate(node => node.scrollWidth <= node.clientWidth), `install details overflow at ${width}px`);
+    if (width === 375) {
+      await body.press("End");
+      await page.waitForFunction(() => {
+        const node = document.querySelector(".plugins-warning-body");
+        return node && node.scrollTop > 0 && node.scrollTop + node.clientHeight >= node.scrollHeight - 1;
+      });
+      await body.press("Home");
+      await page.waitForFunction(() => document.querySelector(".plugins-warning-body")?.scrollTop === 0);
+    }
+    assert.ok(await review.locator('[data-slot="dialog-footer"]').evaluate(node => node.getBoundingClientRect().bottom <= innerHeight),
+      `install actions should remain visible at ${width}px`);
+  }
+  pass("the review keeps installation actions visible while permission details can scroll");
+  const pending = async () => (await kernelCall("GET", "/v2/plugins/installs?state=pending")).body.installs;
+  const requests = await pending();
+  assert.deepEqual(requests.map(install => install.source.repository), ["the-bluespace/" + optionalId]);
+  assert.equal(requests[0].packageHash, sha256(depthManifest));
+  await review.locator("a.plugins-link").first().click();
+  assert.equal(await page.evaluate(() => window.__pluginsQA.links.at(-1)), "https://github.com/the-bluespace/" + optionalId);
+  await review.getByRole("button", { name: "Don’t install", exact: true }).click();
+  await review.waitFor({ state: "detached" });
+  assert.deepEqual(await pending(), []);
+  await manager.click();
+  await remote.waitFor();
+  assert.equal(await builtIn.count(), 0);
+  pass("market installation verifies a local GitHub release, waits for approval and respects rejection");
+
+  await page.evaluate(() => { window.__pluginsQA.wrongHash = true; });
+  await market.click();
+  await page.locator("[data-catalog-refresh]:enabled").waitFor();
+  await installDepth.click();
+  await page.waitForFunction(() => window.__pluginsQA.lastDescription?.includes("does not match the catalog"));
+  assert.deepEqual(await pending(), []);
+  assert.equal(await review.count(), 0);
+  await manager.click();
+  await remote.waitFor();
+  assert.equal(await builtIn.count(), 0);
+  pass("an unexpected package hash cancels the request before review");
   await remote.getByRole("button", { name: "Disable", exact: true }).click();
   await remote.getByRole("button", { name: "Enable", exact: true }).waitFor();
   await page.evaluate(() => { window.__pluginsQA.toasts.length = 0; });
@@ -448,6 +607,32 @@ try {
   assert.ok(overflow <= 0, `the page scrolls sideways by ${overflow}px at 375px`);
   await page.screenshot({ path: path.join(output, "warning-dark-375.png"), fullPage: true, animations: "disabled" });
   pass("no sideways scrolling at phone width");
+
+  const installedGsv = page.locator('[data-plugin-id="panoone.gsv"]');
+  await installedGsv.getByRole("button", { name: "Details", exact: true }).click();
+  await installedGsv.getByRole("button", { name: "Uninstall", exact: true }).click();
+  await uninstallDialog.getByRole("button", { name: "Uninstall plugin", exact: true }).click();
+  await installedGsv.waitFor({ state: "detached" });
+  await recommendedGsv.waitFor();
+  await page.goto(pageUrl + "&language=zh");
+  await until("resolved");
+  await recommendedGsv.waitFor();
+  await market.click();
+  await installDepth.waitFor();
+  await entry("panoone.gsv").locator("[data-catalog-install]").waitFor();
+  assert.equal(await page.locator("[data-catalog-id]").first().getAttribute("data-catalog-id"), "panoone.gsv");
+  await page.getByRole("searchbox", { name: "搜索插件" }).waitFor();
+  for (const width of [375, 1180]) {
+    await page.setViewportSize({ width, height: 900 });
+    await marketShot(`market-zh-${width}.png`);
+    const excess = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(excess <= 0, `the market scrolls sideways by ${excess}px at ${width}px`);
+  }
+  pass("Chinese market fits desktop and phone widths");
+  await manager.click();
+  await recommendedGsv.waitFor();
+  await recommendedGsv.screenshot({ path: path.join(output, "recommended-gsv-zh.png"), animations: "disabled" });
+  pass("GSV is recommended only when missing and listed first in the marketplace");
 
   assert.deepEqual(await page.evaluate(() => window.__pluginsQA.errors), []);
   assert.deepEqual(pageErrors, []);

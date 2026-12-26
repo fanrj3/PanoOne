@@ -97,7 +97,7 @@ export function FolderDownloads({ workspace, history, disabled, text, execute, q
       </div>
       {scan && <>
         <p className="break-all text-sm text-muted-foreground">{scan.folder}</p>
-        {scan.rows.length ? <div className="max-h-80 overflow-auto">
+        {scan.rows.length ? <div data-pano-scroll className="max-h-80 overflow-auto">
           <table className="w-full text-left text-sm"><thead><tr>
             <th className="p-2"><input type="checkbox" aria-label={text("全选可入队分片", "Select all available files", "Seleccionar todos los archivos disponibles", "追加できるファイルをすべて選択")} disabled={disabled || !available.length}
               checked={!!chosen.length && chosen.length === available.length} onChange={e => setSelected(e.target.checked ? available.map(p => p.relativePath) : [])} /></th>

@@ -3,7 +3,8 @@
 // failed attempt, cancellation, and the request's own proxy route through the gateway.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { createServer as createHttpServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -53,12 +54,12 @@ async function fixtureFor(t, routes) {
 }
 
 /** A service on `root`, with the bundled plugins when `plugins` is set; `discovered` lists its GSV calls. */
-async function start(t, root, { plugins: withPlugins, fixture = null, network = {}, ...options }) {
+async function start(t, root, { plugins: withPlugins, fixture = null, network = {}, bundled = bundledDir, ...options }) {
   const kernel = createKernelService({ configDir: join(root, "config") });
   const dir = join(root, "plugins");
   const installer = withPlugins ? new PluginInstaller({ dir }) : null;
   const plugins = withPlugins ? new PluginService({
-    installer, stateDir: dir, configDir: kernel.configDir, bundledDir, fixtureOrigin: fixture?.origin ?? null, network,
+    installer, stateDir: dir, configDir: kernel.configDir, bundledDir: bundled, fixtureOrigin: fixture?.origin ?? null, network,
     runtimes: { node: process.execPath },
     timing: { idleMs: 0, initializeTimeoutMs: 15_000, shutdownTimeoutMs: 2_000 },
   }) : null;
@@ -124,7 +125,7 @@ async function start(t, root, { plugins: withPlugins, fixture = null, network = 
     const result = await api(`/v1/area/jobs/${job.jobId}/result?executionId=${done.executionId}&revision=${done.terminalRevision}`);
     return { snapshot: done, output: result.outputPath ? JSON.parse(readFileSync(result.outputPath, "utf8")) : null };
   };
-  return { api, until, run, close, discovered };
+  return { api, until, run, close, discovered, plugins };
 }
 
 /** The request the desktop app sends for a tile-mode (planner v2) collection (mapillary-runtime/area_policy.py). */
@@ -283,6 +284,40 @@ test("the plugin's requests take the area request's own proxy, or the service's 
   delete request.options.proxyUrl;
   assert.deepEqual(await tunnels(request), ["service www.google.com:443"]);
   assert.ok(service.discovered.length >= 1 && service.discovered.every(({ network }) => network === null));
+});
+
+test("Mapillary-only desktop can install, preview, collect and disable standalone GSV", { timeout: 60_000 }, async (t) => {
+  const root = tempRoot("panoone-area-standalone-");
+  const bundled = join(root, "bundled");
+  cpSync(join(bundledDir, "panoone.mapillary"), join(bundled, "panoone.mapillary"), { recursive: true });
+  const world = neighbourhood("standalone", X0, Y0);
+  const fixture = await fixtureFor(t, gsvAreaRoutes(world.panoramas));
+  const { api, plugins, run, discovered } = await start(t, root, { plugins: true, fixture, bundled });
+  const request = areaRequest(world.region, join(root, "out"));
+  assert.deepEqual((await plugins.listSources()).map(item => item.namespace), ["mapillary"]);
+  assert.equal((await plugins.describeSource("mapillary")).pluginId, "panoone.mapillary");
+  assert.match((await api("/v1/area/collection/plan", request, 409)).message, /panoone\.gsv/);
+  assert.match((await api("/v1/area/jobs", request, 409)).message, /panoone\.gsv/);
+  const repo = join(root, "standalone");
+  cpSync(join(bundledDir, "panoone.gsv"), join(repo, "plugin"), { recursive: true });
+  const pack = fileURLToPath(new URL("../scripts/plugins/pack-release.mjs", import.meta.url));
+  let source = process.env.PANOONE_GSV_TEST_PACKAGE;
+  if (!source) {
+    if (!existsSync(pack)) return t.skip("Set PANOONE_GSV_TEST_PACKAGE to the standalone GSV release");
+    execFileSync(process.execPath, [pack, repo]);
+    source = join(repo, "dist", "panoone.gsv-0.1.0-any.panoplugin");
+  }
+  const install = await api("/v2/plugins/installs", { source }, 201);
+  await api(`/v2/plugins/installs/${install.id}/accept`, {});
+  assert.equal(await plugins.engineProvider("gsv"), "google");
+  assert.equal((await plugins.describeSource("gsv")).legacyProvider, "google");
+  assert.ok((await api("/v1/area/collection/plan", request)).totalUnits > 0);
+  const { snapshot, output } = await run(request);
+  assert.equal(snapshot.state, "completed", JSON.stringify(snapshot.recentErrors));
+  assert.ok(output.successResults.length > 0);
+  assert.ok(discovered.length > 0);
+  await api("/v2/plugins/panoone.gsv/disable", {});
+  assert.match((await api("/v1/area/collection/plan", request, 409)).message, /panoone\.gsv/);
 });
 
 test("a Google Maps API key keeps area jobs on the in-process collector", { timeout: 60_000 }, async (t) => {

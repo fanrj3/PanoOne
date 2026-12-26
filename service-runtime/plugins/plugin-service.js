@@ -58,12 +58,6 @@ export const DRAIN_MODES = Object.freeze(["finish", "pause"]);
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
-// 独立安装包省略 legacyProvider，官方街景插件仍需沿用已有项目的来源名称。
-function sourceProvider(source, namespace) {
-  if (namespace === "gsv" && source?.pluginId === "panoone.gsv") return "google";
-  return source?.entry.legacyProvider ?? namespace;
-}
-
 export class PluginService extends EventEmitter {
   #installer;
   #configDir;
@@ -311,6 +305,12 @@ export class PluginService extends EventEmitter {
     return this.#registry.get("sources", namespace)?.entry.capabilities ?? null;
   }
 
+  async isInstalledSource(namespace) {
+    await this.ready;
+    const source = this.#registry.get("sources", namespace);
+    return Boolean(source && this.#loadedSource(source)?.pkg.bundled === false);
+  }
+
   async describeSource(namespace) {
     await this.ready;
     const source = this.#registry.get("sources", namespace);
@@ -357,10 +357,19 @@ export class PluginService extends EventEmitter {
     return ["valid", "invalid"].includes(result?.status) ? result.status : "unknown";
   }
 
-  /** 数据引擎和项目中使用的来源名称。 */
+  // Standalone packages may not claim a legacy provider. Only grant GSV the
+  // mapping for a verified first-party package, never for a self-asserted id.
+  #provider(namespace, source) {
+    if (namespace === "gsv" && source?.pluginId === "panoone.gsv") {
+      const loaded = this.#loadedSource(source);
+      if (loaded?.pkg.packageHash === "92ba75ffdf6e1c64a0a99a9bdb8d1eee59918c3a33adddabd6e9707573545603") return "google";
+    }
+    return source?.entry.legacyProvider ?? namespace;
+  }
+
   async engineProvider(namespace) {
     await this.ready;
-    return sourceProvider(this.#registry.get("sources", namespace), namespace);
+    return this.#provider(namespace, this.#registry.get("sources", namespace));
   }
 
   async #activeSource(namespace) {
@@ -380,6 +389,7 @@ export class PluginService extends EventEmitter {
   #sourceSummary(source, loaded) {
     return {
       namespace: source.name,
+      ...(source.name === "gsv" && { legacyProvider: this.#provider(source.name, source) }),
       pluginId: source.pluginId,
       version: loaded?.pkg.manifest.version ?? null,
       displayName: loaded?.pkg.manifest.displayName ?? source.name,
@@ -476,7 +486,7 @@ export class PluginService extends EventEmitter {
     const settings = await this.#sourceSettings(record, "discovery", params.settings ?? {});
     if (onSource || checkpointFor) {
       const identity = await this.#sourceIdentity(namespace, record);
-      onSource?.({ provider: sourceProvider(record, namespace), identity, settings });
+      onSource?.({ provider: this.#provider(namespace, record), identity, settings });
       if (identity && !checkpoint && record.entry.capabilities.discover.resume === "checkpoint") {
         checkpoint = checkpointFor?.(identity, settings);
       }
@@ -521,7 +531,7 @@ export class PluginService extends EventEmitter {
     }
     const identity = await this.#sourceIdentity(namespace, source);
     signal.throwIfAborted();
-    onSource({ provider: sourceProvider(source, namespace), identity });
+    onSource({ provider: this.#provider(namespace, source), identity });
     if (directIds) {
       onRecords({ records: ids.map((id) => ({ id, source: namespace })) });
       return { missing: [] };
@@ -576,7 +586,7 @@ export class PluginService extends EventEmitter {
       acquireSettings: settings,
       source: {
         namespace,
-        legacyProvider: sourceProvider(source, namespace),
+        legacyProvider: this.#provider(namespace, source),
         plugin: manifest.id,
         version: manifest.version,
         sha256: loaded.packageHash,

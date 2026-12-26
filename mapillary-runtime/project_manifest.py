@@ -95,9 +95,42 @@ def migrate_manifest(manifest):
     return manifest
 
 
-def require_bundled_pin(manifest, plugin_id):
+def _installed_plugins_dir():
+    # Same location as defaultPluginsDir in service-runtime/plugins/plugin-installer.js.
+    if directory := os.getenv("PANOONE_PLUGINS_DIR"):
+        return Path(directory)
+    if sys.platform == "win32":
+        return Path(os.getenv("LOCALAPPDATA") or Path.home() / "AppData/Local") / "PanoOne/plugins"
+    if sys.platform == "darwin":
+        return Path.home() / "Library/Application Support/PanoOne/plugins"
+    return Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share") / "panoone/plugins"
+
+
+def _matches_installed_source(plugin_id, pin):
+    version = pin.get("version")
+    if (plugin_id not in SOURCE_PLUGINS.values() or not isinstance(version, str)
+            or not re.fullmatch(r"[0-9][a-zA-Z0-9.+-]*", version)):
+        return False
+    root = _installed_plugins_dir()
+    try:
+        registry = json.loads((root / "installed.json").read_bytes())
+        if registry["version"] != 1 or registry.get("disabled", {}).get(plugin_id):
+            return False
+        expected = registry["plugins"][plugin_id][version]["packageHash"]
+        if pin.get("sha256") != expected:
+            return False
+        payload = (root / "packages" / plugin_id / version / "plugin.json").read_bytes()
+        if hashlib.sha256(payload).hexdigest() != expected:
+            return False
+        package = json.loads(payload)
+        return package["id"] == plugin_id and package["version"] == version
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return False
+
+
+def require_source_pin(manifest, plugin_id):
     pin = manifest["plugins"].get(plugin_id)
-    if pin and not compatible_source_pin(plugin_id, pin, bundled_pin(plugin_id)):
+    if pin and not compatible_source_pin(plugin_id, pin, bundled_pin(plugin_id)) and not _matches_installed_source(plugin_id, pin):
         raise ValueError(f"此项目需要插件 {plugin_id}@{pin['version']}（SHA-256 {pin['sha256']}）")
 
 

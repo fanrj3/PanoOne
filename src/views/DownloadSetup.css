@@ -1,0 +1,115 @@
+/* DownloadSetup is embedded in both the project workspace and the quick download view.
+   Use its available width so expanding the file tree also reflows this form. */
+.download-workbench .download-setup {
+  container: download-setup / inline-size;
+  min-inline-size: 0;
+  padding-block: 6px 12px;
+}
+.download-setup .download-field-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.download-source-grid,
+.download-destination {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px 18px;
+}
+.download-source-grid > *,
+.download-destination > * {
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+.download-source-grid .source-guide,
+.download-setup .field-label-row,
+.download-input-actions,
+.download-submit-row,
+.download-submit-row .launch-actions,
+.download-submit-row .launch-more-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-width: 0;
+  margin: 0;
+}
+.download-setup .field-label-row,
+.download-submit-row,
+.source-guide { justify-content: space-between; }
+.download-source-grid .muted {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.source-guide .muted { flex: 1 1 18rem; }
+.download-setup .source-guide > button { padding-inline: 0; }
+.download-setup .picker-row[data-slot="button"] {
+  width: auto;
+  display: flex;
+  align-items: baseline;
+  flex-flow: row wrap;
+  justify-content: flex-start;
+  gap: 4px 8px;
+  padding: 4px 8px;
+  min-height: 30px;
+  text-align: start;
+}
+.download-setup .picker-row-action { align-items: center; gap: 6px; }
+.download-setup .picker-row-action strong { font-weight: 500; }
+.download-setup .path-list { margin: 0; }
+.download-setup .panoid-textarea[data-slot="textarea"] { min-height: 132px; }
+.download-setup :is(.output-control, .workspace-control) :is([data-slot="input"], [data-slot="button"]) {
+  height: 2rem;
+}
+.download-setup .output-control [data-slot="button"] { width: 2rem; }
+.download-destination .workspace-disclosure { margin-top: 0; }
+.download-destination .workspace-fields { gap: 12px; }
+.download-destination .workspace-control { flex-wrap: wrap; }
+.download-destination .workspace-control input { flex: 1 1 12rem; }
+.download-setup .runtime-details { margin: 0; }
+.download-setup .runtime-details > button { min-height: 28px; }
+.download-submit-row {
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--border);
+  gap: 12px;
+}
+.download-submit-row .launch-actions { margin-inline-start: auto; justify-content: flex-end; }
+.download-submit-row .launch-blocked-reason { order: -1; flex: 1 1 10rem; }
+.download-setup :is(.launch-actions, .launch-more-actions, .source-guide, .workspace-disclosure, .field-label-row) [data-slot="button"] {
+  max-inline-size: 100%;
+  block-size: auto;
+  min-block-size: 2rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@container download-setup (min-width: 480px) {
+  .download-source-grid,
+  .download-destination {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .download-source-grid > :is([data-source-option="size"], [data-source-option="mode"]),
+  .download-destination > [data-slot="field"] { grid-column: auto; }
+  .download-destination { row-gap: 8px; }
+  .download-destination .workspace-disclosure { grid-column: 1 / -1; }
+  .download-destination .workspace-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container download-setup (min-width: 640px) {
+  .download-source-grid:has([data-source-option="mode"]) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .download-source-grid > [data-source-option="provider"],
+  .download-source-grid > [data-source-option="proxy"] { grid-column: auto; }
+  .download-source-grid > [data-mapillary-credential] { grid-column: span 2; }
+  .download-source-grid .source-bounds { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .download-destination { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+}
+@container download-setup (max-width: 479px) {
+  .download-submit-row .launch-actions { flex: 1 0 100%; }
+  .download-submit-row .launch-blocked-reason { flex-basis: 100%; }
+  .download-submit-row .launch-actions [data-slot="button"] { flex: 1; }
+}

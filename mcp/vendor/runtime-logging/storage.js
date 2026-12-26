@@ -313,7 +313,14 @@ async function cleanupStorageLocked(root) {
     if (!await ordinaryDirectory(join(root, "runs"))) throw new Error("日志清理范围无效");
     let usage = await directoryUsage(root) - await directoryUsage(join(root, "reports"));
     const incidents = [];
-    for (const name of await readdir(join(root, "incidents"))) if (name.endsWith(".json")) incidents.push(JSON.parse(await readFile(join(root, "incidents", name), "utf8")));
+    const protectedRuns = new Set();
+    for (const name of await readdir(join(root, "incidents"))) {
+      if (!name.endsWith(".json")) continue;
+      const { incidentId, reportId, runId, revision, state, lastSeenAtMillis } =
+        JSON.parse(await readFile(join(root, "incidents", name), "utf8"));
+      if (revision === 0 || ["pending", "collecting"].includes(state)) protectedRuns.add(runId);
+      incidents.push({ incidentId, reportId, runId, revision, state, lastSeenAtMillis });
+    }
     const runs = [];
     for (const id of await readdir(join(root, "runs"))) {
       const path = join(root, "runs", id), runPath = join(path, "run.json");
@@ -326,7 +333,7 @@ async function cleanupStorageLocked(root) {
       }
       catch (error) { if (error.code === "ENOENT") continue; throw error; }
       const time = (await stat(runPath)).mtimeMs;
-      if (run.identity?.runId !== id || run.state !== "closed" || incidents.some((item) => item.runId === id && (item.revision === 0 || ["pending", "collecting"].includes(item.state)))) continue;
+      if (run.identity?.runId !== id || run.state !== "closed" || protectedRuns.has(id)) continue;
       if (!await ordinaryDirectory(join(path, "processes"))) continue;
       let protectedProcess = false;
       for (const processId of await readdir(join(path, "processes"))) {

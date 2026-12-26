@@ -12,10 +12,10 @@ import {
 
 const repoRoot = path.resolve(import.meta.dirname, "../..");
 
-test("only GSV and Mapillary ship with the application", () => {
+test("only Mapillary ships with the application; GSV is installed separately", () => {
   for (const entries of [serviceRuntimeResources(repoRoot), linuxServiceTrees(repoRoot)]) {
     assert.deepEqual(entries.map(({ target }) => target).filter(target => target.startsWith("plugins/")).sort(),
-      ["plugins/panoone.gsv", "plugins/panoone.mapillary"]);
+      ["plugins/panoone.mapillary"]);
   }
 });
 
@@ -27,14 +27,15 @@ test("Tauri resources cover every relative service module import", () => {
 const desktopSchemas = () => serviceRuntimeResources(repoRoot, "linux")
   .map(({ target }) => target).filter(target => target.startsWith("schemas/")).sort();
 
-test("the Docker image holds every module the service and the GSV plugin load", () => {
+test("the Docker service loads without a bundled GSV plugin", () => {
   const files = dockerServiceFiles(repoRoot);
+  assert.ok(![...files.keys()].some(target => target.startsWith("plugins/panoone.gsv/")));
   assert.ok(checkServiceLayoutImports(target => files.get(target), "The Docker image") > 0);
   assert.deepEqual([...files.keys()].filter(target => target.startsWith("schemas/")).sort(), desktopSchemas());
   assert.ok(![...files.keys()].some(target => /\.test\.js$/.test(target)), "the image leaves the tests out");
 });
 
-test("the Linux package ships every module the service and the GSV plugin load", () => {
+test("the Linux package ships every service module without bundled GSV", () => {
   const trees = linuxServiceTrees(repoRoot);
   assert.ok(checkServiceLayoutImports(treeResolver(trees), "The Linux package") > 0);
   assert.deepEqual(trees.map(({ target }) => target).filter(target => target.startsWith("schemas/")).sort(), desktopSchemas());

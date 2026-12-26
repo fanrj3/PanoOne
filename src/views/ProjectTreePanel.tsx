@@ -1,4 +1,5 @@
 import { invoke, isTauri } from "../lib/invoke";
+import { registerFileSearch } from "../components/scroll/scroll-marks";
 import {
   ChevronRight,
   ChevronLeft,
@@ -121,6 +122,9 @@ export function ProjectTreePanel({ rootDir, text, hidden, refreshKey = "", initi
   const previewId = useId();
   const editorId = `${previewId}-text`;
   const findId = `${previewId}-find`;
+  const findLabel = text("在文件中查找", "Find in file", "Buscar en archivo", "ファイル内を検索");
+  const previousMatchLabel = text("上一个匹配", "Previous match", "Coincidencia anterior", "前の一致");
+  const nextMatchLabel = text("下一个匹配", "Next match", "Siguiente coincidencia", "次の一致");
   const generationRef = useRef(0);
   const directoryRootRef = useRef<string | null>(null);
   const lastRefreshKey = useRef(refreshKey);
@@ -373,9 +377,7 @@ export function ProjectTreePanel({ rootDir, text, hidden, refreshKey = "", initi
     return found;
   }, [displayContent, findQuery]);
 
-  function findMatch(direction: number) {
-    if (!matches.length) return;
-    const index = (matchIndex + direction + matches.length) % matches.length;
+  const selectMatch = useCallback((index: number, fromTrack = false) => {
     setMatchIndex(index);
     const editor = document.getElementById(editorId) as HTMLTextAreaElement | null;
     if (!editor) return;
@@ -391,11 +393,25 @@ export function ProjectTreePanel({ rootDir, text, hidden, refreshKey = "", initi
     marker.textContent = displayContent.slice(matches[index], matches[index] + findQuery.length) || " ";
     mirror.append(marker);
     document.body.append(mirror);
-    editor.scrollTop = Math.max(0, marker.offsetTop - editor.clientHeight / 2);
+    if (!fromTrack) editor.scrollTop = Math.max(0, marker.offsetTop - editor.clientHeight / 2);
     if (!wrapLines) editor.scrollLeft = Math.max(0, marker.offsetLeft - editor.clientWidth / 2);
     mirror.remove();
     if (gutterRef.current) gutterRef.current.scrollTop = editor.scrollTop;
+  }, [displayContent, editorId, findQuery, matches, wrapLines]);
+
+  function findMatch(direction: number) {
+    if (!matches.length) return;
+    selectMatch((matchIndex + direction + matches.length) % matches.length);
   }
+
+  useLayoutEffect(() => {
+    const editor = document.getElementById(editorId);
+    if (!(editor instanceof HTMLTextAreaElement) || !matches.length) return;
+    return registerFileSearch(editor, {
+      offsets: matches, current: matchIndex, length: findQuery.length,
+      select: index => selectMatch(index, true),
+    });
+  }, [editorId, matches, matchIndex, findQuery, selectMatch]);
 
   useEffect(() => {
     if (!preview) return;
@@ -507,7 +523,7 @@ export function ProjectTreePanel({ rootDir, text, hidden, refreshKey = "", initi
                   </TooltipTrigger>
                   <TooltipContent className="project-tree-path-tooltip" side="left">{rootDir}</TooltipContent>
                 </Tooltip>
-                <Button variant="ghost" size="icon" aria-label={text("刷新", "Refresh", "Actualizar", "更新")} onClick={refresh}>
+                <Button variant="ghost" size="icon" title={text("刷新", "Refresh", "Actualizar", "更新")} aria-label={text("刷新", "Refresh", "Actualizar", "更新")} onClick={refresh}>
                   <TurningIcon turning={!!loadingByPath[rootDir]}><RefreshCcw size={15} aria-hidden="true" /></TurningIcon>
                 </Button>
               </div>
@@ -546,6 +562,7 @@ export function ProjectTreePanel({ rootDir, text, hidden, refreshKey = "", initi
               <DialogTitle className="project-tree-preview-title">
                 {previewIcon(previewEntry)}
                 <span>{previewEntry.name}</span>
+                {preview.phase === "text" && <span className="project-tree-preview-mode">{editing ? text("编辑原文件", "Editing source", "Editando original", "元ファイルを編集中") : text("只读查看", "Read only", "Solo lectura", "読み取り専用")}</span>}
                 {preview.phase === "text" && preview.content !== preview.originalContent ? <Badge variant="secondary">{text("未保存", "Unsaved", "Sin guardar", "未保存")}</Badge> : null}
               </DialogTitle>
               <DialogDescription className="project-tree-preview-meta">
@@ -556,27 +573,28 @@ export function ProjectTreePanel({ rootDir, text, hidden, refreshKey = "", initi
             {preview.phase === "loading" && previewLoadingShown ? <div className="project-tree-preview-loading" role="status"><Spinner aria-hidden="true" /><span>{text("正在读取文件…", "Reading file…", "Leyendo archivo…", "ファイルを読み込み中…")}</span></div> : null}
             {preview.phase === "text" ? (
               <>
-                <div className="project-tree-preview-tools">
-                  <Field orientation="horizontal" className="project-tree-preview-option">
-                    <Checkbox id={`${previewId}-wrap`} checked={wrapLines} onCheckedChange={(checked) => setWrapLines(checked === true)} />
-                    <FieldLabel htmlFor={`${previewId}-wrap`}>{text("自动换行", "Wrap lines", "Ajustar líneas", "自動折り返し")}</FieldLabel>
-                  </Field>
-                  {!editing && formattedJson !== null ? <Field orientation="horizontal" className="project-tree-preview-option">
-                    <Checkbox id={`${previewId}-format`} checked={formatJson} onCheckedChange={(checked) => setFormatJson(checked === true)} />
-                    <FieldLabel htmlFor={`${previewId}-format`}>{text("格式化 JSON", "Format JSON", "Formatear JSON", "JSON 整形")}</FieldLabel>
-                  </Field> : null}
-                  <span className="project-tree-preview-mode">{editing ? text("编辑原文件", "Editing source", "Editando original", "元ファイルを編集中") : text("只读查看", "Read only", "Solo lectura", "読み取り専用")}</span>
-                </div>
-                <div className="project-tree-preview-find" role="search" aria-label={text("在文件中查找", "Find in file", "Buscar en archivo", "ファイル内を検索")}>
-                  <Input id={findId} aria-label={text("在文件中查找", "Find in file", "Buscar en archivo", "ファイル内を検索")} placeholder={text("在文件中查找", "Find in file", "Buscar en archivo", "ファイル内を検索")} value={findQuery}
-                    onChange={(event) => { setFindQuery(event.target.value); setMatchIndex(-1); }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") { event.preventDefault(); findMatch(event.shiftKey ? -1 : 1); }
-                      if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setFindQuery(""); document.getElementById(editorId)?.focus(); }
-                    }} />
-                  <span className="project-tree-find-count" role="status">{findQuery ? matches.length ? `${matchIndex < 0 ? 0 : matchIndex + 1} / ${matches.length}` : text("无匹配", "No matches", "Sin resultados", "一致なし") : ""}</span>
-                  <Button variant="ghost" size="icon" disabled={!matches.length} aria-label={text("上一个匹配", "Previous match", "Coincidencia anterior", "前の一致")} onClick={() => findMatch(matchIndex < 0 ? 0 : -1)}><ArrowUp size={16} aria-hidden="true" /></Button>
-                  <Button variant="ghost" size="icon" disabled={!matches.length} aria-label={text("下一个匹配", "Next match", "Siguiente coincidencia", "次の一致")} onClick={() => findMatch(1)}><ArrowDown size={16} aria-hidden="true" /></Button>
+                <div className="project-tree-preview-toolbar">
+                  <div className="project-tree-preview-tools">
+                    <Field orientation="horizontal" className="project-tree-preview-option">
+                      <Checkbox id={`${previewId}-wrap`} checked={wrapLines} onCheckedChange={(checked) => setWrapLines(checked === true)} />
+                      <FieldLabel htmlFor={`${previewId}-wrap`}>{text("自动换行", "Wrap lines", "Ajustar líneas", "自動折り返し")}</FieldLabel>
+                    </Field>
+                    {!editing && formattedJson !== null ? <Field orientation="horizontal" className="project-tree-preview-option">
+                      <Checkbox id={`${previewId}-format`} checked={formatJson} onCheckedChange={(checked) => setFormatJson(checked === true)} />
+                      <FieldLabel htmlFor={`${previewId}-format`}>{text("格式化 JSON", "Format JSON", "Formatear JSON", "JSON 整形")}</FieldLabel>
+                    </Field> : null}
+                  </div>
+                  <div className="project-tree-preview-find" role="search" aria-label={findLabel}>
+                    <Input id={findId} aria-label={findLabel} placeholder={findLabel} value={findQuery}
+                      onChange={(event) => { setFindQuery(event.target.value); setMatchIndex(-1); }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") { event.preventDefault(); findMatch(event.shiftKey ? -1 : 1); }
+                        if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setFindQuery(""); document.getElementById(editorId)?.focus(); }
+                      }} />
+                    <span className="project-tree-find-count" role="status">{findQuery ? matches.length ? `${matchIndex < 0 ? 0 : matchIndex + 1} / ${matches.length}` : text("无匹配", "No matches", "Sin resultados", "一致なし") : ""}</span>
+                    <Button variant="ghost" size="icon" disabled={!matches.length} title={previousMatchLabel} aria-label={previousMatchLabel} onClick={() => findMatch(matchIndex < 0 ? 0 : -1)}><ArrowUp size={16} aria-hidden="true" /></Button>
+                    <Button variant="ghost" size="icon" disabled={!matches.length} title={nextMatchLabel} aria-label={nextMatchLabel} onClick={() => findMatch(1)}><ArrowDown size={16} aria-hidden="true" /></Button>
+                  </div>
                 </div>
                 <div className="project-tree-editor" data-saving={preview.saving ? "true" : "false"} data-gutter={!wrapLines && !derivedView ? "true" : "false"}>
                   {!wrapLines && !derivedView ? <div ref={gutterRef} className="project-tree-editor-gutter" aria-hidden="true">
@@ -628,7 +646,7 @@ export function ProjectTreePanel({ rootDir, text, hidden, refreshKey = "", initi
             </Alert> : null}
             </div>
             <DialogFooter>
-              <Button className="project-tree-reveal" variant="outline" disabled={revealState.pending} onClick={() => void revealEntry(previewEntry)}>
+              <Button className="project-tree-reveal" variant="ghost" disabled={revealState.pending} onClick={() => void revealEntry(previewEntry)}>
                 <BusyIcon busy={revealState.pending}><FolderOpen aria-hidden="true" /></BusyIcon>
                 {text("在文件管理器中显示", "Show in folder", "Mostrar en la carpeta", "フォルダー内に表示")}
               </Button>

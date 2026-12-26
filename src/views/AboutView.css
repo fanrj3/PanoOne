@@ -1,13 +1,43 @@
 .about-workbench { width: min(100%, 1020px); min-width: 0; }
 /* styles.css stretches every [data-view-transition] page; About keeps the download page's column. */
 .app-shell .about-workbench[data-view-transition] { width: min(100%, 1020px); max-width: 1020px; margin-inline: auto; }
-.about-layout { display: grid; gap: 24px; }
-.about-workbench [data-slot="item-content"] { min-width: 0; }
-.about-workbench [data-slot="item-title"],
-.about-workbench [data-slot="item-description"] { display: block; overflow: visible; -webkit-line-clamp: unset; overflow-wrap: anywhere; }
-.about-workbench [data-slot="item-actions"] { flex-wrap: wrap; }
+.about-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; container: about / inline-size; }
 .about-identity [data-slot="item-title"] { font-size: 20px; font-weight: 700; }
-.about-version-details { display: grid; width: 100%; grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr) minmax(100px, 1fr); gap: 16px; margin: 4px 0 0; }
+.about-project { min-width: 0; }
+.about-identity[data-slot="item"] { row-gap: 16px; padding: 0; border: 0; }
+.about-links[data-slot="item-group"] { gap: 0; }
+.about-links > [data-slot="item"], .about-update[data-slot="item"] {
+  padding: 12px 0;
+  border: 0;
+  column-gap: 12px;
+}
+.about-links > [data-slot="item-separator"] { margin-inline-start: calc(1rem + 12px); width: auto; }
+.about-update-feedback { padding-inline-start: calc(1rem + 12px); }
+.about-project-links { display: flex; align-items: center; width: 100%; flex-wrap: wrap; gap: 6px 10px; }
+.about-project-links [data-slot="button"] { max-width: 100%; white-space: normal; height: auto; min-height: 2rem; }
+.about-star {
+  flex: 1 0 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, #f4a720 11%, transparent);
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.about-star-icon { color: color-mix(in srgb, #f4a720 78%, var(--warning)); }
+.about-star [data-variant="ghost"] { color: var(--muted-foreground); }
+@container about (max-width: 500px) {
+  .about-star { grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; }
+  .about-star-icon { margin-top: 1px; }
+  .about-star > button { grid-column: 2; justify-self: start; }
+  .about-star > [data-variant="ghost"] { grid-area: 1 / 3; margin-top: -4px; }
+}
+.about-version-details { display: grid; width: 100%; grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr) minmax(100px, 1fr); gap: 16px; margin: 0; font-variant-numeric: tabular-nums; }
 .about-version-details > div { min-width: 0; }
 .about-version-details dt { color: var(--muted-foreground); font-size: 12px; line-height: 1.5; }
 .about-version-details dd { margin: 4px 0 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; user-select: text; }
@@ -33,10 +63,17 @@
 .about-update-details > button { justify-self: start; }
 .about-identity [role="status"] { display: flex; align-items: center; gap: 8px; }
 .about-error-details { min-height: 96px; margin-top: 8px; resize: vertical; overflow-wrap: anywhere; }
-@media (max-width: 760px) {
-  .about-version-details { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+@container about (max-width: 520px) {
+  .about-version-details { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; }
+  .about-version-details > div:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .about-project-links { gap: 4px; }
+  .about-links [data-slot="item-actions"], .about-update [data-slot="item-actions"] {
+    flex-basis: 100%;
+    padding-inline-start: calc(1rem + 12px);
+  }
+  .about-workbench [data-slot="item-actions"] button { max-width: 100%; height: auto; min-height: 2rem; white-space: normal; }
 }
-@media (max-width: 560px) {
+@container about (max-width: 250px) {
   .about-version-details { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .about-workbench [data-slot="item-actions"] { flex-basis: 100%; }
+  .about-version-details > div:nth-child(2) { grid-row: auto; }
 }
