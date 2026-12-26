@@ -1,0 +1,56 @@
+name: Publish download page
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published, edited]
+  push:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - '.github/workflows/download-page.yml'
+      - 'src/assets/panoone-start-mark.png'
+      - 'src/components/agent/assets/inter-latin-variable.woff2'
+      - 'public/licenses/inter.txt'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install website typography tools
+        run: npm ci --prefix website --ignore-scripts --no-fund --no-audit
+      - name: Build all languages with the latest stable installers
+        run: node website/build.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: website/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1

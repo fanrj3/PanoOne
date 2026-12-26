@@ -1,0 +1,8 @@
+{
+  "name": "panoone-download-page",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "budoux": "0.11.0"
+  }
+}
