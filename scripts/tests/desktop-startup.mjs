@@ -10,6 +10,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { pipeline } from "node:stream/promises";
 import { chromium } from "playwright-core";
+import { requestDesktopClose } from "./desktop-close-helper.mjs";
 import { EXPECTED_TOOLS } from "../../mcp/test/fixtures/tool-names.mjs";
 
 const runtimeRequire = createRequire(new URL("../../service-runtime/package.json", import.meta.url));
@@ -47,6 +48,29 @@ async function expandRecent(page) {
   await trigger.waitFor();
   if (await trigger.getAttribute("aria-expanded") === "false") await trigger.click();
   assert.equal(await trigger.getAttribute("aria-expanded"), "true");
+}
+
+// A new selection ID is assigned before the native window handoff finishes.
+// Poll from Node because the hidden WebView can pause animation frames.
+async function returnToStart(main, start) {
+  const visible = (page, label) => page.evaluate(label =>
+    window.__TAURI_INTERNALS__.invoke("plugin:window|is_visible", { label }), label);
+  async function waitForWindow(label) {
+    const deadline = Date.now() + 30000;
+    while (Date.now() < deadline) {
+      const [atStart, atMain] = await Promise.all([visible(start, "start"), visible(main, "main")]);
+      if (atStart === (label === "start") && atMain === (label === "main")) return;
+      await delay(100);
+    }
+    throw new Error("Native window handoff timed out: " + label);
+  }
+  await waitForWindow("main");
+  await start.locator(".start-busy-overlay").waitFor({ state: "detached" });
+  await start.locator(".start-recent-toggle:enabled").waitFor({ state: "attached" });
+  await main.locator(".sidebar-home-button").click();
+  await waitForWindow("start");
+  await start.locator('.start-recent-toggle[aria-expanded="false"]:enabled').waitFor();
+  await expandRecent(start);
 }
 
 const stdout = [], stderr = [];
@@ -315,22 +339,18 @@ try {
     checks.mapillaryOnlyInstall = true;
   }
   await main.screenshot({ path: join(output, "main-workspace.png") });
-  await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("reset_start_window"));
-  await start.waitForFunction(() => document.querySelector(".start-recent-toggle")?.getAttribute("aria-expanded") === "false");
-  await expandRecent(start);
+  await returnToStart(main, start);
   await start.getByRole("button", { name: /^(打开|Open) selected-project$/ }).click();
   await main.waitForFunction(async selectionId => {
     const selection = await window.__TAURI_INTERNALS__.invoke("get_launch_selection");
     return selection.selectionId !== selectionId;
   }, firstSelection.selectionId, { timeout: 30000 });
-  await start.locator(".start-busy-overlay").waitFor({ state: "detached", timeout: 30000 });
+  await returnToStart(main, start);
   checks.sameProjectSelectionUsesOneRead = true;
-  await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("reset_start_window"));
-  await start.waitForFunction(() => document.querySelector(".start-recent-toggle")?.getAttribute("aria-expanded") === "false");
-  await expandRecent(start);
   await start.getByRole("button", { name: /^(打开|Open) missing-project$/ }).click();
   const failureAlert = start.locator("#start-project-error");
   await failureAlert.waitFor({ timeout: 30000 });
+  await start.locator("#start-project-error:focus").waitFor();
   assert.match(await failureAlert.innerText(), /找不到项目文件夹|Project folder not found/);
   assert.equal(await failureAlert.evaluate(element => document.activeElement === element), true, "错误提示没有接收键盘焦点");
   await start.screenshot({ path: join(output, "start-project-error.png") });
@@ -341,13 +361,17 @@ try {
   await assert.rejects(access(join(output, "missing-project")));
   checks.missingProjectRetryAndDismiss = true;
   checks.missingProjectShowsError = true;
-  await delay(500);
+  // Wait for the asynchronous incident writer before requesting normal shutdown.
+  await start.waitForFunction(async () => {
+    const reports = await window.__TAURI_INTERNALS__.invoke("list_diagnostics_reports");
+    return reports.total > 0;
+  }, null, { polling: 200, timeout: 30000 });
   const status = await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("get_logging_status"));
   await writeFile(join(output, "logging-status.json"), JSON.stringify(status, null, 2));
   assert.equal(status.failure, null, "运行日志写入失败");
   assert.ok(status.lastPersistedSequence > 0, "运行日志尚未保存");
   assert.deepEqual(errors, [], "窗口操作出现 JavaScript 异常");
-  await main.evaluate(() => { void window.__TAURI_INTERNALS__.invoke("plugin:window|close", { label: "main" }); });
+  await requestDesktopClose(start, "start");
   const exitCode = await Promise.race([exited, delay(15000).then(() => { throw new Error("应用关闭等待超时"); })]);
   assert.equal(exitCode, 0, "应用关闭异常");
   const diagnosticsRoot = join(output, "diagnostics");
@@ -356,6 +380,11 @@ try {
     if (value.component === "frontend") frontendEvents.push({ event: value.event, context: value.context, data: value.data, error: value.error });
     if (value.data.action === "session_open") metadataEvents.push({ component: value.component, event: value.event, context: value.context, data: value.data });
   }
+  console.info("Desktop startup checks", {
+    opened: metadataEvents.filter(event => event.component === "desktop" && event.event === "operation.started").length,
+    finished: metadataEvents.filter(event => event.component === "desktop" && event.event === "operation.finished").length,
+    received: frontendEvents.filter(event => event.event === "operation.started" && event.data.action === "take_project_workspace").length,
+  });
   for (const component of ["metadata", "controller"]) {
     const launches = finalEvents.filter(event => event.component === component && event.event === "application.started");
     assert.ok(launches.length > 0, `${component} 没有保存启动日志`);
