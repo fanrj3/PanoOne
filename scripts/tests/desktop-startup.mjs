@@ -62,6 +62,7 @@ const child = spawn(executable, [], {
     PANOON_DIAGNOSTICS_DIR: join(output, "diagnostics"),
     PANOON_RUNTIME_STATE_DIR: join(output, "runtime"),
     PANOON_AREA_JOB_STATE_FILE: join(output, "area-queue.json"),
+    PANOONE_PLUGINS_DIR: join(output, "plugins"),
     TEMP: output, TMP: output,
   },
   stdio: ["ignore", "pipe", "pipe"],
@@ -276,26 +277,39 @@ try {
   await main.keyboard.press("Escape");
   checks.mcpRefreshFormatAndRealClipboard = true;
   await main.locator('[data-slot="sidebar-menu-button"]').filter({ hasText: /^(元信息采集|Collect metadata)$/ }).click();
-  const outdoorOnly = main.getByLabel(/仅包含室外影像|Outdoor images only/);
-  const collectionMode = main.getByLabel(/采集模式|Collection mode/);
-  await selectItem(main,collectionMode,/精确采集|Sample point collection/);
-  await outdoorOnly.waitFor();
-  await outdoorOnly.click({ trial: true });
-  assert.equal(await outdoorOnly.isChecked(), true, "室外影像筛选默认状态不正确");
-  await outdoorOnly.uncheck();
-  await selectItem(main,collectionMode,/瓦片采集|Tile collection/);
-  assert.equal(await outdoorOnly.count(), 0, "室外影像选项的采集模式不正确");
-  await selectItem(main,collectionMode,/精确采集|Sample point collection/);
-  assert.equal(await outdoorOnly.isChecked(), false, "切换采集模式时没有保留室外影像设置");
-  const sampleOptions = main.locator(".session-sample-options");
-  assert.equal(await sampleOptions.getByLabel(/包含历史影像|Include historical images/).count(), 1);
-  assert.equal(await sampleOptions.getByLabel(/包含邻接影像|Include adjacent images/).count(), 1);
-  await main.screenshot({ path: join(output, "outdoor-sample-options.png") });
-  await outdoorOnly.check();
-  await selectItem(main,collectionMode,/瓦片采集|Tile collection/);
-  await selectItem(main,collectionMode,/精确采集|Sample point collection/);
-  assert.equal(await outdoorOnly.isChecked(), true, "返回精确采集时没有保留室外影像设置");
-  checks.outdoorOnlyDefaultAndModeSwitch = true;
+  const resources = JSON.parse(await readFile(join(root, "src-tauri/tauri.conf.json"), "utf8")).bundle.resources;
+  if (resources["../plugins/panoone.gsv"]) {
+    const outdoorOnly = main.getByLabel(/仅包含室外影像|Outdoor images only/);
+    const collectionMode = main.getByLabel(/采集模式|Collection mode/);
+    await selectItem(main,collectionMode,/精确采集|Sample point collection/);
+    await outdoorOnly.waitFor();
+    await outdoorOnly.click({ trial: true });
+    assert.equal(await outdoorOnly.isChecked(), true, "室外影像筛选默认状态不正确");
+    await outdoorOnly.uncheck();
+    await selectItem(main,collectionMode,/瓦片采集|Tile collection/);
+    assert.equal(await outdoorOnly.count(), 0, "室外影像选项的采集模式不正确");
+    await selectItem(main,collectionMode,/精确采集|Sample point collection/);
+    assert.equal(await outdoorOnly.isChecked(), false, "切换采集模式时没有保留室外影像设置");
+    const sampleOptions = main.locator(".session-sample-options");
+    assert.equal(await sampleOptions.getByLabel(/包含历史影像|Include historical images/).count(), 1);
+    assert.equal(await sampleOptions.getByLabel(/包含邻接影像|Include adjacent images/).count(), 1);
+    await main.screenshot({ path: join(output, "outdoor-sample-options.png") });
+    await outdoorOnly.check();
+    await selectItem(main,collectionMode,/瓦片采集|Tile collection/);
+    await selectItem(main,collectionMode,/精确采集|Sample point collection/);
+    assert.equal(await outdoorOnly.isChecked(), true, "返回精确采集时没有保留室外影像设置");
+    checks.outdoorOnlyDefaultAndModeSwitch = true;
+  } else {
+    // A fresh desktop installation offers Mapillary until GSV is installed.
+    const source = main.locator("#area-source");
+    await source.waitFor();
+    await source.click();
+    await main.getByRole("option", { name: /Mapillary/ }).waitFor();
+    assert.equal(await main.getByRole("option", { name: /Google Street View/ }).count(), 0);
+    await main.getByRole("option", { name: /Mapillary/ }).click();
+    await main.locator("[data-mapillary-credential]").waitFor();
+    checks.mapillaryOnlyInstall = true;
+  }
   await main.screenshot({ path: join(output, "main-workspace.png") });
   await main.evaluate(() => window.__TAURI_INTERNALS__.invoke("reset_start_window"));
   await start.waitForFunction(() => document.querySelector(".start-recent-toggle")?.getAttribute("aria-expanded") === "false");

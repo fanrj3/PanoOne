@@ -74,18 +74,23 @@ function copyArtifact(source, destinationName = path.basename(source)) {
 }
 
 const identity = releaseIdentity();
-if (!fs.existsSync(signingKey)) throw new Error(`Updater signing key not found: ${signingKey}`);
-const signingPrivateKey = fs.readFileSync(signingKey, "utf8").trim();
-if (!signingPrivateKey) throw new Error(`Updater signing key is empty: ${signingKey}`);
+// CI builds contain the real updater public key. The maintainer signs the
+// verified artifacts locally, without exposing the private key to a runner.
+const deferred = process.env.PANOONE_DEFER_SIGNING === "1";
+const signingPrivateKey = deferred ? "" : fs.readFileSync(signingKey, "utf8").trim();
+if (!deferred && !signingPrivateKey) throw new Error("Updater signing key is empty");
+const buildArgs = deferred ? ["--config", "src-tauri/tauri.candidate.conf.json"] : [];
 fs.rmSync(macRoot, { recursive: true, force: true });
 fs.mkdirSync(macRoot, { recursive: true });
 
 run("npm", ["run", "test:release"]);
 run("npm", ["run", "test:i18n"]);
-run("npm", ["run", "tauri", "--", "build"], {
+run("npm", ["run", "tauri", "--", "build", ...buildArgs], {
   PANOON_BUILD_ID: identity.buildId,
-  TAURI_SIGNING_PRIVATE_KEY: signingPrivateKey,
-  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: process.env.PANOON_SIGNING_PRIVATE_KEY_PASSWORD || "",
+  ...(!deferred && {
+    TAURI_SIGNING_PRIVATE_KEY: signingPrivateKey,
+    TAURI_SIGNING_PRIVATE_KEY_PASSWORD: process.env.PANOON_SIGNING_PRIVATE_KEY_PASSWORD || "",
+  }),
 });
 releaseIdentity();
 
@@ -99,12 +104,20 @@ const dmgName = fs.readdirSync(dmgDir).find(name => name.startsWith(`PanoOne_${v
 if (!dmgName) throw new Error(`macOS dmg for ${version} was not produced in ${dmgDir}`);
 const dmgPath = path.join(dmgDir, dmgName);
 const appTarPath = path.join(bundleRoot, "macos", "PanoOne.app.tar.gz");
+run("hdiutil", ["verify", dmgPath]);
+if (deferred) {
+  run("tar", ["-czf", appTarPath, "-C", path.dirname(appPath), path.basename(appPath)], { COPYFILE_DISABLE: "1" });
+  const check = fs.mkdtempSync(path.join(macRoot, "verify-"));
+  run("tar", ["-xzf", appTarPath, "-C", check]);
+  run("codesign", ["--verify", "--deep", "--strict", "--verbose=2", path.join(check, "PanoOne.app")]);
+  fs.rmSync(check, { recursive: true, force: true });
+}
 const artifacts = [
   copyArtifact(dmgPath),
   copyArtifact(appTarPath),
-  copyArtifact(`${appTarPath}.sig`),
+  ...(deferred ? [] : [copyArtifact(`${appTarPath}.sig`)]),
 ];
-if (fs.existsSync(`${dmgPath}.sig`)) artifacts.push(copyArtifact(`${dmgPath}.sig`));
+if (!deferred && fs.existsSync(`${dmgPath}.sig`)) artifacts.push(copyArtifact(`${dmgPath}.sig`));
 if (artifacts[0].sizeBytes < 1_000_000) throw new Error("The macOS dmg is unexpectedly small");
 
 // github-updater.mjs assembles latest.json only after both builds have passed.
@@ -112,6 +125,7 @@ fs.writeFileSync(path.join(macRoot, "manifest.json"), `${JSON.stringify({
   platform: `darwin-${macArch}`,
   version,
   ...identity,
+  sourceCommit: commandOutput("git", ["rev-parse", "HEAD"]),
   createdAt: new Date().toISOString(),
   artifacts,
 }, null, 2)}\n`, "utf8");

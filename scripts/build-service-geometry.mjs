@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { buildSync } from 'esbuild';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -53,7 +54,14 @@ export function buildGsvPluginVendor(repoRoot, { check = false } = {}) {
   if (check) {
     let existing;
     try { existing = readFileSync(output); } catch { throw new Error('GSV plugin vendor is missing. Run node scripts/build-service-geometry.mjs.'); }
-    if (!existing.equals(Buffer.from(contents))) throw new Error('GSV plugin vendor is stale. Run node scripts/build-service-geometry.mjs and node scripts/plugins/update-files.mjs plugins/panoone.gsv.');
+    // The pinned submodule carries its own line endings. Verify its original
+    // bytes first, then compare generated JavaScript across platforms.
+    const manifest = JSON.parse(readFileSync(resolve(repoRoot, 'plugins/panoone.gsv/plugin.json'), 'utf8'));
+    if (createHash('sha256').update(existing).digest('hex') !== manifest.files['vendor/geo-libs.bundle.mjs']) {
+      throw new Error('The GSV vendor does not match the plugin manifest.');
+    }
+    const normalize = bytes => Buffer.from(bytes).toString('utf8').replace(/\r\n/g, '\n');
+    if (normalize(existing) !== normalize(contents)) throw new Error('GSV plugin vendor is stale. Check the pinned plugin and service dependencies.');
   } else { mkdirSync(dirname(output), { recursive: true }); writeFileSync(output, contents); }
   return { check, moduleInputs: Object.keys(result.metafile.inputs).length, bytes: contents.length };
 }

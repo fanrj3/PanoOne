@@ -11,8 +11,6 @@ const repoRoot = path.resolve(import.meta.dirname, "..", "..");
 const appPackage = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
 const version = appPackage.version;
 const productName = JSON.parse(fs.readFileSync(path.join(repoRoot, "src-tauri", "tauri.conf.json"), "utf8")).productName;
-// Local builds use the shared key beside the checkout; the release workflow
-// writes the repository secret to .private/ instead.
 const sharedSigningKey = path.resolve(repoRoot, "..", "PanoOn-builds", "signing", "panoon.key");
 const signingKey = process.env.PANOON_SIGNING_PRIVATE_KEY_PATH
   || (fs.existsSync(sharedSigningKey) ? sharedSigningKey : path.join(repoRoot, ".private", "panoon-updater.key"));
@@ -86,18 +84,23 @@ function copyArtifact(source, destinationName = path.basename(source)) {
 }
 
 const identity = releaseIdentity();
-if (!fs.existsSync(signingKey)) throw new Error(`Updater signing key not found: ${signingKey}`);
-const signingPrivateKey = fs.readFileSync(signingKey, "utf8").trim();
-if (!signingPrivateKey) throw new Error(`Updater signing key is empty: ${signingKey}`);
+// CI builds contain the real updater public key. The maintainer signs the
+// verified artifacts locally, without exposing the private key to a runner.
+const deferred = process.env.PANOONE_DEFER_SIGNING === "1";
+const signingPrivateKey = deferred ? "" : fs.readFileSync(signingKey, "utf8").trim();
+if (!deferred && !signingPrivateKey) throw new Error("Updater signing key is empty");
+const buildArgs = deferred ? ["--config", "src-tauri/tauri.candidate.conf.json"] : [];
 fs.rmSync(windowsRoot, { recursive: true, force: true });
 fs.mkdirSync(windowsRoot, { recursive: true });
 
 run("npm.cmd", ["run", "test:release"]);
 run("npm.cmd", ["run", "test:i18n"]);
-run("npm.cmd", ["run", "tauri", "--", "build"], {
+run("npm.cmd", ["run", "tauri", "--", "build", ...buildArgs], {
   PANOON_BUILD_ID: identity.buildId,
-  TAURI_SIGNING_PRIVATE_KEY: signingPrivateKey,
-  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: process.env.PANOON_SIGNING_PRIVATE_KEY_PASSWORD || "",
+  ...(!deferred && {
+    TAURI_SIGNING_PRIVATE_KEY: signingPrivateKey,
+    TAURI_SIGNING_PRIVATE_KEY_PASSWORD: process.env.PANOON_SIGNING_PRIVATE_KEY_PASSWORD || "",
+  }),
 });
 run("npm.cmd", ["run", "test:desktop-startup"]);
 run("npm.cmd", ["run", "test:release-build"]);
@@ -111,7 +114,7 @@ const nsisName = `${productName}_${version}_x64-setup.exe`;
 const nsis = path.join(targetRoot, "bundle", "nsis", nsisName);
 const artifacts = [
   copyArtifact(nsis),
-  copyArtifact(`${nsis}.sig`),
+  ...(deferred ? [] : [copyArtifact(`${nsis}.sig`)]),
 ];
 
 // github-updater.mjs assembles latest.json only after both builds have passed.
@@ -119,6 +122,7 @@ fs.writeFileSync(path.join(windowsRoot, "manifest.json"), `${JSON.stringify({
   platform: "windows-x86_64",
   version,
   ...identity,
+  sourceCommit: commandOutput("git", ["rev-parse", "HEAD"]),
   createdAt: new Date().toISOString(),
   artifacts,
 }, null, 2)}\n`, "utf8");

@@ -1,7 +1,7 @@
 FROM node:24-bookworm-slim
 
 WORKDIR /app
-ARG PANOON_SERVER_VERSION=0.7.0
+ARG PANOON_SERVER_VERSION=0.7.1
 ARG PANOON_SERVER_BUILD_ID=dev
 LABEL org.opencontainers.image.title="panoon-service"
 LABEL org.opencontainers.image.version="${PANOON_SERVER_VERSION}"

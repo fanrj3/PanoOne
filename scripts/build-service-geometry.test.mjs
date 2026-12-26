@@ -117,13 +117,14 @@ test('runtime imports and desktop/Docker resources include one geometry vendor a
   const resources = JSON.parse(readFileSync(join(root, 'src-tauri/tauri.conf.json'), 'utf8')).bundle.resources;
   assert.equal(resources['../service-runtime/geometry/jsts.bundle.mjs'], 'service-runtime/geometry/jsts.bundle.mjs');
   assert.equal(resources['../sdk/node/src/'], 'sdk/node/src/');
-  assert.equal(resources['../plugins/panoone.gsv'], 'plugins/panoone.gsv');
+  assert.equal(resources['../plugins/panoone.gsv'], undefined);
+  assert.equal(resources['../plugins/panoone.mapillary'], 'plugins/panoone.mapillary');
   assert.equal(resources['../service-runtime/node_modules/jsts/'], 'service-runtime/node_modules/jsts/');
   assert.equal(resources['../service-runtime/node_modules/fastpriorityqueue/'], 'service-runtime/node_modules/fastpriorityqueue/');
   const dockerfile = readFileSync(join(root, 'service-runtime/Dockerfile'), 'utf8');
   assert.match(dockerfile, /^COPY geometry\/ \.\/geometry\/$/m);
   assert.match(dockerfile, /^COPY --from=sdk node\/src\/ \/sdk\/node\/src\/$/m);
-  assert.match(dockerfile, /^COPY --from=plugins panoone\.gsv\/ \/plugins\/panoone\.gsv\/$/m);
-  assert.match(readFileSync(join(root, 'service-runtime/docker-compose.yml'), 'utf8'), /additional_contexts:\s+sdk: \.\.\/sdk\s+plugins: \.\.\/plugins/);
+  assert.doesNotMatch(dockerfile, /^COPY --from=plugins panoone\.gsv\/ \/plugins\/panoone\.gsv\/$/m);
+  assert.match(readFileSync(join(root, 'service-runtime/docker-compose.yml'), 'utf8'), /additional_contexts:\s+sdk: \.\.\/sdk\s+schemas: \.\.\/schemas/);
   assert.match(dockerfile, /^RUN npm ci --omit=dev$/m);
 });

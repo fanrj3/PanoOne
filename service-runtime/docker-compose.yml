@@ -1,13 +1,13 @@
 services:
   panoon-service:
-    image: panoon-service:${PANOON_SERVER_VERSION:-0.7.0}
+    image: panoon-service:${PANOON_SERVER_VERSION:-0.7.1}
     build:
       context: .
       additional_contexts:
         sdk: ../sdk
         schemas: ../schemas
       args:
-        PANOON_SERVER_VERSION: ${PANOON_SERVER_VERSION:-0.7.0}
+        PANOON_SERVER_VERSION: ${PANOON_SERVER_VERSION:-0.7.1}
         PANOON_SERVER_BUILD_ID: ${PANOON_SERVER_BUILD_ID:-dev}
     ports:
       - "8787:8787"

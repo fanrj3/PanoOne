@@ -14,7 +14,9 @@ function absolute(relativePath) {
 }
 
 function writeText(relativePath, content) {
-  fs.writeFileSync(absolute(relativePath), content.replace(/\r?\n/g, "\n"), "utf8");
+  const file = absolute(relativePath);
+  const eol = fs.readFileSync(file, "utf8").includes("\r\n") ? "\r\n" : "\n";
+  fs.writeFileSync(file, content.replace(/\r?\n/g, eol), "utf8");
 }
 
 function updateJson(relativePath, update) {
@@ -70,6 +72,13 @@ replaceRequired(
   "Docker service version",
 );
 
+replaceRequired(
+  "service-runtime/distributed/compat.js",
+  /^export const DISTRIBUTED_MAX_WORKER_VERSION = "[^"]+";/m,
+  `export const DISTRIBUTED_MAX_WORKER_VERSION = "${version}";`,
+  "Worker compatibility ceiling",
+);
+
 const composePath = "service-runtime/docker-compose.yml";
 const compose = fs.readFileSync(absolute(composePath), "utf8");
 if (!/\$\{PANOON_SERVER_VERSION:-[^}]+\}/.test(compose)) throw new Error("Compose service version was not found");
@@ -87,6 +96,7 @@ for (const label of [
   "Rust backend version",
   "Rust lockfile package version",
   "Local service version",
+  "诊断日志模块",
   "Local service npm lockfile versions",
 ]) {
   const row = new RegExp(`(^\\| ${label.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&")} \\|[^\\n]*?\\| )\`[^\`]+\`( \\|)`, "m");
@@ -94,6 +104,7 @@ for (const label of [
 }
 versionDoc = versionDoc.replace(/panoon-service:\$\{PANOON_SERVER_VERSION:-[^}]+\}/g, `panoon-service:\${PANOON_SERVER_VERSION:-${version}}`);
 versionDoc = versionDoc.replace(/(org\.opencontainers\.image\.version` 默认值为 `)[^`]+(`)/, `$1${version}$2`);
+versionDoc = versionDoc.replace(/(\| Worker compatibility range \|[^\n]*?\| `[^\n`]+`–)`[^`]+`/, "$1`" + version + "`");
 writeText(versionDocPath, versionDoc);
 
 console.log(`PanoOn version aligned to ${version}`);

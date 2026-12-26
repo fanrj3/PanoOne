@@ -1,0 +1,92 @@
+name: Desktop release candidates
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            platform: windows-x86_64
+            script: release:windows
+            python: python
+          - os: macos-15
+            platform: darwin-aarch64
+            script: release:mac
+            python: python3
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 95
+    env:
+      PANOON_MAPILLARY_PYTHON: ${{ matrix.python }}
+      PANOONE_DEFER_SIGNING: "1"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mcp/package-lock.json
+            service-runtime/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      - name: Check commit and local version tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            [[ "$(git rev-parse "$tag^{commit}")" == "$GITHUB_SHA" ]]
+          else
+            git tag "$tag" "$GITHUB_SHA"
+          fi
+          git submodule status --recursive
+          test -z "$(git status --porcelain)"
+      - name: Install macOS build dependencies
+        if: runner.os == 'macOS'
+        run: |
+          test "$(uname -m)" = arm64
+          brew install inih exiv2
+      - name: Install dependencies and test release metadata
+        run: |
+          npm ci
+          npm ci --prefix service-runtime --install-links --ignore-scripts
+          python -m pip install -r mapillary-runtime/requirements.txt
+          node --test scripts/tests/github-updater.test.mjs scripts/build-service-geometry.test.mjs
+      - name: Build and check desktop package
+        env:
+          PANOON_RELEASE_DIR: ${{ runner.temp }}/panoone-release
+        run: npm run ${{ matrix.script }}
+      - name: Save verified build for local updater signing
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: ${{ runner.temp }}/panoone-release/${{ matrix.platform }}/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error

@@ -48,6 +48,22 @@ Use `npm run tauri -- build --no-bundle` for an unsigned local build. Signed dis
 
 ## Desktop updates
 
+For [0.7.1](docs/release/v0.7.1.md), run **Desktop release candidates** in GitHub Actions on the release commit.
+Both jobs use the same version tag locally and leave the updater key on the signing machine.
+Verify the run's full commit ID, download the two artifacts into an empty directory outside this checkout,
+and extract them into `windows-x86_64/` and `darwin-aarch64/`. From the same clean commit, set
+`PANOON_SIGNING_PRIVATE_KEY_PATH` to the existing Tauri signing key, then run:
+
+```sh
+node scripts/release/sign-candidates.mjs <release-directory>
+```
+
+The command checks the commit and hashes for both builds before signing. It verifies all three signatures
+and writes `latest.json` and `SHA256SUMS.txt`. Attach the checksums, update feed, binaries and signatures
+to the release draft. Keep the two build manifests in the artifact directories.
+
+### Building on the signing machines
+
 Run `npm run release:windows` and `npm run release:mac` on their respective hosts at the same clean version tag.
 Gather the resulting `windows-x86_64/` and `darwin-aarch64/` directories, including their `manifest.json` files,
 under one release directory. From that same checkout, run:
