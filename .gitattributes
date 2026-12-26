@@ -1,4 +1,6 @@
 *.sh text eol=lf
+# Apple codesign parses entitlement files with the AMFI XML reader.
+src-tauri/entitlements.*.plist text eol=lf
 *.mjs text eol=lf
 *.cjs text eol=lf
 # The Tauri CLI and the MCP build rewrite these files with LF endings. Checking

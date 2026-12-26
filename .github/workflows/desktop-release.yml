@@ -71,6 +71,12 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           test "$(uname -m)" = arm64
+          for file in src-tauri/entitlements.*.plist; do
+            plutil -lint "$file"
+            echo 'int main(void) { return 0; }' | xcrun clang -x c - -o "$RUNNER_TEMP/signing-check"
+            codesign --force --sign - --options runtime --entitlements "$file" "$RUNNER_TEMP/signing-check"
+            codesign --verify --strict "$RUNNER_TEMP/signing-check"
+          done
           brew install inih exiv2
       - name: Install dependencies and test release metadata
         run: |
