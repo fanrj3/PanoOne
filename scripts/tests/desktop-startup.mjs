@@ -256,12 +256,15 @@ try {
   assert.deepEqual([...mcpStatus.tools].sort(), EXPECTED_TOOLS);
   checks.mcpRealWebviewInvoke = mcpStatus;
   await main.locator('[data-slot="sidebar-menu-button"]').filter({ hasText: /^Agent$/ }).click();
-  await main.getByRole("heading", { name: "Agent", exact: true, level: 1 }).waitFor();
+  await main.locator("#agent-draft").waitFor();
+  await main.getByRole("button", { name: /^(会话选项|Conversation options)$/ }).click();
+  await main.locator("[data-agent-actions]").getByRole("button", { name: /^(MCP 接入|MCP connection)$/ }).click();
   await main.getByText(/^(内置资源就绪|Bundled resources ready)$/).waitFor();
-  const refreshMcp = main.getByRole("button", { name: /^(刷新|Refresh)$/ });
+  const refreshMcp = main.locator(".ai-integration-workbench").getByRole("button", { name: /^(刷新|Refresh)$/ });
   await refreshMcp.click();
   await main.getByText(/^(内置资源就绪|Bundled resources ready)$/).waitFor();
   assert(!/not allowed|Command not found/.test(await main.locator(".ai-integration-workbench").innerText()));
+  await main.getByRole("button", { name: /^(配置与帮助|Setup and help)$/ }).click();
   const configuration = main.locator("#mcp-client-configuration");
   assert.equal(JSON.parse(await configuration.inputValue()).mcpServers.panoone.command, executable);
   const format = main.locator("#mcp-configuration-format");
@@ -269,7 +272,7 @@ try {
   assert((await configuration.inputValue()).includes("[mcp_servers.panoone]"));
   await context.grantPermissions(["clipboard-read", "clipboard-write"], {origin: new URL(main.url()).origin});
   await main.getByRole("button", {name:/^(复制配置|Copy configuration)$/}).click();
-  await main.getByText(/^(已复制|Copied)$/).waitFor();
+  await main.locator("[data-mcp-details]").getByText(/^(已复制|Copied)$/).waitFor();
   assert.equal((await main.evaluate(() => navigator.clipboard.readText())).replaceAll("\r\n","\n"), await configuration.inputValue());
   await format.click();
   await main.getByRole("listbox").waitFor();

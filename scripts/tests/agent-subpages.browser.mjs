@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { EXPECTED_TOOLS } from '../../mcp/test/fixtures/tool-names.mjs';
 import { createAgentFixtureServer as createServer } from './agent-browser-fixture.mjs';
 import { agentBoundarySource } from './agent-chat-fixture.mjs';
 
@@ -141,7 +142,7 @@ try {
   await page.getByRole('button',{name:'Copy read-only check',exact:true}).click();
   assert((await page.evaluate(()=>navigator.clipboard.readText())).startsWith('Use PanoOne to check service status'));
   await page.getByRole('button',{name:/^View tool identifiers/}).click();
-  assert.equal(await page.locator('[data-mcp-identifiers] code').count(),19);
+  assert.deepEqual((await page.locator('[data-mcp-identifiers] code').allTextContents()).sort(), EXPECTED_TOOLS);
   await page.getByRole('button',{name:/^View tool identifiers/}).click();
   await page.getByRole('button',{name:'Setup and help',exact:true}).click();
   pass('MCP connection keeps the prompt, client configuration and troubleshooting guide findable through progressive disclosure');
