@@ -279,7 +279,8 @@ try {
   await main.screenshot({path:join(output,"ai-integration-select.png"),animations:"disabled"});
   await main.keyboard.press("Escape");
   checks.mcpRefreshFormatAndRealClipboard = true;
-  await main.locator('[data-slot="sidebar-menu-button"]').filter({ hasText: /^(元信息采集|Collect metadata)$/ }).click();
+  // The progress line is an accessible description, separate from the menu label.
+  await main.getByRole("button", { name: /^(元信息采集|Collect metadata)$/ }).click();
   const resources = JSON.parse(await readFile(join(root, "src-tauri/tauri.conf.json"), "utf8")).bundle.resources;
   if (resources["../plugins/panoone.gsv"]) {
     const outdoorOnly = main.getByLabel(/仅包含室外影像|Outdoor images only/);
@@ -310,7 +311,7 @@ try {
     await main.getByRole("option", { name: /Mapillary/ }).waitFor();
     assert.equal(await main.getByRole("option", { name: /Google Street View/ }).count(), 0);
     await main.getByRole("option", { name: /Mapillary/ }).click();
-    await main.locator("[data-mapillary-credential]").waitFor();
+    await main.locator("[data-mapillary-credential]:visible").waitFor();
     checks.mapillaryOnlyInstall = true;
   }
   await main.screenshot({ path: join(output, "main-workspace.png") });
