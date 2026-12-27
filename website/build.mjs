@@ -42,6 +42,9 @@ for (const [from, to] of [
   ['style.css', 'style.css'],
   ['atlas.js', 'atlas.js'],
   ['language.js', 'language.js'],
+  ['film.js', 'film.js'],
+  ...['panoone-zh.mp4', 'panoone-en.mp4', 'panoone-zh.jpg', 'panoone-en.jpg',
+    'es.vtt', 'hi.vtt', 'ar.vtt'].map(file => ['film/' + file, file]),
   ['images/world.svg', 'world.svg'],
   ...cities.flatMap(({key, samples}) => [
     key + '-map.svg', ...samples.map(s => s.file || s.id + '.jpg')

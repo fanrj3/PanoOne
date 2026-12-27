@@ -259,6 +259,56 @@ nav a { gap: 8px; min-height: 44px; }
 .zoom img { width: auto; max-width: 100%; max-height: calc(96dvh - 14px); }
 .zoom button { position: absolute; top: 18px; right: 18px; }
 html:has(.zoom[open]) { overflow: hidden; }
+.watch-film {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  margin-top: 6px;
+  color: var(--green);
+  font-size: 15px;
+  font-weight: 650;
+}
+.watch-film span { font-size: 13px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+html:has(#film[open]) { overflow: hidden; }
+#film {
+  border: 0;
+  padding: 0;
+  border-radius: 12px;
+  width: min(1140px, 96vw, calc((96dvh - 48px) * 16 / 9));
+  max-width: 96vw;
+  max-height: 96dvh;
+  color: #f6faf5;
+  background: #082525;
+}
+#film::backdrop { background: #031414df; }
+#film video { display: block; width: 100%; aspect-ratio: 16 / 9; }
+#film video::cue { font: 500 clamp(14px, 2.05vw, 24px) sans-serif; background: #031414e6; color: white; }
+@media (max-width: 650px) and (orientation: portrait) {
+  /* Leave room below the footage for two subtitle lines and native playback controls. */
+  #film video:has(track[default]):not(:fullscreen) {
+    aspect-ratio: auto;
+    height: calc(54vw + 112px);
+    object-position: top;
+  }
+}
+.film-bar { display: flex; align-items: center; height: 48px; gap: 14px; padding-inline: 18px 6px; }
+.film-bar strong { margin-inline-end: auto; }
+.film-bar a { color: #c6e2db; font-size: 14px; }
+.film-bar a:hover { color: #ffcf73; }
+.film-bar button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  border: none;
+}
+.film-bar button:hover { color: #ffcf73; }
+.film-bar :focus-visible { outline: 2px solid #ffcf73; outline-offset: -2px; }
 @container (max-width: 584px) {
   .credit { justify-content: center; margin-top: 10px; }
   .legend strong { font-size: 14px; }

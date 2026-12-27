@@ -8,6 +8,27 @@ export const languages = [
 ]
 
 const strings = {
+  watch: [
+    "观看宣传片",
+    "Watch the film",
+    "Ver el vídeo",
+    "वीडियो देखें",
+    "شاهد الفيديو",
+  ],
+  filmCredits: [
+    "素材署名",
+    "Credits",
+    "Créditos",
+    "श्रेय",
+    "المصادر",
+  ],
+  closeFilm: [
+    "关闭视频",
+    "Close video",
+    "Cerrar vídeo",
+    "वीडियो बंद करें",
+    "إغلاق الفيديو",
+  ],
   language: [
     "切换语言",
     "Change language",

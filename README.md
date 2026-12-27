@@ -4,6 +4,8 @@ A desktop workspace for finding, collecting and processing street-level imagery.
 
 [Documentation](https://fanrj3.github.io/PanoOne-docs/en/) · [中文文档](https://fanrj3.github.io/PanoOne-docs/)
 
+**PanoOne in 64 seconds** · [Watch in English](https://fanrj3.github.io/PanoOne/en/#film) · [观看中文宣传片](https://fanrj3.github.io/PanoOne/#film) · [Video credits](website/film/README.md)
+
 ## Plugins
 
 The desktop installer includes Mapillary, which requires your own access token.

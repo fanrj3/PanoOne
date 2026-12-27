@@ -3,6 +3,7 @@ const maps = [...atlas.querySelectorAll('.map')]
 const cities = [...document.querySelectorAll('.city')]
 const frame = atlas.querySelector('.frame')
 const zoom = atlas.querySelector('.zoom')
+const filmPlayer = document.getElementById('film')
 const error = atlas.querySelector('.load-error')
 const steps = atlas.querySelector('.steps')
 const tour = atlas.querySelector('.tour')
@@ -29,12 +30,15 @@ let playing = !motion.matches
 
 function schedule() {
   clearTimeout(timer)
-  if (!playing || !visible || document.hidden || zoom.open) return
+  if (!playing || !visible || document.hidden || zoom.open || filmPlayer.open) return
   timer = setTimeout(() => {
+    if (filmPlayer.open) return
     const next = (city + 1) % maps.length
     show(next, Number(maps[next].dataset.first))
   }, 7400)
 }
+
+filmPlayer.addEventListener('close', schedule)
 
 function setTour(on) {
   playing = on

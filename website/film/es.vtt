@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.200 --> 00:00:03.700
+Del mapa a la calle
+
+00:00:04.000 --> 00:00:06.250
+Nueva York, Sídney y Saitama
+
+00:00:06.400 --> 00:00:07.950
+Imágenes de calle para investigación
+
+00:00:08.100 --> 00:00:11.700
+Delimita el área en el mapa o importa un archivo GeoJSON.
+
+00:00:12.100 --> 00:00:15.900
+Filtra por año y elimina los ID duplicados. Quedan 20 de 30 imágenes.
+
+00:00:16.020 --> 00:00:18.950
+Las 20 imágenes se agrupan en cuatro años.
+
+00:00:19.050 --> 00:00:21.270
+Cuenta las fotos en celdas de 300 m de lado.
+
+00:00:21.340 --> 00:00:23.950
+Conserva la foto más reciente de cada celda.
+
+00:00:24.050 --> 00:00:27.650
+Añade fuentes y extrae mapas de profundidad con complementos.
+
+00:00:28.050 --> 00:00:30.480
+Varios equipos descargan en paralelo.
+
+00:00:30.540 --> 00:00:33.940
+Introduce el código de seis dígitos para vincular otro equipo.
+
+00:00:34.040 --> 00:00:36.930
+Puedes sumar equipos durante la descarga.
+
+00:00:36.990 --> 00:00:39.900
+Las imágenes se guardan en el equipo principal.
+
+00:00:40.040 --> 00:00:42.400
+Pide al agente que filtre el proyecto.
+
+00:00:42.450 --> 00:00:45.160
+«Conserva las de 2021 a 2025 y elimina los duplicados».
+
+00:00:45.220 --> 00:00:47.940
+Quedan 20 imágenes de cuatro ciudades, cinco por ciudad.
+
+00:00:48.080 --> 00:00:51.930
+Previsualiza las imágenes mientras se descargan.
+
+00:00:52.080 --> 00:00:55.450
+Arrastra la imagen para mirar a tu alrededor.
+
+00:00:55.560 --> 00:00:59.430
+Explora Venecia en 360°.
+
+00:01:00.300 --> 00:01:03.870
+Escanea el código para descargar PanoOne.

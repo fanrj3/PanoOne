@@ -35,6 +35,10 @@ export function render({ tag, github, notes, date, win, mac, checksums }, locale
   const title = t.title
   const description = t.description.replaceAll('<br>', '')
   const screenshot = assets + (zh ? 'block.png' : 'block-en.png')
+  const film = assets + (zh ? 'panoone-zh' : 'panoone-en')
+  const subtitles = languages.filter(({ code }) => !['zh-CN', 'en'].includes(code))
+    .map(({ code, name }) => `<track kind="subtitles" src="${assets}${code}.vtt" srclang="${code}" label="${name}"${code === lang ? ' default' : ''}>`)
+    .join('\n        ')
   const brand = `<img src="${assets}logo.png" width="36" height="36" alt="">PanoOne`
   const chapter = t.chapter
   const download = (file, name, os, type) => `<a class="download ${os}" href="${file.url}" aria-label="${t.download} PanoOne ${tag} · ${name} ${type} · ${file.mb} MB">
@@ -61,6 +65,7 @@ export function render({ tag, github, notes, date, win, mac, checksums }, locale
   <link rel="stylesheet" href="${assets}style.css">
   <script defer src="${assets}language.js"></script>
   <script defer src="${assets}atlas.js"></script>
+  <script defer src="${assets}film.js"></script>
 </head>
 <body>
   <header>
@@ -83,6 +88,13 @@ export function render({ tag, github, notes, date, win, mac, checksums }, locale
         </div>
         <p class="headline">${headline(title)}</p>
         <p class="description">${t.description}</p>
+        <a class="watch-film" href="${film}.mp4" aria-haspopup="dialog" aria-controls="film">
+          <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+            <circle cx="13" cy="13" r="12" fill="currentColor"/>
+            <path d="M10.5 7.8 18.5 13l-8 5.2z" fill="var(--paper)"/>
+          </svg>
+          ${t.watch} <span dir="ltr">1:04</span>
+        </a>
         ${worldMap(index, t)}
         <div class="downloads" dir="ltr">
           ${download(win, 'Windows', 'windows', 'x64')}
@@ -129,6 +141,20 @@ export function render({ tag, github, notes, date, win, mac, checksums }, locale
       </div>
     </section>
   </main>
+  <dialog id="film" aria-label="PanoOne · ${t.watch}">
+    <div class="film-bar">
+      <strong>PanoOne</strong>
+      <a href="${github}/tree/main/website/film" target="_blank" rel="noopener">${t.filmCredits}</a>
+      <button type="button" aria-label="${t.closeFilm}" autofocus>
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="m4 4 12 12M16 4 4 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <video controls playsinline preload="none" dir="ltr" aria-label="PanoOne · ${t.watch}" data-poster="${film}.jpg">
+      ${subtitles}
+    </video>
+  </dialog>
   <footer class="wrap">
     <span class="edition" dir="ltr"><img src="${assets}logo.png" width="25" height="25" alt="">PanoOne ${tag} <time datetime="${date}">${date}</time></span>
     <div>
