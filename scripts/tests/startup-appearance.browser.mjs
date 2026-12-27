@@ -50,12 +50,12 @@ let browser,passed=false;const checks=[],errors=[];
 const record=value=>{checks.push(value);console.log('PASS '+value)};
 try{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const base=`http://127.0.0.1:${server.address().port}`;
- const executablePath=['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);assert(executablePath);
+ const executablePath=process.env.PANOON_BROWSER_PATH||['C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);assert(executablePath);
  browser=await chromium.launch({executablePath,headless:true});const context=await browser.newContext({viewport:{width:900,height:600},reducedMotion:'no-preference'});
  const start=await context.newPage();start.on('pageerror',e=>errors.push(e.message));await start.goto(base+'/seed');
  await start.evaluate(()=>localStorage.setItem('panoon.startup-animation.v1','false'));
  let videoRequests=0;start.on('request',request=>{if(request.url().endsWith('/startup/earth-loop.mp4'))videoRequests++});
- await start.goto(base+'/start');await start.locator('.start-earth-canvas[data-ready="true"]').waitFor();
+ await start.goto(base+'/start');await start.locator('.start-earth-poster').evaluate(img=>img.decode());
  await start.waitForTimeout(500);assert.equal(videoRequests,0);assert.equal(await start.locator('video').evaluate(v=>v.paused),true);
  record('Saved disabled startup renders its still frame without loading or playing video');
  const settings=await context.newPage();settings.on('pageerror',e=>errors.push(e.message));await settings.goto(base+'/settings');
@@ -79,6 +79,10 @@ try{
  await settings.evaluate(()=>localStorage.removeItem('panoon.startup-animation.v1'));await start.waitForFunction(()=>!document.querySelector('video').paused);
  await start.emulateMedia({reducedMotion:'reduce'});await start.waitForFunction(()=>document.querySelector('video').paused);assert.equal(await start.locator('.start-earth-background').getAttribute('data-state'),'poster');
  record('Missing preference defaults on; system reduced motion still overrides playback');
- for(const language of ['zh','es','ja']){await settings.goto(base+'/settings?language='+language);assert.equal(await settings.getByRole('switch').count()>0,true);}
+ for(const language of ['zh','es','ja']){
+   await settings.goto(base+'/settings?language='+language);
+   await settings.locator('[aria-controls$="-appearance"]').click();
+   await settings.locator('.appearance-preferences').getByRole('switch').first().waitFor();
+ }
  assert.deepEqual(errors,[]);passed=true;console.log(JSON.stringify({geometry,inner,videoRequests}));
 }finally{fs.writeFileSync(path.join(output,'report.json'),JSON.stringify({passed,checks,errors,realModelCalls:0,downloads:0},null,2));await browser?.close();await new Promise(resolve=>server.close(resolve));server.closeAllConnections();}

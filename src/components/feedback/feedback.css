@@ -335,7 +335,7 @@ html[data-window-chrome="custom"] {
   color: var(--primary);
 }
 
-.app-notification-picture svg {
+.app-notification-picture svg:not([data-task-motion]) {
   width: 16px;
   height: 16px;
 }

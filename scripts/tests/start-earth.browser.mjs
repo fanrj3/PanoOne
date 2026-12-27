@@ -7,7 +7,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 
-// Real StartView, official controls, canvas algorithm and supplied local video.
+// Real StartView, official controls and pre-dithered local video.
 // Project callbacks are props fixtures; no native files or IPC are changed.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const artifacts = path.join(root, ".integration/start-earth");
@@ -25,16 +25,18 @@ function Fixture(){const[disabled,setDisabled]=useState(false);(window as any)._
 createRoot(document.getElementById('root')!).render(<React.StrictMode><Fixture/></React.StrictMode>);
 `);
 const executablePath = [
+  process.env.PANOON_BROWSER_PATH,
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-].find(existsSync);
+].find(file => file && existsSync(file));
 assert(executablePath, "No installed Chrome or Edge found.");
 const server = await createServer({ root, logLevel: "error", server: { host: "127.0.0.1", port: 1431, strictPort: true, hmr: false,
   fs: { allow: [root, realpathSync(path.join(root, "node_modules"))] } } });
 let browser;
 const results = [], metrics = [], pageErrors = [];
-const canvasMetrics = page => page.evaluate(() => {
-  const canvas = document.querySelector(".start-earth-canvas");
+const mediaMetrics = page => page.evaluate(() => {
+  const canvas = window.__sampleEarth();
   const video = document.querySelector(".start-earth-video");
   const pixels = canvas?.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
   let min = 255, max = 0, opaque = 0;
@@ -60,7 +62,7 @@ const contrastMetrics = page => page.evaluate(() => {
   const luminance = color => color.slice(0, 3).map(v => v / 255)
     .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
     .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
-  const canvas = document.querySelector(".start-earth-canvas"), box=canvas.getBoundingClientRect();
+  const canvas = window.__sampleEarth(), box=document.querySelector(".start-earth-background").getBoundingClientRect();
   const source=canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data;
   const overlay=getComputedStyle(document.querySelector(".start-earth-background"),"::after").backgroundImage;
   const stops=[...overlay.matchAll(/rgba?\([^)]+\)(?:\s+([\d.]+)%?){0,1}/g)].map(match=>({color:rgba(match[0].replace(/\s+[\d.]+%?$/,"")),at:match[1]===undefined?null:Number(match[1])/100}));
@@ -100,9 +102,26 @@ try {
       window.__earthPixelReads = [];
       const original = CanvasRenderingContext2D.prototype.getImageData;
       CanvasRenderingContext2D.prototype.getImageData = function (...args) {
-        // Observe the real processing resolution without changing pixels.
-        if (this.canvas.className !== "start-earth-canvas") window.__earthPixelReads.push([args[2], args[3]]);
+        if (this.canvas.className !== "qa-sample") window.__earthPixelReads.push([args[2], args[3]]);
         return original.apply(this, args);
+      };
+      // Only the test samples pixels. Reproduce object-fit: cover for the
+      // contrast checks without putting a canvas in the application.
+      window.__sampleEarth = () => {
+        const host = document.querySelector(".start-earth-background");
+        const playing = host.dataset.state === "playing";
+        const media = host.querySelector(playing ? "video" : "img");
+        const canvas = document.createElement("canvas");
+        canvas.className = "qa-sample";
+        canvas.width = host.clientWidth;
+        canvas.height = host.clientHeight;
+        const w = playing ? media.videoWidth : media.naturalWidth;
+        const h = playing ? media.videoHeight : media.naturalHeight;
+        const scale = Math.max(canvas.width / w, canvas.height / h);
+        const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(media, (canvas.width - w * scale) / 2, (canvas.height - h * scale) / 2, w * scale, h * scale);
+        return canvas;
       };
     }, startFraction);
     const page = await context.newPage();
@@ -118,26 +137,26 @@ try {
   await page.locator(".start-earth-background").waitFor();
   await page.waitForFunction(() => {
     const video = document.querySelector(".start-earth-video");
-    const canvas = document.querySelector(".start-earth-canvas");
-    return video?.duration > 66 && video.currentTime > 0.2 && !video.paused && canvas?.dataset.ready === "true";
+    return video?.duration > 66 && video.currentTime > 0.2 && !video.paused && getComputedStyle(video).opacity === "1";
   });
   // Since 30a9cf53 earth-loop.mp4 is the 67 s cut of source seconds 36–103 (public/startup/README.md);
   // a random fraction f starts at floor(f * (floor(67 - 5) + 1)) seconds.
-  let sample = await canvasMetrics(page);
+  let sample = await mediaMetrics(page);
   assert(sample.duration >= 66.9 && sample.duration <= 67.1, JSON.stringify(sample));
   assert(sample.time >= 15 && sample.time < 20, JSON.stringify(sample));
   assert.equal(await page.locator('.start-earth-video').getAttribute('src'), '/startup/earth-loop.mp4');
   assert(sample.opaque > 0 && sample.max > sample.min, JSON.stringify(sample));
-  assert(sample.reads.length > 0 && sample.reads.every(([w, h]) => w <= 480 && h <= 480), JSON.stringify(sample.reads));
+  assert.deepEqual(sample.reads, []);
+  assert.equal(await page.locator(".start-earth-background canvas").count(), 0);
   assert.equal(await page.locator(".start-earth-background").getAttribute("aria-hidden"), "true");
   await page.evaluate(() => { const video = document.querySelector(".start-earth-video"); video.currentTime = video.duration - 0.15; });
   await page.waitForFunction(() => {
     const video = document.querySelector(".start-earth-video");
     return video.currentTime > 0 && video.currentTime < 2 && !video.paused;
   });
-  results.push("The packaged 67-second local loop (source seconds 36–103) plays muted behind a nonempty Bayer canvas; pixel reads stay at or below 480px per dimension.");
+  results.push("The local 67-second Bayer loop plays directly without JavaScript pixel readback.");
   results.push("The cropped clip loops natively and contains neither the indistinct source opening nor the final Bilibili outro.");
-  console.log("Local video and bounded Dither sampling passed");
+  console.log("Local compositor playback passed");
   metrics.push({ phase: "playing", ...sample });
 
   const anotherStartup = await makePage({ startFraction: 0.75 });
@@ -145,9 +164,9 @@ try {
   await anotherStartup.page.waitForFunction(() => {
     const video = document.querySelector(".start-earth-video");
     return video?.currentTime >= 47 && !video.seeking && !video.paused
-      && document.querySelector(".start-earth-canvas")?.dataset.ready === "true";
+      && getComputedStyle(video).opacity === "1";
   });
-  const anotherSample = await canvasMetrics(anotherStartup.page);
+  const anotherSample = await mediaMetrics(anotherStartup.page);
   assert(anotherSample.time < 52, JSON.stringify(anotherSample));
   metrics.push({ phase: "another-startup", ...anotherSample });
   await anotherStartup.context.close();
@@ -167,6 +186,8 @@ try {
   const busyContinuedAt = await page.evaluate(() => document.querySelector('.start-earth-video').currentTime);
   assert(busyContinuedAt > busyStartedAt + 0.2, JSON.stringify({ busyStartedAt, busyContinuedAt }));
   assert.equal(await page.evaluate(() => document.querySelector('.start-earth-video').paused), false);
+  assert.deepEqual(await page.evaluate(() => window.__earthPixelReads), []);
+  assert.equal(await page.locator(".start-earth-background").getAttribute("data-state"), "playing");
   await page.screenshot({path:path.join(artifacts,'start-final-middle-26.png')});
   await page.evaluate(()=>window.__earthSetDisabled(false));
   console.log("Final middle-frame screenshot saved");
@@ -181,8 +202,7 @@ try {
     await page.setViewportSize({ width, height });
     console.log("Checking startup",theme,width);
     await page.goto(`${base}?theme=${theme}&language=zh`, { waitUntil: "domcontentloaded" });
-    await page.locator(".start-earth-canvas").waitFor();
-    await page.locator('.start-earth-canvas[data-ready="true"]').waitFor();
+    await page.locator('.start-earth-background[data-state="playing"]').waitFor();
     await page.getByRole("button", { name: "新建项目", exact: true }).waitFor();
     const layout = await page.evaluate(() => {
       const background = document.querySelector(".start-earth-background").getBoundingClientRect();
@@ -227,9 +247,10 @@ try {
 
   const reduced = await makePage({ reducedMotion: "reduce" });
   await reduced.page.goto(base, { waitUntil: "domcontentloaded" });
-  await reduced.page.locator('.start-earth-canvas[data-ready="true"]').waitFor();
+  await reduced.page.locator('.start-earth-background[data-state="poster"] img').evaluate(img => img.decode());
+  assert.equal(await reduced.page.locator('video').getAttribute('src'), null);
   await delay(500);
-  sample = await canvasMetrics(reduced.page);
+  sample = await mediaMetrics(reduced.page);
   assert.equal(sample.paused, true);
   assert(sample.opaque > 0 && sample.max > sample.min, JSON.stringify(sample));
   const stillAt = sample.time;
@@ -244,11 +265,11 @@ try {
 
   const fallback = await makePage({ blockVideo: true });
   await fallback.page.goto(base, { waitUntil: "domcontentloaded" });
-  await fallback.page.locator('.start-earth-canvas[data-ready="true"]').waitFor();
+  await fallback.page.locator('.start-earth-background[data-state="unavailable"] img').evaluate(img => img.decode());
   await fallback.page.getByRole("button", { name: "New project", exact: true }).click();
   assert.equal(await fallback.page.evaluate(() => window.__earthActions.created), 1);
   assert.deepEqual(await fallback.page.evaluate(() => window.__earthActions.errors), []);
-  sample = await canvasMetrics(fallback.page);
+  sample = await mediaMetrics(fallback.page);
   assert(sample.opaque > 0 && sample.max > sample.min, JSON.stringify(sample));
   await fallback.page.screenshot({ path: path.join(artifacts, "start-media-fallback.png") });
   results.push("Unavailable video falls back to a static dithered poster and leaves project actions independent of media failure.");

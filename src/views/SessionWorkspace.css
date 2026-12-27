@@ -290,11 +290,6 @@
   padding: 22px;
 }
 
-.session-project-loading-spinner {
-  color: var(--primary);
-  animation: session-project-spin 1s linear infinite;
-}
-
 .session-project-loading-copy {
   display: grid;
   min-width: 0;
@@ -343,14 +338,6 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-@keyframes session-project-spin {
-  to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .session-project-loading-spinner { animation: none; }
 }
 
 /* Area selection: numbered guidance around the map, live discovery points. */

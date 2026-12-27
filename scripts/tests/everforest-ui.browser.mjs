@@ -186,7 +186,7 @@ async function assertStartSurface(page, { busy = false } = {}) {
     assert(metrics.overlay.background.includes("rgba"), "Busy surface keeps a translucent media scrim");
     assert(metrics.disabled, "StartView disabled prop blocks all underlying project actions");
     assert(metrics.foregroundHits.length > 0 && metrics.foregroundHits.every(Boolean), "Busy surface visually covers the underlying project actions");
-    assert.equal(await page.locator('.start-busy-overlay svg[aria-label="Loading"]').count(), 1, "Busy state renders the imported official Spinner");
+    assert.equal(await page.locator('.start-busy-overlay svg[data-task-motion="reviewing"][aria-hidden="true"]').count(), 1, "Project opening shows a decorative reading indicator");
     assert.equal(await page.getByRole("progressbar", { name: "Opening project…" }).getAttribute("aria-valuenow"), "42");
   }
 }
@@ -342,7 +342,7 @@ try {
   await busyView.screenshot({ path: path.join(artifacts, "start-busy-everforest-620x380.png"), animations: "disabled" });
   await busyView.close();
   results.push("Catppuccin persists across refresh/new windows, Latte forces light toast mode, and switching back restores Everforest dark/hard");
-  results.push("Actual StartBusyOverlay stays in the same native-sized shell with a translucent media scrim, official Spinner/Progress, rounded clipping and visible close control; StartView disabled prop blocks project actions (native IPC/inert not exercised)");
+  results.push("Actual StartBusyOverlay stays in the same native-sized shell with a translucent media scrim, project reading indicator and Progress, rounded clipping and visible close control; StartView disabled prop blocks project actions (native IPC/inert not exercised)");
   await selectToggleOption(modeGroup, "Dark");
   await selectToggleOption(contrastGroup, "Medium");
   for (const [compact, width, height] of [[false, 304, 94], [true, 146, 50]]) {

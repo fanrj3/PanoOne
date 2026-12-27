@@ -5,7 +5,7 @@ import { contrast, generatedCss, palette, semanticTheme } from "../theme/catppuc
 assert.equal(palette.package, "@catppuccin/palette@1.8.0");
 assert.deepEqual(Object.keys(palette.flavors).sort(), ["frappe", "latte", "macchiato", "mocha"]);
 assert.equal(palette.default, "mocha");
-assert.equal(readFileSync(new URL("../../src/themes/catppuccin.css", import.meta.url), "utf8"), generatedCss(), "Generated Catppuccin CSS is stale");
+assert.equal(readFileSync(new URL("../../src/themes/catppuccin.css", import.meta.url), "utf8").replace(/\r\n/g, "\n"), generatedCss(), "Generated Catppuccin CSS is stale");
 const expectedBackgrounds = { latte: "#eff1f5", frappe: "#303446", macchiato: "#24273a", mocha: "#1e1e2e" };
 const results = [];
 for (const [name, flavor] of Object.entries(palette.flavors)) {

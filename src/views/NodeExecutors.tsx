@@ -2,6 +2,7 @@ import { ArrowLeft, Clipboard, Link2, LoaderCircle, MonitorUp, MoreHorizontal, T
 import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { TaskMotion } from "@/components/feedback/TaskMotion";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Locale } from "../i18n";
 import { writeClipboardText } from "../lib/clipboard";
@@ -206,7 +207,7 @@ export function NodeExecutors({ language, port, controllerRunning, onControllerS
         const online = Date.now() - executor.lastSeenAt < offlineAfterMs;
         return <li className="node-peer" data-online={online} key={executor.nodeId}>
           <div className="node-peer-identity">
-            <MonitorUp aria-hidden="true" />
+            {!online && !readError ? <TaskMotion state="offline" size={28} /> : <MonitorUp aria-hidden="true" />}
             <div><strong>{executor.nodeName}</strong><span><i data-online={online} />{online ? labels.online : labels.offline}</span>
               {executor.directive && <span>{labels.directive} · {labels[executor.directive]}</span>}
             </div>

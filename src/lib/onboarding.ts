@@ -146,11 +146,10 @@ export async function createTourProject(language: keyof typeof tourProjectNames)
   const name = tourProjectNames[language] ?? tourProjectNames.en;
   const workspace = await invoke<{ workspaceDir?: unknown }>("metadata_request", {
     request: { action: "session_create", parentDir, name, kind: "project" },
-    waitForIdle: true,
+    waitForIdle: true, stageForLaunch: true,
   });
   const created = typeof workspace?.workspaceDir === "string" && workspace.workspaceDir.trim() ? workspace.workspaceDir : "";
   if (!created) throw new Error("The sample project was not created.");
-  await invoke("stage_project_workspace", { path: created, workspace });
   return created;
 }
 

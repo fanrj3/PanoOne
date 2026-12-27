@@ -163,7 +163,7 @@ try {
       const second = Math.floor(fraction * (Math.floor(video.duration - 5) + 1));
       return video?.currentTime >= second && video.currentTime < second + 5
         && !video.seeking && !video.paused
-        && document.querySelector(".start-earth-canvas")?.dataset.ready === "true";
+        && document.querySelector(".start-earth-background")?.dataset.state === "playing";
     }, fraction, { timeout: 20000 });
     checks.randomStartupPositions.push(await start.evaluate(() => {
       const video = document.querySelector(".start-earth-video");

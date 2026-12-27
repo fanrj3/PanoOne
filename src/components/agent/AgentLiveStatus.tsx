@@ -1,6 +1,7 @@
 import type { Locale } from '@/i18n';
 import type { AgentSession } from '@/lib/agentChat';
 import { AiStatus } from '@/components/ui/ai-status';
+import { TaskMotion } from '@/components/feedback/TaskMotion';
 import { agentToolTitle } from '@/components/agent/AgentToolTrace';
 
 type Copy = [string, string, string, string];
@@ -21,13 +22,13 @@ export function AgentLiveStatus({ session, language }: { session: AgentSession; 
   const live = agentLiveState(session);
   const tool = live.toolId ? session.tools.find(item => item.id === live.toolId) : undefined;
   return <AiStatus
-    className="agent-live-status"
+    className="agent-live-status [&_[data-slot=ai-status-icon]]:size-7"
     state={live.state}
     detail={tool ? agentToolTitle(tool, language) : undefined}
     states={{
       thinking: { label: t(['思考中', 'Thinking', 'Pensando', '考え中']) },
-      researching: { label: t(['调用工具', 'Using a tool', 'Usando una herramienta', 'ツールを使用中']) },
-      writing: { label: t(['正在回复', 'Writing', 'Escribiendo', '返信中']) },
+      researching: { icon: <TaskMotion state="delegating" size={28} />, label: t(['调用工具', 'Using a tool', 'Usando una herramienta', 'ツールを使用中']) },
+      writing: { icon: <TaskMotion state="writing" size={28} />, label: t(['正在回复', 'Writing', 'Escribiendo', '返信中']) },
     }}
   />;
 }

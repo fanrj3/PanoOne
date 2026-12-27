@@ -565,6 +565,7 @@ try {
   await page.evaluate(() => { window.__treeFixture.saveMode = "pending"; });
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "Saving…", exact: true }).waitFor();
+  await preview.locator('[data-task-motion="saving"]').waitFor();
   await preview.locator('[data-slot="dialog-close"]').click();
   assert.equal(await preview.isVisible(), true);
   assert.equal(await alert.isVisible(), false);
@@ -572,6 +573,7 @@ try {
   await page.getByRole("button", { name: "Save", exact: true }).waitFor();
   const savedStatus = preview.getByRole("status").filter({hasText:"Saved"});
   await savedStatus.waitFor();
+  assert.equal(await preview.locator('[data-task-motion="saving"]').count(), 0);
   await editor.fill("later unsaved edit");
   await savedStatus.waitFor({state:"hidden"});
   assert(!/saved/i.test((await preview.getByRole("status").allTextContents()).join(" ")), "A later edit clears the previous save acknowledgement");
@@ -666,6 +668,7 @@ try {
     await notesFile.click();
     await page.waitForFunction(() => typeof window.__treeFixture.finishRead === "function");
     await page.evaluate(() => { window.__staleReadCompletion = window.__treeFixture.finishRead; });
+    await preview.locator('[data-task-motion="reviewing"]').waitFor();
     await page.waitForFunction(() => document.activeElement === document.querySelector(".project-tree-preview-body"));
     await page.keyboard.press("Escape");
     await preview.waitFor({state:"hidden"});

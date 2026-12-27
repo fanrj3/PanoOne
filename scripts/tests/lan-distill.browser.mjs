@@ -10,8 +10,9 @@ mkdirSync(output, { recursive: true });
 const fixture = path.join(output, "fixture.tsx");
 writeFileSync(fixture, `
 import React,{useState} from 'react';import{createRoot}from'react-dom/client';
+import { NotificationStack } from '../../src/components/feedback/NotificationStack';
 import{AppThemeProvider}from'../../src/components/AppThemeProvider';import{WorkersView}from'../../src/views/WorkersView';import zh from'../../src/i18n/locales/zh.json';import'../../src/styles.css';
-function Fixture(){const[visible,setVisible]=useState(true);const[setup,setSetup]=useState({controllerPort:28787,pairingCode:'123456',nodeMode:'controller',controllerUrl:'',nodeName:'研究电脑',maxWorkers:4,proxyPort:null,storageMode:'upload-back',outputDir:'',pairedControllers:[],storageValidation:null});window.__setup=setup;window.__setNodeVisible=setVisible;return <AppThemeProvider><main style={{padding:20,minHeight:'100vh',maxWidth:820,margin:'auto'}}>{visible&&<WorkersView language="zh" workersSetup={setup} onSetWorkersSetup={setSetup} distributedWorkersSupported={false} workersUnitLabel="并发" workersLabels={zh.workers} onShowToast={()=>{}} onShowError={error=>window.__errors.push(String(error))}/>}</main></AppThemeProvider>}createRoot(document.getElementById('root')).render(<Fixture/>);
+function Fixture(){const[visible,setVisible]=useState(true);const[setup,setSetup]=useState({controllerPort:28787,pairingCode:'123456',nodeMode:'controller',controllerUrl:'',nodeName:'研究电脑',maxWorkers:4,proxyPort:null,storageMode:'upload-back',outputDir:'',pairedControllers:[],storageValidation:null});window.__setup=setup;window.__setNodeVisible=setVisible;return <AppThemeProvider><NotificationStack labels={zh.notifications} language="zh"/><main style={{padding:20,minHeight:'100vh',maxWidth:820,margin:'auto'}}>{visible&&<WorkersView language="zh" workersSetup={setup} onSetWorkersSetup={setSetup} distributedWorkersSupported={false} workersUnitLabel="并发" workersLabels={zh.workers} onShowToast={()=>{}} onShowError={error=>window.__errors.push(String(error))}/>}</main></AppThemeProvider>}createRoot(document.getElementById('root')).render(<Fixture/>);
 `);
 const html = path.join(output, "index.html");
 writeFileSync(html, '<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"></head><body><div id="root"></div><script type="module" src="/'+path.relative(process.cwd(),fixture).replaceAll("\\", "/")+'"></script></body></html>');
@@ -30,7 +31,8 @@ try {
     export const isTauri=()=>true;
     export async function invoke(command,args={}){const q=window.__lan;q.calls.push({command,args});
       const worker={nodeId:'node-1',name:'研究电脑',version:'0.6.4',state:q.workerPaused?'paused':'running',pauseRequested:q.workerPaused,controlUpdatedAtMillis:1,online:true,heartbeatAgeMillis:400,connection:{status:'online',heartbeatAgeMillis:400},capacity:{maxWorkers:4},current:{jobId:'job-1',taskId:'task-1',panoid:'pano-1'},metrics:{bytesPerSecond:q.workerPaused?0:1572864,activeBytesPerSecond:q.workerPaused?0:1572864,imagesPerMinute:q.workerPaused?0:8,success:24,failed:1,totalBytes:52428800,lastHeartbeatMillis:Date.now()}};
-      const connection={serverUrl:'http://192.168.1.20:8787',nodeId:'node-1',nodeName:q.workerName||'研究电脑',controllerId:'controller-1',connectionState:'connected',pid:2,startedAtMillis:1,command:''};
+      if(q.workerStatus){worker.connection.status=q.workerStatus;worker.online=q.workerStatus==='online';}
+      const connection={serverUrl:'http://192.168.1.20:8787',nodeId:'node-1',nodeName:q.workerName||'研究电脑',controllerId:'controller-1',connectionState:q.connectionState||'connected',pid:2,startedAtMillis:1,command:''};
       const runtime={controllerRunning:q.running,lanSharingEnabled:q.lanSharingEnabled,controllerManaged:q.controllerManaged,controllerPid:q.running?1:null,controllerStartedAtMillis:1,controllerCommand:'',workerRunning:q.connected,workerPid:q.connected?2:null,workerStartedAtMillis:null,workerCommand:'',lanUrls:['http://192.168.1.8:28787'],workers:q.connected?[connection]:[]};
       const job={jobId:'job-1',state:'running',progress:{total:60,completed:24,failed:1,percent:42,etaMillis:180000},options:{name:'研究区影像'}};
       if(command==='get_node_runtime_status')return runtime;
@@ -42,6 +44,7 @@ try {
         if(q.pendingPair)await q.pendingPair;
         if(q.pairDelayMs)await new Promise(resolve=>setTimeout(resolve,q.pairDelayMs));q.completedPairs=(q.completedPairs||0)+1;const success=String(args.pairingCode)==='654321'||(String(args.pairingCode)==='000007'&&(Boolean(args.serverUrl)||q.allowDiscovery));return{ok:success,serverUrl:success?'http://192.168.1.20:8787':'',controllerId:'controller-1',controllerName:'研究主控',protocolVersion:'p3.2',latencyMs:5,discoveryMethod:args.serverUrl?'manual':'lan',message:success?'':q.failureMessage||'局域网发现超时，请检查网络后重试。',diagnostics:[{stage:'discovery',status:success?'passed':'failed',message:success?'已发现主控':'局域网发现超时：检查同一网络与 UDP 防火墙。'},{stage:'identity',status:success?'passed':'pending',message:success?'身份已验证':'等待主控地址。'},{stage:'protocol',status:success?'passed':'pending',message:success?'协议兼容':'尚未检查协议。'}]};}
       if(command==='start_worker_node'){if(q.lanSharingEnabled)throw Error('Close LAN first');q.connected=true;q.workerName=args.request.nodeName;return{runtime:{...runtime,workerRunning:true,workers:[{...connection,nodeName:q.workerName}]},channel:null};}
+      if(command==='get_distributed_workers'&&q.readFailed)throw new Error('Worker status unavailable');
       if(command==='get_distributed_workers'){const present=String(args.serverUrl).includes('192.168.1.20')||q.controllerHasWorker;return{workers:present?[worker]:[],summary:{total:present?1:0,online:present?1:0,running:present&&!q.workerPaused?1:0,paused:present&&q.workerPaused?1:0},compatibility:{workerControl:{pauseResume:true,pauseMode:'graceful'}},serverTimeMillis:Date.now()};}
       if(command==='get_distributed_jobs')return{jobs:String(args.serverUrl).includes('192.168.1.20')||q.controllerHasWorker?[job]:[]};
       if(command==='set_distributed_worker_paused'){q.workerPaused=Boolean(args.paused);return{changed:true,worker:{...worker,pauseRequested:q.workerPaused,state:q.workerPaused?'paused':'running',metrics:{...worker.metrics,bytesPerSecond:q.workerPaused?0:1572864,activeBytesPerSecond:q.workerPaused?0:1572864}},controller:{action:args.paused?'pause':'resume'},serverTimeMillis:Date.now()};}
@@ -52,7 +55,7 @@ try {
         if(args.path==='/v2/nodes/pairing')return{status:200,body:pairing};
         if(args.path==='/v2/nodes/pairing/open'){q.p4Open=true;return{status:200,body:{...pairing,open:true,code:'000089',joinUrl,localOnly:true}};}
         if(args.path==='/v2/nodes/pairing/close'){q.p4Open=false;return{status:200,body:{open:false}};}
-        if(args.path==='/v2/nodes/executors')return{status:200,body:{executors:q.p4Registered?[{nodeId:'p4-1',nodeName:'测试执行器',concurrency:4,activeLeases:['lease-1'],lastSeenAt:Date.now(),directive:q.p4Directive}]:[]}};
+        if(args.path==='/v2/nodes/executors')return{status:200,body:{executors:q.p4Registered?[{nodeId:'p4-1',nodeName:'测试执行器',concurrency:4,activeLeases:['lease-1'],lastSeenAt:Date.now()-(q.p4Age||0),directive:q.p4Directive}]:[]}};
         if(args.path.startsWith('/v2/nodes/executors/p4-1/')){
           if(q.directiveFails)return{status:404,body:{error:{code:'executor_not_registered',message:'Executor unavailable'}}};
           q.p4Directive=args.path.split('/').pop();
@@ -127,6 +130,29 @@ try {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByRole('button',{name:'确认并开启',exact:true}).click();
   await page.getByText('让另一台设备输入此配对码',{exact:true}).waitFor();
+  await page.locator('.node-waiting [data-task-motion="pairing"]').waitFor();
+  const pairing = page.locator('.node-waiting [data-task-motion="pairing"]');
+  assert.equal(await pairing.evaluate(icon => icon.getAnimations({subtree:true}).length),0);
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const orbit = await pairing.evaluate(icon => {
+    const animations = icon.getAnimations({subtree:true});
+    const period = animations.find(a => a.animationName === "task-pair-orbit").effect.getTiming().duration;
+    animations.forEach(a => a.pause());
+    const at = time => {
+      animations.forEach(a => { a.currentTime = time; });
+      return [...icon.querySelectorAll('circle')].map(circle => {
+        const point = new DOMPoint(circle.cx.baseVal.value,circle.cy.baseVal.value).matrixTransform(circle.getCTM());
+        return [point.x,point.y];
+      });
+    };
+    return [at(0), at(period/2), at(period-1), at(period+1)];
+  });
+  assert(orbit[0][0][0] < orbit[0][1][0] && orbit[1][0][0] > orbit[1][1][0], 'Pairing exchanges both positions');
+  for (const i of [0,1]) {
+    const [x,y] = orbit[2][i], [nextX,nextY] = orbit[3][i];
+    assert(Math.hypot(nextX-x,nextY-y) < .1, 'Each dot closes its own orbit without a jump');
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
   assert.equal(await page.locator('.node-code-display span').count(),6,'Controller exposes six code digits');
   assert.equal(await page.evaluate(()=>window.__lan.calls.filter(call=>call.command==='ensure_local_service').length),1);
   assert.equal(await page.evaluate(()=>window.__lan.calls.filter(call=>call.command==='get_local_controller_pairing').length),1);
@@ -134,6 +160,67 @@ try {
   assert.equal(await page.locator('.node-code-display').innerText(),'0\n0\n0\n1\n2\n3');
   assert.deepEqual(await page.evaluate(()=>window.__lan.calls.find(call=>call.command==='ensure_local_service').args),{controllerPort:28787,pairingCode:null,proxyPort:null,controllerName:"PanoOne Controller"});
   await capture('controller');
+  // Trigger the same refresh used when the desktop window becomes visible.
+  const refreshNodes = patch => page.evaluate(changes => {
+    Object.assign(window.__lan, changes);
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, patch);
+  const offline = '[data-task-motion="offline"]';
+  const workerRow = page.locator('.node-peer');
+  const banner = page.locator('.app-notification-card');
+  await refreshNodes({controllerHasWorker:true});
+  await workerRow.locator('i[data-online=true]').waitFor();
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await refreshNodes({workerStatus:'offline'});
+  await workerRow.getByText('已离线').waitFor();
+  const signal = workerRow.locator(offline);
+  assert.equal(await signal.getAttribute('aria-hidden'),'true');
+  await banner.locator(offline + ':has(.task-offline-mark)').waitFor();
+  const originalSignal = await signal.elementHandle();
+  const phases = await signal.evaluate(icon => {
+    const animations = icon.getAnimations({subtree:true});
+    const core = icon.querySelector('.task-offline-core');
+    const ring = icon.querySelector('.task-offline-ring');
+    const mark = icon.querySelector('.task-offline-mark');
+    function sample() {
+      return {
+        core: Number(getComputedStyle(core).opacity),
+        mark: Number(getComputedStyle(mark).opacity),
+        ring: Number(getComputedStyle(ring).opacity),
+        width: mark.getBoundingClientRect().width,
+      };
+    }
+    const at = fraction => {
+      for (const a of animations) {
+        a.pause();
+        a.currentTime = a.effect.getTiming().duration * fraction;
+      }
+      return sample();
+    };
+    const start = at(0), middle = at(.5), last = at(.999);
+    animations.forEach(a => a.finish());
+    return {start, middle, last, settled:sample()};
+  });
+  assert.equal(phases.start.core, 1);
+  assert.equal(phases.middle.mark, 0);
+  assert(phases.middle.ring < phases.settled.ring);
+  assert.equal(phases.settled.core, 0);
+  assert.equal(phases.settled.mark, 1);
+  assert(phases.settled.width > 0 && Math.abs(phases.last.width - phases.settled.width) < .05,
+    'The final frame matches the resting offline glyph');
+  await refreshNodes({});
+  await settleAppearance();
+  assert(await originalSignal.evaluate(node=>node.isConnected),'Polling must keep the original offline icon');
+  assert.equal(await signal.evaluate(node=>node.getAnimations({subtree:true}).length),0,'Offline settles after one play');
+  await refreshNodes({workerStatus:'online'});
+  await workerRow.locator('i[data-online=true]').waitFor();
+  assert.equal(await page.locator(offline).count(),0,'Reconnection clears the row and warning');
+  await refreshNodes({workerStatus:'left'});
+  await workerRow.getByText('已退出').waitFor();
+  assert.equal(await page.locator(offline).count(),0,'An intentional exit is distinct from a lost connection');
+  await refreshNodes({controllerHasWorker:false,workerStatus:'online'});
+  await page.locator('.node-waiting').waitFor();
+  await page.emulateMedia({reducedMotion:'reduce'});
   assert.equal(await page.getByRole('button',{name:'返回',exact:true}).count(),0,'An open LAN room cannot return to role selection');
   assert.equal(await entries.count(),0,'An open LAN room must not expose join-self entry');
   await page.evaluate(()=>window.__setNodeVisible(false));
@@ -165,6 +252,7 @@ try {
   assert.equal(await page.evaluate(()=>window.__lan.calls.some(call=>call.command==='pair_lan_controller')),false,'An incomplete code must not start discovery');
   await page.keyboard.type('1');
   await page.locator('.node-stage[data-stage="checking"]').waitFor();
+  await page.locator('.node-pair-steps [data-status="active"] [data-task-motion="pairing"]').waitFor();
   assert.equal(await page.locator('[data-slot="otp-input-slot"]:disabled').count(),6,'Discovery locks all six slots');
   await page.keyboard.type('01');
   assert.deepEqual(await page.evaluate(()=>window.__lan.calls.filter(call=>call.command==='pair_lan_controller').map(call=>call.args.pairingCode)),['654321'],'Further typing must not restart discovery');
@@ -175,6 +263,7 @@ try {
   assert.equal(await page.getByLabel('工作节点名称',{exact:true}).evaluate(element => document.activeElement === element),true,'Name field should receive focus after pairing');
   assert.equal(await page.evaluate(()=>window.__lan.calls.filter(call=>call.command==='start_worker_node').length),0,'Worker process waits for naming confirmation');
   assert.equal(await page.locator('.node-pair-steps li[data-status="done"]').count(),3);
+  assert.equal(await page.locator('.node-pair-steps [data-task-motion]').count(),0);
   await capture('worker-name');
   await page.getByLabel('工作节点名称',{exact:true}).fill('东区 Worker');
   await page.getByRole('button',{name:'确认并连接',exact:true}).click();
@@ -184,6 +273,16 @@ try {
   assert((await page.locator('.node-contribution').innerText()).includes('1.5 MB/s'));
   assert((await page.locator('.node-contribution').innerText()).includes('24影像'));
   await capture('worker-contribution');
+  const contribution = page.locator('.node-contribution-heading');
+  await refreshNodes({readFailed:true});
+  await page.getByText('Worker status unavailable').waitFor();
+  assert.equal(await contribution.locator(offline).count(),0,'A failed read alone is not a disconnect');
+  await refreshNodes({connectionState:'reconnecting'});
+  await contribution.locator(offline).waitFor();
+  assert((await contribution.innerText()).includes('正在重连'));
+  await refreshNodes({connectionState:'connected',readFailed:false});
+  await contribution.locator('i[data-online=true]').waitFor();
+  assert.equal(await contribution.locator(offline).count(),0);
   assert.equal(await page.getByRole('button',{name:'返回',exact:true}).count(),0,'A connected Worker must stay in its room until disconnected');
   await page.evaluate(()=>window.__setNodeVisible(false));
   await page.locator('.node-stage').waitFor({state:'detached'});
@@ -289,7 +388,7 @@ try {
   await page.evaluate(()=>{window.__lan.pairDelayMs=600;window.__lan.allowDiscovery=true;});
   await context.grantPermissions(['clipboard-read','clipboard-write']);
   await page.evaluate(()=>navigator.clipboard.writeText('000007'));
-  await page.keyboard.press('Control+V');
+  await page.keyboard.press('ControlOrMeta+V');
   await page.locator('.node-stage[data-stage="checking"]').waitFor();
   await page.getByRole('button',{name:'返回',exact:true}).click();
   await page.waitForFunction(()=>window.__lan.completedPairs===1);
@@ -321,6 +420,13 @@ try {
   await p4.getByText("到期时间").waitFor();
   await p4.getByText("测试执行器").waitFor();
   await capture("p4-executors");
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await refreshNodes({p4Age:46000});
+  await p4.getByText('离线',{exact:true}).waitFor();
+  assert.equal(await p4.locator(offline).evaluate(node=>node.getAnimations({subtree:true}).length),0);
+  await refreshNodes({p4Age:0});
+  await p4.getByText('在线',{exact:true}).waitFor();
+  assert.equal(await p4.locator(offline).count(),0);
   await p4.getByRole("button", { name: "关闭配对窗口" }).click();
   await p4.getByText("000089", { exact: true }).waitFor({ state: "hidden" });
   const menu = p4.getByRole("button", { name: "管理执行器 · 测试执行器" });

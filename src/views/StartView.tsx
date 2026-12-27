@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Progress } from "@/components/ui/progress";
-import { Spinner } from "@/components/ui/spinner";
+import { TaskMotion } from "@/components/feedback/TaskMotion";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -60,14 +60,14 @@ function formatElapsedSeconds(seconds: number) {
 }
 
 /** Busy overlay shown while the sidecar creates or inspects a project. */
-export function StartBusyOverlay({ label, detail, elapsedSeconds, progress, project }: { label: string; detail?: string; elapsedSeconds?: number; progress?: { completed: number; total: number } | null; project?: { name: string; path: string } | null }) {
+export function StartBusyOverlay({ operation = "open", label, detail, elapsedSeconds, progress, project }: { operation?: "create" | "open"; label: string; detail?: string; elapsedSeconds?: number; progress?: { completed: number; total: number } | null; project?: { name: string; path: string } | null }) {
   const statusRef = useRef<HTMLDivElement>(null);
   useEffect(() => { statusRef.current?.focus({ preventScroll: true }); }, []);
   return (
     <div className="start-busy-overlay" ref={statusRef} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true">
       <Card className="start-busy-card" size="sm">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Spinner className="motion-reduce:animate-none" aria-hidden="true" />{label}</CardTitle>
+          <CardTitle className="flex items-center gap-2"><TaskMotion state={operation === "create" ? "creating" : "reviewing"} size={30} className="text-primary" />{label}</CardTitle>
           {project && <CardDescription className="start-busy-project">
             <span className="start-busy-project-name text-base font-medium text-foreground" style={{ viewTransitionName: "start-project-name" }}>{project.name}</span>
             <span className="start-busy-project-path" title={project.path} style={{ viewTransitionName: "start-project-path" }}>{project.path}</span>

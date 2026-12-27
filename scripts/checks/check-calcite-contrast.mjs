@@ -5,7 +5,7 @@ import { compositeSurface, contrast, generatedCss, palette, semanticTheme } from
 assert.equal(palette.source, "https://developers.arcgis.com/calcite-design-system/foundations/colors/");
 assert.equal(palette.sourceLicense, "Esri Master License Agreement (MLA)");
 assert.deepEqual(Object.keys(palette.variants).sort(), ["dark", "light"]);
-assert.equal(readFileSync(new URL("../../src/themes/calcite.css", import.meta.url), "utf8"), generatedCss(), "Generated Calcite CSS is stale");
+assert.equal(readFileSync(new URL("../../src/themes/calcite.css", import.meta.url), "utf8").replace(/\r\n/g, "\n"), generatedCss(), "Generated Calcite CSS is stale");
 const expected = {
   light: ["#F7F7F7", "#FFFFFF", "#F2F2F2", "#EBEBEB", "#007AC2"],
   dark: ["#212121", "#2B2B2B", "#363636", "#404040", "#009AF2"],

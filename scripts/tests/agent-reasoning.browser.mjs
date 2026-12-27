@@ -59,7 +59,17 @@ try{
  await page.getByText('首次连接耗时较长，可停止后重试。',{exact:true}).waitFor();
  assert.equal(await page.getByRole('combobox',{name:'选择推理等级',exact:true}).isDisabled(),true);
  await page.evaluate(id=>window.__agentQA.patch(id,{status:'running'}),id);await page.locator('[data-agent-preparation]').waitFor({state:'hidden'});
+ await page.evaluate(id=>window.__agentQA.patch(id,{tools:[{id:'tool',name:'panoon_status',status:'running',createdAt:Date.now()}]}),id);
+ await page.locator('.agent-live-status [data-task-motion="delegating"]').waitFor();
+ assert.equal(await page.locator('.agent-typing-matrix').count(),0,'Live status replaces the duplicate waiting animation');
+ await page.evaluate(id=>{
+   const session=window.__agentQA.sessions.find(item=>item.id===id);
+   session.messages.at(-1).text='项目已检查';
+   window.__agentQA.patch(id,{tools:[]});
+ },id);
+ await page.locator('.agent-live-status [data-task-motion="writing"]').waitFor();
  await page.evaluate(id=>window.__agentQA.finish(id,'项目已检查。'),id);await page.getByRole('button',{name:'发送消息',exact:true}).waitFor();
+ await page.locator('.agent-live-status [data-task-motion]').waitFor({state:'detached'});
  record('Send immediately explains preparation, selected effort reaches create, slow native connection remains stoppable and status clears on actual activity');
  await page.locator('#agent-draft').fill('下一条未发送草稿');await page.evaluate(()=>window.__agentQA.reasoningError='fixture_error');
  await page.getByRole('combobox',{name:'选择推理等级',exact:true}).click();await page.getByRole('option',{name:'低',exact:true}).click();await page.getByText('推理等级未更换，请重试。',{exact:true}).waitFor();

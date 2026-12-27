@@ -4,7 +4,7 @@ import { contrast, generatedCss, palette, semanticTheme } from "../theme/everfor
 
 assert.equal(Object.keys(palette.variants).length, 6, "Everforest must have six variants");
 assert.equal(palette.default, "dark-medium", "New installations use the upstream default");
-assert.equal(readFileSync(new URL("../../src/themes/everforest.css", import.meta.url), "utf8"), generatedCss(), "Generated CSS is stale; run node scripts/theme/generate-everforest.mjs");
+assert.equal(readFileSync(new URL("../../src/themes/everforest.css", import.meta.url), "utf8").replace(/\r\n/g, "\n"), generatedCss(), "Generated CSS is stale; run node scripts/theme/generate-everforest.mjs");
 
 const results = [];
 for (const [name, variant] of Object.entries(palette.variants)) {

@@ -18,17 +18,17 @@
   pointer-events: none;
 }
 
-.start-earth-poster, .start-earth-video, .start-earth-canvas {
+.start-earth-poster, .start-earth-video {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  image-rendering: pixelated;
 }
 
 .start-earth-video { opacity: 0; }
-.start-earth-canvas { image-rendering: pixelated; }
-.start-earth-canvas:not([data-ready="true"]) { opacity: 0; }
+.start-earth-background[data-state="playing"] .start-earth-video { opacity: 1; }
 
 /* A dark scrim preserves the video's blue/green colors. The upper region
    supports transparent white branding; the lower earth keeps more light. */

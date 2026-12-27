@@ -34,7 +34,14 @@ pub(crate) fn metadata_start_stage(action: &str) -> &'static str {
 
 #[cfg(feature = "desktop")]
 #[tauri::command]
-pub(crate) async fn metadata_request(request: Value, wait_for_idle: Option<bool>, state: tauri::State<'_, MetadataState>) -> Result<Value, String> {
+pub(crate) async fn metadata_request(
+    request: Value,
+    wait_for_idle: Option<bool>,
+    stage_for_launch: Option<bool>,
+    state: tauri::State<'_, MetadataState>,
+) -> Result<Value, String> {
+    let stage_workspace = stage_for_launch.unwrap_or(false)
+        && matches!(request["action"].as_str(), Some("session_open" | "session_create"));
     if request["action"] == "operations" {
         return metadata::run_metadata(request, &AtomicBool::new(false), |_| {}).await
             .map_err(crate::observability::event::render_error);
@@ -47,8 +54,23 @@ pub(crate) async fn metadata_request(request: Value, wait_for_idle: Option<bool>
     *state.progress.lock().unwrap() = serde_json::json!({"stage": stage, "operationId": request["operationId"]});
     let result = metadata::run_metadata(request, &state.cancel, |event| {
         *state.progress.lock().unwrap() = event;
-    }).await;
-    result.map_err(crate::observability::event::render_error)
+    }).await.map_err(crate::observability::event::render_error)?;
+    if stage_workspace {
+        return stage_launch_result(result);
+    }
+    Ok(result)
+}
+
+// Keep rows and map points in Rust until the workbench takes them. Passing
+// them through the startup WebView twice stalls the loading animation.
+#[cfg(feature = "desktop")]
+fn stage_launch_result(workspace: Value) -> Result<Value, String> {
+    let path = workspace["workspaceDir"].as_str()
+        .filter(|path| !path.trim().is_empty())
+        .ok_or_else(|| "项目路径不可用".to_string())?
+        .to_owned();
+    stage_project_workspace(path.clone(), workspace)?;
+    Ok(serde_json::json!({ "workspaceDir": path }))
 }
 
 #[cfg(feature = "desktop")]
@@ -81,4 +103,24 @@ pub(crate) fn metadata_progress(state: tauri::State<'_, MetadataState>) -> Value
 #[tauri::command]
 pub(crate) fn cancel_metadata(state: tauri::State<'_, MetadataState>) {
     state.cancel.store(true, Ordering::SeqCst);
+}
+
+#[cfg(all(test, feature = "desktop"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn launch_returns_only_the_directory_and_hands_off_the_workspace_once() {
+        let workspace = serde_json::json!({
+            "workspaceDir": "/Projects/滨江 2",
+            "rows": [{"id": 42}],
+            "points": [[121.5, 31.2]]
+        });
+        let reply = stage_launch_result(workspace.clone()).unwrap();
+        assert_eq!(reply, serde_json::json!({"workspaceDir": "/Projects/滨江 2"}));
+        assert!(stage_launch_result(serde_json::json!({})).is_err());
+        assert!(take_project_workspace("/Projects/滨江".into()).is_none());
+        assert_eq!(take_project_workspace("/Projects/滨江 2/".into()), Some(workspace));
+        assert!(take_project_workspace("/Projects/滨江 2".into()).is_none());
+    }
 }

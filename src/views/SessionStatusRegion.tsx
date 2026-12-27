@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
-import { Check, ChevronDown, FileInput, FolderKanban, FolderOpen, LoaderCircle, Plus } from "lucide-react";
+import { Check, ChevronDown, FileInput, FolderKanban, FolderOpen, Plus } from "lucide-react";
 import { PressBusyIcon } from "../components/feedback/LoadingStates";
+import { TaskMotion } from "@/components/feedback/TaskMotion";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Badge } from "@/components/ui/badge";
@@ -47,6 +48,17 @@ export type SessionStatusRegionProps = {
   etaSeconds: number | null;
 };
 
+function metadataMotion(stage?: string) {
+  switch (stage) {
+    case "queued": return "queued";
+    case "planning": case "processing_metadata": case "building_metadata_index":
+    case "process": case "session_process": return "sorting";
+    case "checking_journal": case "restoring_metadata": case "import": return "reviewing";
+    case "finalizing_metadata": case "saving_metadata": case "record_download":
+    case "session_record_download": case "cancelling": return "saving";
+  }
+}
+
 export function SessionStatusRegion(props: SessionStatusRegionProps) {
   const {
     text,
@@ -77,11 +89,12 @@ export function SessionStatusRegion(props: SessionStatusRegionProps) {
   const displayStage = progress.stage === "checking_journal" ? progress.stage
     : ["queued", "cancelling", "cancelled", "interrupted", "stop_failed", "failed"].includes(progress.state || "")
       ? progress.state : progress.stage;
+  const motion = metadataMotion(displayStage);
   return (
     <>
       {/* Only the stage line is a live region: the elapsed timer ticks every second and must not be re-read. */}
       {projectLoad && <Card className="session-project-loading">
-        <LoaderCircle className="session-project-loading-spinner" size={28} aria-hidden="true" />
+        <TaskMotion state="reviewing" size={38} className="text-primary" />
         <div className="session-project-loading-copy">
           <strong>{text("正在打开项目…", "Opening project…", "Abriendo el proyecto…", "プロジェクトを開いています…")}</strong>
           <span>{projectLoad.name}</span>
@@ -137,7 +150,9 @@ export function SessionStatusRegion(props: SessionStatusRegionProps) {
       {downloadNotice && <Alert className="session-download-notice" role="status"><AlertDescription>{downloadNotice}</AlertDescription></Alert>}
       {/* The stage is announced when it changes; counts, rate, ETA and the timer update on every poll and stay out of the live region. */}
       {metadataPending && <Card size="sm" className="session-progress">
-        <div className="session-heading"><span><span role="status">{progressLabel(displayStage)}</span>
+        <div className="session-heading"><span>
+          {motion && <TaskMotion state={motion} size={26} className="mr-1.5 inline-block align-middle text-primary" />}
+          <span role="status">{progressLabel(displayStage)}</span>
           {progress.state === "queued" && typeof progress.queue?.position === "number" && <> · {text("前面等待的任务", "Tasks ahead", "Tareas por delante", "先に待っているタスク")}: {progress.queue.position}</>}
           {progress.stage === "planning" && progress.state !== "queued" && typeof progress.planning?.processedCandidates === "number" && <> · {text("已处理候选位置", "Candidate locations processed", "Ubicaciones candidatas procesadas", "処理済みの候補地点")}: {progress.planning.processedCandidates}{progress.planning.totalCandidates ? ` / ${progress.planning.totalCandidates}` : ""}</>}
           {progress.step ? ` · ${progress.stepIndex ? `${progress.stepIndex}/${progress.stepTotal ?? progress.total ?? "?"} ` : ""}${progressStepLabel(progress.step)}` : ""}

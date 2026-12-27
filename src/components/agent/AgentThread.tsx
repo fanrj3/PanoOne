@@ -180,9 +180,13 @@ export const AgentThread = memo(function AgentThread({ messages, material, busy,
   const spoken = useRef<SpeechSynthesisUtterance | null>(null);
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
   const departingIds = new Set(departures.map(item => item.message.id));
-  const visible = messages.filter(message => !departingIds.has(message.id));
-  const showPending = busy && !visible.some(message => message.role === "assistant" && message.status === "streaming");
-  const layoutKey = visible.map(message => `${message.id}:${message.text.length}:${message.status}`).join("|") + `:${showPending}:${busy && !!status}:${departures.length}`;
+  // The live status already covers the wait for the first token. Keep the
+  // typing matrix for threads without a status line.
+  const liveStatus = busy && !!status;
+  const visible = messages.filter(message => !departingIds.has(message.id)
+    && !(liveStatus && message.role === "assistant" && message.status === "streaming" && !message.text && !message.attachments?.length));
+  const showPending = busy && !liveStatus && !visible.some(message => message.role === "assistant" && message.status === "streaming");
+  const layoutKey = visible.map(message => `${message.id}:${message.text.length}:${message.status}`).join("|") + `:${showPending}:${liveStatus}:${departures.length}`;
 
   const syncLayout = useCallback(() => {
     const host = scrollViewport.current;
@@ -291,7 +295,7 @@ export const AgentThread = memo(function AgentThread({ messages, material, busy,
           {visible.length === 0 && !busy ? <Empty className="agent-thread-empty"><EmptyHeader><EmptyMedia variant="icon"><MessageSquare aria-hidden="true" /></EmptyMedia><EmptyTitle>{labels.empty}</EmptyTitle><EmptyDescription>{labels.description}</EmptyDescription></EmptyHeader></Empty> : null}
           {visible.map((message, index) => <Fragment key={message.id}>{renderMessage(message, groupAt(visible, index))}{renderProcess?.(message)}</Fragment>)}
           {showPending ? <div className="agent-message-row agent-standalone-pending" data-role="assistant" data-agent-row="__agent-pending"><AgentTypingMatrix material={material} label={labels.typing} /></div> : null}
-          {busy && status ? <div className="agent-message-row agent-live-status-row" data-role="assistant" data-agent-row="__agent-status">{status}</div> : null}
+          {liveStatus ? <div className="agent-message-row agent-live-status-row" data-role="assistant" data-agent-row="__agent-status">{status}</div> : null}
           {departures.map(item => renderMessage(item.message, item.group, item))}
         </div>
       </ScrollArea>

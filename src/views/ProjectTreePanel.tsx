@@ -23,7 +23,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
+import { TaskMotion } from "@/components/feedback/TaskMotion";
 import { BandSkeleton, BusyIcon, TurningIcon } from "../components/feedback/LoadingStates";
 import { useDelayedFlag } from "../hooks/useDelayedFlag";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -570,7 +570,7 @@ export function ProjectTreePanel({ rootDir, text, hidden, refreshKey = "", initi
               </DialogDescription>
             </DialogHeader>
             <div className="project-tree-preview-body" id={`${previewId}-body`} tabIndex={-1} aria-busy={preview.phase === "loading" || (preview.phase === "text" && preview.saving)}>
-            {preview.phase === "loading" && previewLoadingShown ? <div className="project-tree-preview-loading" role="status"><Spinner aria-hidden="true" /><span>{text("正在读取文件…", "Reading file…", "Leyendo archivo…", "ファイルを読み込み中…")}</span></div> : null}
+            {preview.phase === "loading" && previewLoadingShown ? <div className="project-tree-preview-loading" role="status"><TaskMotion state="reviewing" size={26} /><span>{text("正在读取文件…", "Reading file…", "Leyendo archivo…", "ファイルを読み込み中…")}</span></div> : null}
             {preview.phase === "text" ? (
               <>
                 <div className="project-tree-preview-toolbar">
@@ -661,7 +661,7 @@ export function ProjectTreePanel({ rootDir, text, hidden, refreshKey = "", initi
                     aria-busy={preview.saving} aria-label={preview.saving ? text("保存中…", "Saving…", "Guardando…", "保存中…") : undefined}>
                     <Save size={15} aria-hidden="true" />
                     <span>{text("保存", "Save", "Guardar", "保存")}</span>
-                    {preview.saving && <Spinner className="project-tree-save-spinner" aria-hidden="true" />}
+                    {preview.saving && <TaskMotion state="saving" className="project-tree-save-spinner size-6" />}
                   </Button>
                 </>
               ) : null}

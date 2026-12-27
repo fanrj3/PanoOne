@@ -26,10 +26,14 @@ import {
   X,
 } from "lucide-react";
 import { invoke, isTauri } from "../lib/invoke";
+import { setTheme as setAppTheme } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
+import { useTheme } from "next-themes";
+import { usePalettePreferences } from "../components/AppThemeProvider";
+import { normalizeTheme } from "../lib/themePreferences";
 import type { DownloadRuntimeStore } from "../models/downloadSnapshot";
 import { updateRuntimeStore } from "../controllers/updateController";
 import type { I18nResource } from "../i18n";
@@ -114,6 +118,18 @@ export const DesktopTitleBar = memo(function DesktopTitleBar({ resource }: { res
   const [maximized, setMaximized] = useState(false);
   const desktop = isTauri();
   const nativeMacWindow = desktop && isMacOSWebview();
+  const { theme, forcedTheme } = useTheme();
+  const { palette } = usePalettePreferences();
+  // Only Catppuccin fixes the scheme by flavor. Other palettes briefly force
+  // the first paint, but System must keep tracking macOS after startup.
+  const nativeTheme = normalizeTheme(palette === "catppuccin" ? forcedTheme : theme);
+
+  useLayoutEffect(() => {
+    if (!nativeMacWindow || isWebRuntime()) return;
+    void setAppTheme(nativeTheme === "system" ? null : nativeTheme).catch((error) => {
+      console.warn("Could not apply the macOS title bar theme", error);
+    });
+  }, [nativeMacWindow, nativeTheme]);
 
   useLayoutEffect(() => {
     if (!desktop || nativeMacWindow) return;

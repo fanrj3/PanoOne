@@ -36,6 +36,7 @@ import { watchWorkspaceHeader } from '../../src/lib/workspaceHeader';
 const q = new URLSearchParams(location.search);
 const language = (q.get('language') ?? 'zh') as any;
 document.documentElement.lang = language;
+if (q.get('view') === 'start') document.documentElement.dataset.window = 'start';
 // The desktop app's custom title bar (src/styles.css), which overlays must leave clear.
 if (q.has('titleBar')) document.documentElement.dataset.windowChrome = 'custom';
 const projectDir = 'C:\\Users\\qa\\Documents\\PanoOn\\纽约街区示例';
@@ -212,7 +213,8 @@ try {
   await page.waitForFunction(() => window.__tourQA.created);
   const started = await qa(() => ({ invokes: window.__tourQA.invokes.map((item) => item.command), request: window.__tourQA.invokes[1].args, created: window.__tourQA.created,
     state: localStorage.getItem('panoon.onboarding.first-panorama.v1'), project: localStorage.getItem('panoon.onboarding.first-panorama.project'), step: localStorage.getItem('panoon.onboarding.first-panorama.step') }));
-  assert.deepEqual(started.invokes, ['default_workspace_root', 'metadata_request', 'stage_project_workspace']);
+  assert.deepEqual(started.invokes, ['default_workspace_root', 'metadata_request']);
+  assert.equal(started.request.stageForLaunch, true);
   assert.deepEqual(started.request.request, { action: 'session_create', parentDir: 'C:\\Users\\qa\\Documents\\PanoOn', name: '纽约街区示例', kind: 'project' });
   assert.equal(started.request.waitForIdle, true);
   assert.deepEqual([started.state, started.project, started.step], ['active', started.created, 'intro']);

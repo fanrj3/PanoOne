@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "macos-theme",
+  "description": "Let the main window match the native title bar to the selected appearance.",
+  "platforms": ["macOS"],
+  "windows": ["main"],
+  "permissions": ["core:app:allow-set-app-theme"]
+}

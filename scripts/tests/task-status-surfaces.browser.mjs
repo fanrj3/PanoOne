@@ -147,6 +147,11 @@ async function stickyStatus(mode, theme) {
   await page.evaluate(next => window.__setSurfaceMode(next), mode);
   const selector = mode === 'loading' ? '.session-project-loading' : '.session-progress';
   await page.locator(selector).waitFor();
+  const motion = { loading: 'reviewing', running: 'sorting', queued: 'queued' }[mode];
+  const icon = page.locator(`${selector} [data-task-motion="${motion}"]`);
+  await icon.waitFor({ state: 'visible' });
+  assert.equal(await icon.getAttribute('aria-hidden'), 'true');
+  assert.equal(await icon.evaluate(svg => svg.getAnimations({ subtree: true }).length), 0, 'Reduced motion keeps task icons still');
   await page.locator('[data-slot="workspace"]').evaluate(element => { element.scrollTop = 260; });
   await settle();
   const style = await assertOpaqueCard(selector, `${theme.name}/${mode}`);

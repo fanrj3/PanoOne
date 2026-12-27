@@ -261,6 +261,7 @@ function installStorageSynchronization(storage) {
     },
     "next-themes": { ThemeProvider: "NextThemeProvider", useTheme: () => ({ theme: "light", setTheme: (theme) => { nextThemes.push(theme); storage.setItem(themeStorageKey, theme); }, resolvedTheme: "light" }) },
     "../lib/themePreferences": helpers,
+    "./scroll/ScrollIndicators": { ScrollIndicators: () => null },
   };
   const fakeWindow = {
     localStorage: storage,

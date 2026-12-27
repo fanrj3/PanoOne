@@ -228,7 +228,7 @@ export const workersRuntimeStore = createWorkersRuntimeStore();
 
 /**
  * Workers that were online in the previous response and are listed as offline in the next one.
- * A worker missing from the next response (removed, or the controller restarted) is not counted.
+ * Ignore intentional departures and workers missing after a controller restart.
  */
 export function workersThatWentOffline(
   previous: DistributedWorkersResponse | null,
@@ -236,7 +236,7 @@ export function workersThatWentOffline(
 ) {
   if (!previous || !next) return [];
   const wasOnline = new Set(previous.workers.filter((worker) => worker.online).map((worker) => worker.nodeId));
-  return next.workers.filter((worker) => wasOnline.has(worker.nodeId) && !worker.online);
+  return next.workers.filter((worker) => wasOnline.has(worker.nodeId) && !worker.online && worker.connection?.status !== "left");
 }
 
 export function updateWorkersSetup(state: WorkersSetupState, patch: WorkersSetupPatch): WorkersSetupState {

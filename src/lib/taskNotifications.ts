@@ -118,6 +118,11 @@ export function observeWorkerOffline(nodeId: string, name: string, store: Notifi
   });
 }
 
+/** A new heartbeat resolves the warning, including when the user is on another page. */
+export function clearWorkerOffline(nodeId: string, store: NotificationStore = notificationStore) {
+  store.remove(`worker:${nodeId}`);
+}
+
 export function windowIsInBackground() {
   if (typeof document === "undefined") return false;
   return document.visibilityState === "hidden" || !document.hasFocus();

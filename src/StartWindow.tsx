@@ -98,25 +98,28 @@ export function StartWindow({ initialLanguage }: { initialLanguage: Locale }) {
     return text("首次启动可能需要几秒…", "The first start may take a moment…", "El primer inicio puede tardar…", "初回起動には少し時間がかかります…");
   }
 
-  function requestMetadataWhenIdle(request: Record<string, unknown>): Promise<unknown> {
-    return invoke<unknown>("metadata_request", { request, waitForIdle: true });
+  async function prepareProject(request: Record<string, unknown>, fallbackDir: string) {
+    const result = await invoke<{ workspaceDir?: string }>("metadata_request", {
+      request, waitForIdle: true, stageForLaunch: !isWebRuntime(),
+    });
+    return result?.workspaceDir?.trim() || fallbackDir;
   }
 
   async function beginProjectOperation(kind: "create" | "open", path: string) {
-    const name = recentProjects.find((project) => project.path === path)?.name
-      || path.split(/[\\/]/).filter(Boolean).pop() || path;
-    // Prepare only the selected row's shared elements for the old snapshot.
-    flushSync(() => setBusyProject({ name, path }));
-    await startProjectBusyTransition(() => {
+    const recent = recentProjects.find((project) => project.path === path);
+    const name = recent?.name || path.split(/[\\/]/).filter(Boolean).pop() || path;
+    const showBusy = () => {
       setBusyKind(kind);
       setCreateProgress({ stage: "starting" });
       setCreating(true);
-    });
-  }
-
-  async function stageWorkspace(projectDir: string, workspace: unknown) {
-    if (!isTauri() || isWebRuntime()) return;
-    await invoke("stage_project_workspace", { path: projectDir, workspace });
+    };
+    // Only a visible recent-project row has shared elements to animate.
+    if (kind === "open" && recent && document.querySelector(".start-recent-item")) {
+      flushSync(() => setBusyProject({ name, path }));
+      await startProjectBusyTransition(showBusy);
+    } else {
+      flushSync(() => { setBusyProject({ name, path }); showBusy(); });
+    }
   }
 
   /**
@@ -135,12 +138,9 @@ export function StartWindow({ initialLanguage }: { initialLanguage: Locale }) {
         return;
       }
       await beginProjectOperation("open", target);
-      const workspace = await requestMetadataWhenIdle({
+      const openedDir = await prepareProject({
         action: "session_open", workspaceDir: target, operationModules: [],
-      });
-      const projectDir = (workspace as { workspaceDir?: unknown })?.workspaceDir;
-      const openedDir = typeof projectDir === "string" && projectDir.trim() ? projectDir : target;
-      await stageWorkspace(openedDir, workspace);
+      }, target);
       await openMain("project", openedDir);
     } catch (reason) {
       showFailure(reason, "open", target);
@@ -238,13 +238,10 @@ export function StartWindow({ initialLanguage }: { initialLanguage: Locale }) {
       const name = parts.length > 1 ? parts.pop() ?? "" : target;
       let parentDir = parts.join(separator);
       if (/^[A-Za-z]:$/.test(parentDir)) parentDir += separator;
-      const workspace = await requestMetadataWhenIdle({
-        action: "session_create", parentDir: parentDir || target, name, kind: "project",
-      });
       // create_session 会为同名项目选择新目录，后续使用返回的项目路径。
-      const sessionDir = (workspace as { workspaceDir?: unknown })?.workspaceDir;
-      const projectDir = typeof sessionDir === "string" && sessionDir.trim() ? sessionDir : target;
-      await stageWorkspace(projectDir, workspace);
+      const projectDir = await prepareProject({
+        action: "session_create", parentDir: parentDir || target, name, kind: "project",
+      }, target);
       await openMain("project", projectDir);
     } catch (reason) {
       showFailure(reason, "create");
@@ -284,6 +281,7 @@ export function StartWindow({ initialLanguage }: { initialLanguage: Locale }) {
         />
       </div>
       {creating && <StartBusyOverlay
+        operation={busyKind}
         project={busyProject}
         label={busyKind === "open"
           ? text("正在打开项目…", "Opening project…", "Abriendo el proyecto…", "プロジェクトを開いています…")

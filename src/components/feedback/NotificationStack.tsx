@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from "react";
 import { CircleArrowUp, Images, Map as MapIcon, Network, Server, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { TaskMotion } from "./TaskMotion";
 import { RingingBell, RollingCount } from "@/components/ui/bell-motion";
 import {
   formatNotificationTime,
@@ -45,6 +46,11 @@ function useMinuteTick(active: boolean) {
 }
 
 function NotificationIcon({ item }: { item: AppNotification }) {
+  if (item.kind === "worker" && item.tone === "warning") {
+    return <span className="app-notification-picture" data-tone={item.tone}>
+      <TaskMotion key={item.createdAtMillis} state="offline" size={28} />
+    </span>;
+  }
   const Icon = item.kind === "download" ? Images
     : item.kind === "area" ? MapIcon
       : item.kind === "remote" ? Network
