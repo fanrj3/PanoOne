@@ -1,6 +1,6 @@
 [package]
 name = "panoon"
-version = "0.7.1"
+version = "0.7.2"
 description = "PanoOn desktop and TUI panorama downloader"
 authors = ["PanoOn"]
 edition = "2021"

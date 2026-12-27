@@ -1,6 +1,6 @@
 # PanoOne Version Alignment
 
-更新日期：2026-12-26
+更新日期：2026-12-27
 
 This document records the version sources covered by P5.4 release polish.
 
@@ -8,19 +8,19 @@ This document records the version sources covered by P5.4 release polish.
 
 | Target | Source | Current value | Verification |
 | --- | --- | --- | --- |
-| App package version | `package.json` | `0.7.1` | `npm run test:release` |
-| npm lockfile versions | `package-lock.json` root and package entry | `0.7.1` | `npm run test:release` |
-| Tauri bundle version | `src-tauri/tauri.conf.json` | `0.7.1` | `npm run test:release` |
-| Rust backend version | `src-tauri/Cargo.toml` package version / `env!("CARGO_PKG_VERSION")` | `0.7.1` | `npm run test:release`, Rust tests |
-| Rust lockfile package version | `src-tauri/Cargo.lock` package entry | `0.7.1` | `npm run test:release` |
-| Local service version | `service-runtime/package.json`，由 `service-runtime/util/version.js` 读取 | `0.7.1` | `npm run test:release`, `npm --prefix service-runtime test` |
-| Local service npm lockfile versions | `service-runtime/package-lock.json` root and package entry | `0.7.1` | `npm run test:release` |
-| 诊断日志模块 | `service-runtime/observability/package.json` | `0.7.1` | 日志及 MCP 打包验证 |
+| App package version | `package.json` | `0.7.2` | `npm run test:release` |
+| npm lockfile versions | `package-lock.json` root and package entry | `0.7.2` | `npm run test:release` |
+| Tauri bundle version | `src-tauri/tauri.conf.json` | `0.7.2` | `npm run test:release` |
+| Rust backend version | `src-tauri/Cargo.toml` package version / `env!("CARGO_PKG_VERSION")` | `0.7.2` | `npm run test:release`, Rust tests |
+| Rust lockfile package version | `src-tauri/Cargo.lock` package entry | `0.7.2` | `npm run test:release` |
+| Local service version | `service-runtime/package.json`，由 `service-runtime/util/version.js` 读取 | `0.7.2` | `npm run test:release`, `npm --prefix service-runtime test` |
+| Local service npm lockfile versions | `service-runtime/package-lock.json` root and package entry | `0.7.2` | `npm run test:release` |
+| 诊断日志模块 | `service-runtime/observability/package.json` | `0.7.2` | 日志及 MCP 打包验证 |
 | Local service build id | `PANOON_SERVER_BUILD_ID` environment variable | `dev` by default | `/version` response and Docker runtime env |
-| Docker image tag | `service-runtime/docker-compose.yml` image tag | `panoon-service:${PANOON_SERVER_VERSION:-0.7.1}` | `npm run test:release` |
-| Docker image metadata | `service-runtime/Dockerfile` OCI labels | `org.opencontainers.image.version` 默认值为 `0.7.1`，`org.opencontainers.image.revision` 记录构建标识 | `npm run test:release`, local-service deployment tests |
+| Docker image tag | `service-runtime/docker-compose.yml` image tag | `panoon-service:${PANOON_SERVER_VERSION:-0.7.2}` | `npm run test:release` |
+| Docker image metadata | `service-runtime/Dockerfile` OCI labels | `org.opencontainers.image.version` 默认值为 `0.7.2`，`org.opencontainers.image.revision` 记录构建标识 | `npm run test:release`, local-service deployment tests |
 | Distributed protocol | Rust Worker and local service constants | `p3.2` | `npm run test:release`, Worker/service tests |
-| Worker compatibility range | `service-runtime/distributed/compat.js` | `0.4.4`–`0.7.1`，包含 prerelease | `npm run test:release`, Worker/service registration tests |
+| Worker compatibility range | `service-runtime/distributed/compat.js` | `0.4.4`–`0.7.2`，包含 prerelease | `npm run test:release`, Worker/service registration tests |
 | Linux runtime ABI | `scripts/release/build-linux.mjs` | x86-64 GNU/Linux, glibc `<=2.31` | release manifest and `readelf` post-build gate |
 
 ## Rules

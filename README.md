@@ -48,7 +48,7 @@ Use `npm run tauri -- build --no-bundle` for an unsigned local build. Signed dis
 
 ## Desktop updates
 
-For [0.7.1](docs/release/v0.7.1.md), run **Desktop release candidates** in GitHub Actions on the release commit.
+For [0.7.2](docs/release/v0.7.2.md), run **Desktop release candidates** in GitHub Actions on the release commit.
 Both jobs use the same version tag locally and leave the updater key on the signing machine.
 Verify the run's full commit ID, download the two artifacts into an empty directory outside this checkout,
 and extract them into `windows-x86_64/` and `darwin-aarch64/`. From the same clean commit, set
