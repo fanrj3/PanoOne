@@ -23,7 +23,7 @@ Subtitles · [Español](https://fanrj3.github.io/PanoOne/es/#film) · [हिन
 
 ## Plugins
 
-The desktop installer includes Mapillary, which requires your own access token.
+The desktop installer includes Mapillary and enables core metadata operations by default. Mapillary requires your own access token.
 Google Street View is the first recommendation under Plugins. Install it separately to enable this source.
 The Marketplace reads the [public plugin index](https://github.com/the-bluespace/panoone-plugin-index).
 It falls back to the bundled catalog offline and checks the selected package against the index before requesting approval.
@@ -37,7 +37,7 @@ See the [source plugin guide](docs/guides/source-settings.md) and the
 | [panoone.gsv](https://github.com/the-bluespace/panoone.gsv) | Google Street View, recommended download |
 | [panoone.mapillary](https://github.com/the-bluespace/panoone.mapillary) | Mapillary, bundled |
 | [panoone.gsv-depth](https://github.com/the-bluespace/panoone.gsv-depth) | Optional depth decoding |
-| [panoone.ops-core](https://github.com/the-bluespace/panoone.ops-core) | Metadata operations (also embedded in the data engine) |
+| [panoone.ops-core](https://github.com/the-bluespace/panoone.ops-core) | Metadata operations, bundled with the desktop app and embedded in the data engine |
 | [panoone.autoremote](https://github.com/the-bluespace/panoone.autoremote) | Optional SSH transfers |
 
 For optional plugins, use the install source `github:the-bluespace/panoone.gsv-depth` or

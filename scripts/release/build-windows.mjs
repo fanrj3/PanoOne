@@ -124,7 +124,9 @@ if (process.env.RUNNER_ENVIRONMENT === "github-hosted" && process.env.GITHUB_ACT
   }
   const exe = path.join(directory, "panoon.exe");
   for (const name of ["panoon.exe", "panoon-service-runtime.exe", "panoon-worker.exe", "mcp/integration.json",
-    "service-runtime/server.js", "python-runtime/python/python.exe", "plugins/panoone.mapillary/plugin.json"]) {
+    "service-runtime/server.js", "python-runtime/python/python.exe", "plugins/panoone.mapillary/plugin.json",
+    "plugins/panoone.ops-core/plugin.json", "plugins/panoone.ops-core/main.py",
+    "python-runtime/plugins/panoone.ops-core/plugin.json", "python-runtime/plugins/panoone.ops-core/main.py"]) {
     if (!fs.statSync(path.join(directory, name)).isFile()) throw new Error("Missing installed file: " + name);
   }
   if (fs.existsSync(path.join(directory, "plugins/panoone.gsv"))) throw new Error("Unexpected bundled GSV");
