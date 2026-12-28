@@ -67,6 +67,7 @@
       "binaries/python-runtime": "python-runtime",
       "binaries/collector-runtime": "mapillary-runtime",
       "../plugins/panoone.mapillary": "plugins/panoone.mapillary",
+      "../plugins/panoone.ops-core": "plugins/panoone.ops-core",
       "../sdk/node/src/": "sdk/node/src/",
       "../sdk/python/src/panoone_sdk": "sdk/python/src/panoone_sdk",
       "../service-runtime/server.js": "service-runtime/server.js",

@@ -70,7 +70,11 @@ const exe = artifact("src-tauri/target/release/panoon.exe");
 const nsis = artifact(`src-tauri/target/release/bundle/nsis/${productName}_${version}_x64-setup.exe`);
 const releaseIcon = artifact("src-tauri/icons/icon.ico");
 const nsisScript = fs.readFileSync(path.join(repoRoot, "src-tauri/target/release/nsis/x64/installer.nsi"), "utf8");
-for (const target of ["python-runtime/mapillary-runtime/fetch.py", "mapillary-runtime/fetch.py"]) {
+for (const target of [
+  "python-runtime/mapillary-runtime/fetch.py", "mapillary-runtime/fetch.py",
+  "plugins/panoone.ops-core/plugin.json", "plugins/panoone.ops-core/main.py",
+  "python-runtime/plugins/panoone.ops-core/plugin.json", "python-runtime/plugins/panoone.ops-core/main.py",
+]) {
   assert(nsisScript.includes(`/oname=${target.replaceAll("/", "\\")}"`), `Missing NSIS file: ${target}`);
 }
 
