@@ -1,10 +1,25 @@
 # PanoOne
 
-A desktop workspace for finding, collecting and processing street-level imagery. The public history starts at **0.7.0**.
+PanoOne is a desktop app for building street-level imagery datasets. Select a study area, filter images by capture date and download them in batches. Open panoramas in the built-in 360° viewer.
 
-[Documentation](https://fanrj3.github.io/PanoOne-docs/en/) · [中文文档](https://fanrj3.github.io/PanoOne-docs/)
+[Download for Windows and macOS](https://fanrj3.github.io/PanoOne/en/) · [Documentation](https://fanrj3.github.io/PanoOne-docs/en/) · [中文文档](https://fanrj3.github.io/PanoOne-docs/) · [Releases](https://github.com/fanrj3/PanoOne/releases)
 
-**PanoOne in 64 seconds** · [Watch in English](https://fanrj3.github.io/PanoOne/en/#film) · [观看中文宣传片](https://fanrj3.github.io/PanoOne/#film) · [Video credits](website/film/README.md)
+<a href="https://fanrj3.github.io/PanoOne/en/#film">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/panoone-film-still.webp">
+    <img src="docs/images/panoone-film.webp" width="100%" alt="Watch PanoOne in 64 seconds — From the map to the street">
+  </picture>
+</a>
+
+**Watch in [English](https://fanrj3.github.io/PanoOne/en/#film) · [观看中文宣传片](https://fanrj3.github.io/PanoOne/#film)**<br>
+Subtitles · [Español](https://fanrj3.github.io/PanoOne/es/#film) · [हिन्दी](https://fanrj3.github.io/PanoOne/hi/#film) · [العربية](https://fanrj3.github.io/PanoOne/ar/#film) · [Credits](website/film/README.md)
+
+## What you can do
+
+- **Choose a study area.** Draw a boundary on the map or import a GeoJSON file.
+- **Balance coverage.** Remove duplicate image IDs, group photos by year and keep the newest image in each grid cell. Save the result as a new version of your dataset.
+- **Share downloads across computers.** Pair workers on your local network with a six-digit code. They can join a running Mapillary download in Automatic mode. The controller collects the files.
+- **Work with Agent.** Ask a connected agent to run project tools in plain language. Try “Keep images from 2021 to 2025, remove duplicates and tell me how many are left.”
 
 ## Plugins
 
@@ -29,6 +44,8 @@ For optional plugins, use the install source `github:the-bluespace/panoone.gsv-d
 `github:the-bluespace/panoone.autoremote`. Review permissions before installing. Releases include SHA-256 checksums; they are not publisher-signed.
 
 ## Build from source
+
+The public history starts at **0.7.0**.
 
 Use Git, Node.js 24+, npm, Python 3.12 and stable Rust. Desktop builds also need Tauri v2 system prerequisites.
 
