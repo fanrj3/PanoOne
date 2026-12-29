@@ -21,6 +21,25 @@ Subtitles · [Español](https://fanrj3.github.io/PanoOne/es/#film) · [हिन
 - **Share downloads across computers.** Pair workers on your local network with a six-digit code. They can join a running Mapillary download in Automatic mode. The controller collects the files.
 - **Work with Agent.** Ask a connected agent to run project tools in plain language. Try “Keep images from 2021 to 2025, remove duplicates and tell me how many are left.”
 
+## From 30 records to 5 photos
+
+<details>
+<summary>查看中文流程图 · 从 30 条记录到 5 张街景照片</summary>
+
+PanoOne 先采集元信息，再下载选中的影像。图中，六座城市的 30 条记录里有 5 条拍摄于 **2019 年**，都在纽约曼哈顿中城。PanoOne 只下载这 5 张照片，保留原始的 30 条记录。
+
+![PanoOne 按拍摄年份筛选元信息，黄色路线上的 5 个点分别对应下方标有影像 ID 的街景照片](docs/images/PanoOne_zh.png)
+
+照片由 smartmaper 拍摄，来自 Mapillary（[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)）。地图来自 OpenFreeMap、© OpenMapTiles 和 Natural Earth，数据 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)。
+
+</details>
+
+PanoOne collects metadata before downloading photos. Of the 30 records from six cities in this example, only five match the capture year **2019**, all in Midtown Manhattan. PanoOne downloads those five photos and keeps all 30 original records.
+
+![PanoOne filters records by capture year and links five stops on the yellow route to street photos labeled with their image IDs](docs/images/PanoOne_en.png)
+
+Photos by smartmaper via Mapillary ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)). Maps by OpenFreeMap, © OpenMapTiles and Natural Earth, with data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
 ## Plugins
 
 The desktop installer includes Mapillary and enables core metadata operations by default. Mapillary requires your own access token.
