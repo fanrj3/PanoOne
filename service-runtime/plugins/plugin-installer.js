@@ -23,9 +23,11 @@ import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { setTimeout as delay } from "node:timers/promises";
 
 import semver from "semver";
 
+import { createCollectionNetwork } from "../network-proxy.js";
 import { MinisignError, verifyMinisign } from "./minisign.js";
 import { extractPanoplugin, PanopluginError } from "./panoplugin.js";
 import { currentPlatform, MANIFEST_FILE, PluginPackageError, readPluginPackage, sha256File, SIGNATURE_FILE } from "./plugin-package.js";
@@ -34,6 +36,16 @@ import { KERNEL_VERSION, PLUGIN_API_VERSION } from "./versions.js";
 
 export const INSTALL_LIMITS = Object.freeze({ packageBytes: 512 * 1024 ** 2, pendingMs: 60 * 60_000 });
 const USER_AGENT = "PanoOne-plugin-installer";
+const RETRY_DELAYS = [350, 1000];
+const TRANSIENT_STATUS = new Set([408, 500, 502, 503, 504]);
+
+function networkError(error, host) {
+  // A redirect may include a signed URL. Report only the host and a diagnostic code.
+  const code = error?.cause?.code ?? error?.code;
+  const diagnostic = typeof code === "string" && /^[A-Z0-9_]+$/.test(code) ? ` (${code})` : "";
+  return new InstallError(`could not reach ${host}${diagnostic}`, "github_unreachable", 502);
+}
+
 const GITHUB_SOURCE = /^github:([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100})(?:@([A-Za-z0-9._\/+-]{1,200}))?$/;
 
 export class InstallError extends Error {
@@ -120,7 +132,7 @@ export class PluginInstaller extends EventEmitter {
    * @param options.githubApi The GitHub API origin (tests use a fixture server).
    * @param options.allowHttp Accept http URLs (tests only).
    */
-  constructor({ dir, kernelVersion = KERNEL_VERSION, pluginApiVersion = PLUGIN_API_VERSION, platform = currentPlatform(), githubApi = "https://api.github.com", allowHttp = false, fetch = globalThis.fetch, now = Date.now, limits = {} }) {
+  constructor({ dir, kernelVersion = KERNEL_VERSION, pluginApiVersion = PLUGIN_API_VERSION, platform = currentPlatform(), githubApi = "https://api.github.com", allowHttp = false, fetch, now = Date.now, limits = {} }) {
     super();
     this.#dir = dir;
     this.#options = { kernelVersion, pluginApiVersion, platform, githubApi: githubApi.replace(/\/+$/, ""), allowHttp, limits: { ...INSTALL_LIMITS, ...limits } };
@@ -204,14 +216,14 @@ export class PluginInstaller extends EventEmitter {
    * Prepares an install and returns it pending, with its warning.
    * @param origin `{ kind, label }` of the principal that asked.
    */
-  async request(source, origin = { kind: "unknown", label: "unknown" }) {
+  async request(source, origin = { kind: "unknown", label: "unknown" }, { proxyUrl } = {}) {
     await this.#init();
     const parsed = parseSource(source);
     const id = randomUUID();
     const staging = join(this.#dir, "staging", id);
     await mkdir(staging, { recursive: true });
     try {
-      const fetched = parsed.kind === "github" ? await this.#fromGithub(parsed, staging) : await this.#fromFile(parsed);
+      const fetched = parsed.kind === "github" ? await this.#fromGithub(parsed, staging, proxyUrl) : await this.#fromFile(parsed);
       const archiveHash = await sha256File(fetched.file);
       if (fetched.expectedHash && fetched.expectedHash !== archiveHash) {
         throw new InstallError(`the package's SHA-256 is ${archiveHash}, but its .sha256 file says ${fetched.expectedHash}`, "checksum_mismatch", 422);
@@ -462,20 +474,53 @@ export class PluginInstaller extends EventEmitter {
     };
   }
 
-  async #fromGithub({ owner, repo, tag }, staging) {
-    const release = await this.#json(`${this.#options.githubApi}/repos/${owner}/${repo}/releases/${tag ? `tags/${encodeURIComponent(tag)}` : "latest"}`);
-    const assets = Array.isArray(release.assets) ? release.assets : [];
+  async #fromGithub(parsed, staging, proxyUrl) {
+    // Scope network settings to this install, even when two clients download concurrently.
+    let network;
+    try {
+      if (!this.#fetch) network = createCollectionNetwork(proxyUrl);
+    } catch {
+      throw new InstallError("Invalid network proxy configuration", "invalid_proxy", 400);
+    }
+    try {
+      return await this.#release(this.#fetch ?? network.fetch, parsed, staging);
+    } finally {
+      await network?.destroy();
+    }
+  }
+
+  async #release(fetch, { owner, repo, tag }, staging) {
+    const releases = `${this.#options.githubApi}/repos/${owner}/${repo}/releases`;
+    const url = `${releases}/${tag ? `tags/${encodeURIComponent(tag)}` : "latest"}`;
+    const metadata = await this.#read(fetch, url, {
+      accept: "application/vnd.github+json",
+      consume: response => this.#text(response, 1024 * 1024),
+    });
+    let release;
+    try {
+      release = JSON.parse(metadata);
+    } catch {
+      throw new InstallError("GitHub did not return release metadata", "github_failed", 502);
+    }
+    const assets = Array.isArray(release?.assets) ? release.assets : [];
     const named = (suffix) => assets.filter((asset) => typeof asset?.name === "string" && asset.name.endsWith(suffix));
     let candidates = named(`-${this.#options.platform}.panoplugin`);
     if (!candidates.length) candidates = named("-any.panoplugin");
-    if (!candidates.length) throw new InstallError(`${owner}/${repo} ${release.tag_name} has no .panoplugin for ${this.#options.platform} or any platform`, "asset_missing", 404);
+    if (!candidates.length) throw new InstallError(`${owner}/${repo} ${release?.tag_name ?? tag ?? "latest"} has no .panoplugin for ${this.#options.platform} or any platform`, "asset_missing", 404);
     if (candidates.length > 1) throw new InstallError(`${owner}/${repo} ${release.tag_name} has several packages for ${this.#options.platform}: ${candidates.map((asset) => asset.name).join(", ")}`, "asset_ambiguous", 422);
     const [asset] = candidates;
     const checksumAsset = assets.find((other) => other?.name === `${asset.name}.sha256`);
     if (!checksumAsset) throw new InstallError(`${asset.name} has no ${asset.name}.sha256 in the release`, "checksum_missing", 422);
     const file = join(staging, "package.panoplugin");
-    await this.#download(asset.browser_download_url, file);
-    const expectedHash = parseChecksum(await this.#text(checksumAsset.browser_download_url));
+    // Use the same release asset via GitHub's binary API if the regular download route fails.
+    const apiUrl = item => Number.isSafeInteger(item.id) && item.id > 0 ? `${releases}/assets/${item.id}` : undefined;
+    await this.#read(fetch, asset.browser_download_url, {
+      alternate: apiUrl(asset), timeoutMs: 10 * 60_000,
+      consume: response => this.#download(response, file),
+    });
+    const expectedHash = parseChecksum(await this.#read(fetch, checksumAsset.browser_download_url, {
+      alternate: apiUrl(checksumAsset), consume: response => this.#text(response, 4096),
+    }));
     return {
       file,
       expectedHash,
@@ -497,51 +542,68 @@ export class PluginInstaller extends EventEmitter {
     try {
       parsed = new URL(url);
     } catch {
-      throw new InstallError(`${url} is not a URL`, "github_failed", 502);
+      throw new InstallError("Invalid GitHub download URL", "github_failed", 502);
     }
     if (parsed.protocol !== "https:" && !(this.#options.allowHttp && parsed.protocol === "http:")) {
-      throw new InstallError(`${url} is not https`, "insecure_url", 502);
+      throw new InstallError("GitHub downloads require HTTPS", "insecure_url", 502);
     }
     return parsed.href;
   }
 
-  async #request(url, { accept, timeoutMs }) {
-    const target = this.#checkUrl(url);
-    let response;
-    try {
-      response = await this.#fetch(target, {
-        headers: { "user-agent": USER_AGENT, accept, "x-github-api-version": "2022-11-28" },
-        redirect: "follow",
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-    } catch (error) {
-      throw new InstallError(`could not reach ${new URL(url).host}: ${error.message}`, "github_unreachable", 502);
+  // Retry individual GETs, including interrupted bodies, within the original deadline.
+  // Never repeat installation, approval, or package verification.
+  async #read(fetch, url, { alternate, accept = "application/octet-stream", timeoutMs = 60_000, consume }) {
+    const signal = AbortSignal.timeout(timeoutMs);
+    for (let attempt = 0; ; attempt++) {
+      const target = this.#checkUrl(attempt === 1 && alternate ? alternate : url);
+      const host = new URL(target).host;
+      let response;
+      try {
+        signal.throwIfAborted();
+        response = await fetch(target, {
+          headers: { "user-agent": USER_AGENT, accept, "x-github-api-version": "2022-11-28" },
+          redirect: "follow", signal,
+        });
+        if (response.url) this.#checkUrl(response.url);
+        if (response.ok) {
+          if (!response.body) throw new InstallError(`${host} returned an empty response`, "github_failed", 502);
+          return await consume(response);
+        }
+        if (response.status === 404) throw new InstallError(`${host} release or asset not found`, "release_not_found", 404);
+        if (response.status === 403 || response.status === 429) {
+          throw new InstallError(`${host} answered ${response.status}`, "github_rate_limited", 502);
+        }
+        if (!TRANSIENT_STATUS.has(response.status) || attempt >= RETRY_DELAYS.length) {
+          throw new InstallError(`${host} answered ${response.status}`, "github_failed", 502);
+        }
+      } catch (error) {
+        if (error instanceof InstallError) throw error;
+        // Preserve local filesystem errors. Only transport failures warrant a new download.
+        if (response && (error?.path || error?.syscall === "write")) throw error;
+        const code = error?.cause?.code ?? error?.code;
+        if (signal.aborted || attempt >= RETRY_DELAYS.length || /CERT|TLS|SSL|INVALID_URL/.test(code ?? "")) {
+          throw networkError(error, host);
+        }
+      } finally {
+        if (response?.body && !response.bodyUsed) await response.body.cancel().catch(() => {});
+      }
+      await delay(RETRY_DELAYS[attempt], undefined, { signal }).catch(error => { throw networkError(error, host); });
     }
-    if (response.url) this.#checkUrl(response.url);
-    if (response.status === 404) throw new InstallError(`${url} was not found`, "release_not_found", 404);
-    if (!response.ok) throw new InstallError(`${url} answered ${response.status}`, response.status === 403 || response.status === 429 ? "github_rate_limited" : "github_failed", 502);
-    return response;
   }
 
-  async #json(url) {
-    const text = await this.#text(url, "application/vnd.github+json", 1024 * 1024);
-    try {
-      return JSON.parse(text);
-    } catch {
-      throw new InstallError(`${url} did not answer JSON`, "github_failed", 502);
+  async #text(response, limit) {
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of response.body) {
+      size += chunk.length;
+      if (size > limit) throw new InstallError(`GitHub response exceeds ${limit} bytes`, "too_large", 502);
+      chunks.push(chunk);
     }
+    return Buffer.concat(chunks).toString("utf8");
   }
 
-  async #text(url, accept = "application/octet-stream", limit = 4096) {
-    const response = await this.#request(url, { accept, timeoutMs: 60_000 });
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.length > limit) throw new InstallError(`${url} is larger than ${limit} bytes`, "too_large", 502);
-    return bytes.toString("utf8");
-  }
-
-  async #download(url, file) {
+  async #download(response, file) {
     const limit = this.#options.limits.packageBytes;
-    const response = await this.#request(url, { accept: "application/octet-stream", timeoutMs: 10 * 60_000 });
     if (Number(response.headers.get("content-length")) > limit) throw new InstallError(`the package is larger than ${limit} bytes`, "too_large", 413);
     let size = 0;
     const counter = new Transform({
@@ -551,7 +613,14 @@ export class PluginInstaller extends EventEmitter {
         return done(null, chunk);
       },
     });
-    await pipeline(Readable.fromWeb(response.body), counter, createWriteStream(file, { flags: "wx" }));
+    const input = Readable.fromWeb(response.body);
+    try {
+      await pipeline(input, counter, createWriteStream(file, { flags: "wx" }));
+    } catch (error) {
+      // Never append a second response to an interrupted archive.
+      if (error?.code !== "EEXIST") await rm(file, { force: true });
+      throw error;
+    }
   }
 }
 

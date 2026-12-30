@@ -632,6 +632,7 @@ export default function App({
     language,
     controllerPort: workersSetup.controllerPort,
     pluginsLabels: uiText.plugins,
+    network: config.network,
     onEnsureService: ensurePluginController,
     onPluginsChanged: invalidatePlugins,
     onOpenSettings: (id) => setActiveView("preferences", { pluginSettings: id }),

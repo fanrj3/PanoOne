@@ -33,6 +33,7 @@
 .plugins-installed-details { grid-column: 1 / -1; min-width: 0; padding-block-start: 6px; }
 .plugins-installed-details > [data-slot="item-actions"] { margin-block-start: 12px; }
 .plugins-installed-item [data-slot="collapsible-trigger"][data-state="open"] > svg { transform: rotate(180deg); }
+.plugins-workbench [data-slot="alert"] { overflow-wrap: anywhere; }
 .plugins-workbench [data-slot="alert-description"] { display: grid; justify-items: start; gap: 8px; }
 .plugins-workbench [data-slot="alert-description"] p,
 .plugins-workbench [data-slot="alert-description"] ul { margin: 0; }

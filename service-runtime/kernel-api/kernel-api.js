@@ -17,7 +17,7 @@
 //   POST /v2/policy/reload {digest}       policy.reload
 //   GET  /v2/events                       read: server-sent approval, policy and plugin install events
 //   GET  /v2/plugins                      read: bundled and separately installed plugins with their runtime state
-//   POST /v2/plugins/installs {source}    plugins.manage or approvals.request: a pending install and its warning
+//   POST /v2/plugins/installs {source, proxyUrl?}    plugins.manage or approvals.request; proxy override requires plugins.manage
 //   GET  /v2/plugins/installs[/{id}]      read
 //   POST /v2/plugins/installs/{id}/accept approve: a person accepted the install warning (§11.4, §16.2)
 //   POST /v2/plugins/installs/{id}/reject plugins.manage or approvals.request
@@ -286,8 +286,9 @@ export function createKernelApi({ kernel, autoRemote = null, installer = null, p
     }
     if (method === "POST" && pathname === "/v2/plugins/installs") {
       if (!requester(response, principal)) return undefined;
-      const { source } = await readBody(request);
-      return send(response, 201, await installer.request(source, { kind: principal.kind, label: principal.label }));
+      const { source, proxyUrl } = await readBody(request);
+      if (proxyUrl !== undefined && !allowed(response, principal, "plugins.manage")) return undefined;
+      return send(response, 201, await installer.request(source, { kind: principal.kind, label: principal.label }, { proxyUrl }));
     }
     const install = /^\/v2\/plugins\/installs\/([0-9a-f-]{36})(?:\/(accept|reject))?$/.exec(pathname);
     if (install && method === "GET" && !install[2]) {

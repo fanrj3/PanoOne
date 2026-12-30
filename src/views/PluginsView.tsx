@@ -25,6 +25,7 @@ import { type CatalogEntry, bundledCatalog, matchesCatalogEntry, validRepository
 import { PluginMarket } from "./PluginMarket";
 import { type Approval, type ApprovalPolicy, type InstalledPlugin, type InstallNotice, type InstallPermission, type InstallWarning, KernelApiError, kernelApi, localizedText, type PluginContribution, type PluginInstall, type PluginState, type RecordedApproval, sourceLabel } from "../lib/kernelApi";
 import { formatTemplate } from "../lib/uiFormatters";
+import { resolveNetworkProxy, type NetworkConfig } from "../lib/networkProxy";
 import { hasPluginSettings } from "../lib/sourcePlugins";
 import { startVisiblePolling } from "../lib/visiblePolling";
 import { HelpTip } from "./SessionIndicators";
@@ -35,6 +36,7 @@ type Labels = I18nResource["plugins"];
 export type PluginsViewProps = {
   language: Locale;
   controllerPort: number;
+  network?: NetworkConfig;
   pluginsLabels: Labels;
   onEnsureService: () => Promise<void>;
   onPluginsChanged?: () => void;
@@ -55,6 +57,15 @@ type State = {
 
 const POLL_MS = 4000;
 
+type DownloadIssue = { reason: keyof Labels["downloadError"]; entry?: CatalogEntry };
+
+const downloadErrors: Partial<Record<string, DownloadIssue["reason"]>> = {
+  github_unreachable: "network",
+  github_failed: "network",
+  github_rate_limited: "limited",
+  invalid_proxy: "proxy",
+};
+
 type BadgeVariant = "default" | "secondary" | "destructive" | "outline";
 
 const STATE_BADGES: Record<PluginState, BadgeVariant> = {
@@ -73,13 +84,14 @@ const STATE_BADGES: Record<PluginState, BadgeVariant> = {
 /** States in which the version in use can be disabled from the app. */
 const CAN_DISABLE = new Set<PluginState>(["active", "resolved", "stopped", "restarting", "suspended", "incompatible"]);
 
-export function PluginsView({ language, controllerPort, pluginsLabels: labels, onEnsureService, onPluginsChanged, onOpenSettings, onShowToast, onShowError }: PluginsViewProps) {
+export function PluginsView({ language, controllerPort, network, pluginsLabels: labels, onEnsureService, onPluginsChanged, onOpenSettings, onShowToast, onShowError }: PluginsViewProps) {
   const [state, setState] = useState<State | null>(null);
   const [unavailable, setUnavailable] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [source, setSource] = useState("");
   const [checkingId, setCheckingId] = useState<string | null>(null);
   const checking = checkingId !== null;
+  const [downloadIssue, setDownloadIssue] = useState<DownloadIssue | null>(null);
   const [problems, setProblems] = useState<{ message: string; items: string[] } | null>(null);
   const [review, setReview] = useState<PluginInstall | null>(null);
   const [deciding, setDeciding] = useState<string | null>(null);
@@ -123,7 +135,7 @@ export function PluginsView({ language, controllerPort, pluginsLabels: labels, o
 
   async function chooseFile() {
     const path = await open({ multiple: false, directory: false, filters: [{ name: labels.packageFiles, extensions: ["panoplugin"] }] });
-    if (typeof path === "string") setSource(path);
+    if (typeof path === "string") { setDownloadIssue(null); setSource(path); }
   }
 
   function openRepo(repository: string) {
@@ -136,12 +148,22 @@ export function PluginsView({ language, controllerPort, pluginsLabels: labels, o
   async function check(entry?: CatalogEntry) {
     const value = entry ? `github:${entry.repository}@v${entry.version}` : source.trim();
     if (!value || checking) return;
+    setDownloadIssue(null);
     const previous = entry && state?.installs.find(install => matchesCatalogEntry(entry, install));
     if (previous) return setReview(previous);
     setCheckingId(entry?.id ?? "");
     setProblems(null);
     try {
-      const install = await kernelApi.requestInstall(controllerPort, value);
+      let proxyUrl: string | null | undefined;
+      if (network && value.startsWith("github:")) {
+        try {
+          proxyUrl = await resolveNetworkProxy(network);
+        } catch {
+          setDownloadIssue({ reason: "proxy", entry });
+          return;
+        }
+      }
+      const install = await kernelApi.requestInstall(controllerPort, value, proxyUrl);
       if (entry && !matchesCatalogEntry(entry, install)) {
         await kernelApi.rejectInstall(controllerPort, install.id);
         void refresh();
@@ -151,7 +173,10 @@ export function PluginsView({ language, controllerPort, pluginsLabels: labels, o
       setReview(install);
       void refresh();
     } catch (error) {
-      if (entry) onShowError(error);
+      const reason = error instanceof KernelApiError ? downloadErrors[error.code] : undefined;
+      if (reason) {
+        setDownloadIssue({ reason, entry });
+      } else if (entry) onShowError(error);
       else if (error instanceof KernelApiError) {
         setProblems({ message: error.message, items: error.problems.map((problem) => [problem.code, problem.path, problem.detail ?? problem.message].filter(Boolean).join(" · ")) });
       } else onShowError(error);
@@ -275,10 +300,24 @@ export function PluginsView({ language, controllerPort, pluginsLabels: labels, o
         </Alert>
       ) : null}
 
+      {downloadIssue && !unavailable && (
+        <Alert data-plugin-download-error>
+          <TriangleAlert aria-hidden="true" />
+          <AlertTitle>{labels.downloadFailed}{downloadIssue.entry ? " · " + downloadIssue.entry.id : ""}</AlertTitle>
+          <AlertDescription>
+            <p>{labels.downloadError[downloadIssue.reason]}</p>
+            <Button type="button" variant="outline" size="sm" disabled={checking || Boolean(deciding)}
+              onClick={() => void check(downloadIssue.entry)}>
+              <RefreshCw aria-hidden="true" data-icon="inline-start" />{labels.retry}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
       {loadingShown ? <p className="plugins-status" role="status"><Spinner aria-hidden="true" /> {labels.loading}</p> : null}
 
       <TabsContent value="market" className="min-w-0">
-        <PluginMarket language={language} installed={state?.installed ?? []} pending={checkingId}
+        <PluginMarket language={language} network={network} installed={state?.installed ?? []} pending={checkingId}
           disabled={!state || Boolean(unavailable || deciding)} onInstall={entry => void check(entry)} onOpenRepo={openRepo} />
       </TabsContent>
       <TabsContent value="manage" className="plugins-manager">
@@ -355,7 +394,7 @@ export function PluginsView({ language, controllerPort, pluginsLabels: labels, o
           </div>
           <div className="plugins-source-row">
             <Input id="plugins-source" aria-describedby="plugins-source-hint" value={source} placeholder={labels.sourcePlaceholder} spellCheck={false} disabled={checking}
-              onChange={(event) => setSource(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void check(); }} />
+              onChange={(event) => { setDownloadIssue(null); setSource(event.target.value); }} onKeyDown={(event) => { if (event.key === "Enter") void check(); }} />
             {isTauri() ? (
               <Button type="button" variant="outline" disabled={checking} onClick={() => void chooseFile()}>
                 <FolderOpen aria-hidden="true" data-icon="inline-start" />{labels.chooseFile}

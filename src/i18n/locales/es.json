@@ -1106,7 +1106,13 @@
     "approve": "Permitir",
     "deny": "Denegar",
     "installTitle": "Instalar un complemento",
-    "installHint": "PanoOne no tiene tienda de complementos ni revisa los complementos de la comunidad. Verás lo que puede hacer un complemento antes de instalarlo.",
+    "installHint": "Guarda el archivo .panoplugin y su archivo .sha256 en la misma carpeta. Revisa el origen y los permisos antes de instalar.",
+    "downloadFailed": "Error al descargar el complemento",
+    "downloadError": {
+      "network": "No se pudo descargar el complemento de GitHub. Revisa el proxy en Preferencias o elige un archivo .panoplugin local en Gestionar.",
+      "proxy": "No se pudo leer la configuración del proxy. Revísala en Preferencias.",
+      "limited": "GitHub ha limitado el acceso. Inténtalo más tarde o elige un archivo .panoplugin local en Gestionar."
+    },
     "sourceLabel": "Repositorio de GitHub o archivo de complemento",
     "sourcePlaceholder": "github:propietario/repositorio",
     "sourceHint": "Usa github:propietario/repositorio para la última versión, añade @etiqueta para una concreta o elige un archivo .panoplugin.",

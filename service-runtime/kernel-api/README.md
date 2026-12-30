@@ -65,7 +65,7 @@ Plugin processes get no token: their environment is an allowlist
 | `POST /v2/policy/reload {digest}` | `policy.reload`; `digest` is that of the file whose diff was confirmed |
 | `GET /v2/events` | `read`: server-sent `approval.requested`, `approval.resolved`, `approval.withdrawn`, `policy.changed`, `plugin.install.requested`, `plugin.install.resolved`, `plugin.uninstalled`, `plugin.disabled`, `plugin.enabled`, `plugin.status` (a plugin's state changed) and `tools.changed` (the tool list changed) |
 | `GET /v2/plugins` | `read`: installed community plugins, one record per version, with `state`, `problems`, `entryId` and, for the version in use, `contributions`; plus the profile `warnings` |
-| `POST /v2/plugins/installs {source}` | `plugins.manage` or `approvals.request`: a pending install with its warning |
+| `POST /v2/plugins/installs {source, proxyUrl?}` | `plugins.manage` or `approvals.request` for a pending install with its warning. Only `plugins.manage` may override the network for this request with an HTTP(S) proxy or `null` for direct access. |
 | `GET /v2/plugins/installs[?state=pending]`, `GET /v2/plugins/installs/{id}` | `read` |
 | `POST /v2/plugins/installs/{id}/accept` | `approve`: a person accepted the warning. The plugin is resolved before the answer |
 | `POST /v2/plugins/installs/{id}/reject` | `plugins.manage` or `approvals.request` |

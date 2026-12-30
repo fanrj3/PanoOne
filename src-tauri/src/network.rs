@@ -181,7 +181,39 @@ fn system_proxy() -> Result<Option<String>> {
     Ok(Some(validate_proxy(&value)?))
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+fn system_proxy() -> Result<Option<String>> {
+    // Finder-launched apps typically have no shell proxy variables. Read the active
+    // system settings each time so changes do not require restarting PanoOne.
+    let output = std::process::Command::new("/usr/sbin/scutil").arg("--proxy").output()?;
+    if !output.status.success() { return Err(anyhow!("Could not read macOS proxy settings")); }
+    macos_web_proxy(&String::from_utf8_lossy(&output.stdout))
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn macos_web_proxy(settings: &str) -> Result<Option<String>> {
+    let value = |key: &str| settings.lines().find_map(|line| {
+        let (name, value) = line.split_once(" : ")?;
+        (name.trim() == key).then(|| value.trim())
+    });
+    // Both system web proxy entries describe HTTP forward proxies. HTTPSEnable
+    // selects the proxy for HTTPS destinations, which use CONNECT.
+    for prefix in ["HTTPS", "HTTP"] {
+        if value(&format!("{prefix}Enable")) != Some("1") { continue; }
+        let host = value(&format!("{prefix}Proxy")).filter(|s| !s.is_empty())
+            .context("Missing macOS proxy host")?;
+        let port = value(&format!("{prefix}Port")).and_then(|p| p.parse::<u16>().ok())
+            .filter(|p| *p > 0).context("Invalid macOS proxy port")?;
+        let host = match host.parse::<std::net::Ipv6Addr>() {
+            Ok(ip) => format!("[{ip}]"),
+            Err(_) => host.to_string(),
+        };
+        return validate_proxy(&format!("http://{host}:{port}")).map(Some);
+    }
+    Ok(None)
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn system_proxy() -> Result<Option<String>> { Ok(None) }
 
 #[cfg(test)]
@@ -206,6 +238,16 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn macos_web_proxy_prefers_https_and_ignores_disabled_entries() {
+        let settings = "HTTPEnable : 1\n  HTTPProxy : localhost\n  HTTPPort : 8080\n  HTTPSEnable : 1\n  HTTPSProxy : 127.0.0.1\n  HTTPSPort : 7897";
+        assert_eq!(macos_web_proxy(settings).unwrap().as_deref(), Some("http://127.0.0.1:7897"));
+        assert_eq!(macos_web_proxy(&settings.replace("HTTPSEnable : 1", "HTTPSEnable : 0")).unwrap().as_deref(), Some("http://localhost:8080"));
+        assert_eq!(macos_web_proxy("HTTPEnable : 0\nSOCKSEnable : 1").unwrap(), None);
+        assert_eq!(macos_web_proxy("HTTPEnable : 1\nHTTPProxy : ::1\nHTTPPort : 80").unwrap().as_deref(), Some("http://[::1]"));
+        assert!(macos_web_proxy(&settings.replace("7897", "0")).is_err());
+    }
 
     #[test]
     fn proxy_environment_priority_and_all_proxy_are_explicit() {

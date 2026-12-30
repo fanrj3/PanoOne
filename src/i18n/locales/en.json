@@ -1106,7 +1106,13 @@
     "approve": "Approve",
     "deny": "Deny",
     "installTitle": "Install a plugin",
-    "installHint": "PanoOne has no plugin store and does not review community plugins. You will see what a plugin can do before it is installed.",
+    "installHint": "For a local .panoplugin file, keep its matching .sha256 file in the same folder. Review the source and permissions before installing.",
+    "downloadFailed": "Plugin download failed",
+    "downloadError": {
+      "network": "Could not download the plugin from GitHub. Check the network proxy in Preferences or choose a local .panoplugin file under Manage.",
+      "proxy": "Could not read the proxy configuration. Check the network proxy in Preferences.",
+      "limited": "GitHub restricted access. Try again later or choose a local .panoplugin file under Manage."
+    },
     "sourceLabel": "GitHub repository or plugin file",
     "sourcePlaceholder": "github:owner/repository",
     "sourceHint": "Use github:owner/repository for the latest release, add @tag for a specific one, or choose a .panoplugin file.",

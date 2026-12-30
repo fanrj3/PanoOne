@@ -86,7 +86,7 @@ export function NetworkProxySettings({ config, language, onSetConfig }: {
         <span aria-hidden="true"><Network size={16} /></span>
         <div>
           <h2 id="network-proxy-heading">{networkText("网络代理", "Network proxy", "Proxy de red", "ネットワークプロキシ")}</h2>
-          <p>{networkText("Google、Mapillary 和本机工作节点共用此配置。", "Shared by Google, Mapillary and local Workers.", "Configuración compartida por Google, Mapillary y Workers locales.", "Google、Mapillary、ローカル Worker 共通の設定です。")}</p>
+          <p>{networkText("插件市场、Google、Mapillary 和本机工作节点共用此配置。", "Shared by the plugin marketplace, Google, Mapillary and local workers.", "El mercado de complementos, Google, Mapillary y los trabajadores locales usan esta configuración.", "プラグインマーケット、Google、Mapillary、ローカル Worker 共通の設定です。")}</p>
         </div>
       </div>
       <div className="network-proxy-controls">

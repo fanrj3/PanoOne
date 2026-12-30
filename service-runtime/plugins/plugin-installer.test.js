@@ -213,6 +213,94 @@ test("a GitHub install picks this platform's asset, checks its .sha256 and recor
   await assert.rejects(strict.request("github:owner/repo", ORIGIN), code("insecure_url"));
 });
 
+test("a broken archive stream and an unavailable checksum recover via the same release's asset IDs", async (t) => {
+  const root = temp(t);
+  const name = "test.fake-source-0.1.0-any.panoplugin";
+  const pkg = await buildPackage(root, { name });
+  const bytes = readFileSync(pkg.file);
+  const api = "https://api.github.com/repos/owner/repo/releases/";
+  const download = "https://github.com/owner/repo/releases/download/v0.1.0/";
+  const assets = [name, name + ".sha256"].map((file, i) => ({ id: i + 42, name: file, browser_download_url: download + file }));
+  const calls = [];
+  const installer = new PluginInstaller({
+    dir: join(root, "plugins"),
+    async fetch(url, { headers }) {
+      calls.push(url);
+      if (url === api + "latest") {
+        if (calls.length === 1) return new Response("", { status: 503 });
+        return Response.json({ tag_name: "v0.1.0", assets });
+      }
+      assert.equal(headers.accept, "application/octet-stream");
+      if (url === download + name) {
+        let sent = false;
+        return new Response(new ReadableStream({
+          pull(controller) {
+            if (sent) return controller.error(new TypeError("terminated"));
+            controller.enqueue(bytes.subarray(0, 100));
+            sent = true;
+          },
+        }));
+      }
+      if (url === download + name + ".sha256") throw new TypeError("fetch failed");
+      if (url === api + "assets/42") return new Response(bytes);
+      if (url === api + "assets/43") return new Response(sha256(bytes));
+      assert.fail("unexpected download");
+    },
+  });
+  const install = await installer.request("github:owner/repo", ORIGIN);
+  assert.deepEqual(calls, [api + "latest", api + "latest", download + name, api + "assets/42", download + name + ".sha256", api + "assets/43"]);
+  assert.equal(install.packageHash, pkg.packageHash);
+  assert.equal(install.status, "confirmation_required");
+  assert.equal((await installer.pendingInstalls()).length, 1);
+  assert.deepEqual(await installer.list(), []);
+  await installer.reject(install.id);
+});
+
+test("GitHub connection attempts are bounded, diagnostics are safe and failed installs leave no files", async (t) => {
+  const dir = join(temp(t), "plugins");
+  let attempts = 0;
+  const installer = new PluginInstaller({ dir, fetch: async () => {
+    attempts++;
+    throw new TypeError("private.example/?signed=secret", { cause: { code: "ECONNRESET" } });
+  } });
+  await assert.rejects(installer.request("github:owner/repo", ORIGIN), error => {
+    assert.equal(error.code, "github_unreachable");
+    assert.match(error.message, /api.github.com.*ECONNRESET/);
+    assert.doesNotMatch(error.message, /secret/);
+    return true;
+  });
+  assert.equal(attempts, 3);
+  assert.deepEqual(readdirSync(join(dir, "staging")), []);
+  assert.deepEqual(await installer.pendingInstalls(), []);
+});
+
+test("a permanent response, rate limit, TLS failure or size limit does not retry", async (t) => {
+  const root = temp(t);
+  for (const [expected, result] of [
+    ["release_not_found", () => new Response("", { status: 404 })],
+    ["github_rate_limited", () => new Response("", { status: 429 })],
+    ["github_failed", () => new Response("not JSON")],
+    ["too_large", () => new Response(Buffer.alloc(1024 * 1024 + 1))],
+    ["github_unreachable", () => { throw new TypeError("fetch failed", { cause: { code: "CERT_HAS_EXPIRED" } }); }],
+  ]) {
+    let attempts = 0;
+    const installer = new PluginInstaller({ dir: join(root, expected), fetch: async () => { attempts++; return result(); } });
+    await assert.rejects(installer.request("github:owner/repo", ORIGIN), code(expected));
+    assert.equal(attempts, 1);
+  }
+});
+
+test("an invalid GitHub proxy fails closed without affecting offline installation", async (t) => {
+  const root = temp(t);
+  const { file } = await buildPackage(root);
+  const installer = new PluginInstaller({ dir: join(root, "plugins") });
+  const invalid = { proxyUrl: "not-a-proxy" };
+  await assert.rejects(installer.request("github:owner/repo", ORIGIN, invalid), code("invalid_proxy"));
+  const install = await installer.request(file, ORIGIN, invalid);
+  assert.equal(install.source.kind, "file");
+  await installer.reject(install.id);
+});
+
 test("a GitHub asset must hold the plugin and version its name says", async (t) => {
   const root = temp(t);
   const pkg = await buildPackage(root, { name: "test.other-9.9.9-any.panoplugin" });

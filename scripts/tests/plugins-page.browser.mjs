@@ -42,6 +42,7 @@ const depthVersion = JSON.parse(depthManifest).version;
 const asset = `${optionalId}-${depthVersion}-any.panoplugin`;
 await writePanoplugin(depthDir, path.join(work, asset));
 const payload = readFileSync(path.join(work, asset));
+let simulatedDisconnects = 0;
 const installer = new PluginInstaller({
   dir: pluginsDir,
   async fetch(url) {
@@ -52,7 +53,13 @@ const installer = new PluginInstaller({
         assets: [asset, asset + ".sha256"].map(name => ({ name, browser_download_url: "https://fixture.invalid/" + name })),
       });
     }
-    if (url === "https://fixture.invalid/" + asset) return new Response(payload);
+    if (url === "https://fixture.invalid/" + asset) {
+      if (simulatedDisconnects > 0) {
+        simulatedDisconnects--;
+        throw new TypeError("fetch failed");
+      }
+      return new Response(payload);
+    }
     if (url === "https://fixture.invalid/" + asset + ".sha256") return new Response(sha256(payload));
     throw new Error("Unexpected market download: " + url);
   },
@@ -97,7 +104,12 @@ export async function invoke<T>(command: string, args?: Record<string, unknown>)
     window.__pluginsQA.links.push(args.url);
     return;
   }
+  if (command === "resolve_network_proxy") {
+    window.__pluginsQA.resolutions++;
+    return { proxyUrl: args.config.mode === "manual" ? args.config.url : null } as T;
+  }
   if (command === "fetch_plugin_catalog") {
+    window.__pluginsQA.catalogProxy = args.config?.url;
     window.__pluginsQA.catalogRequests++;
     if (window.__pluginsQA.offline) throw new Error("catalog offline");
     const result = structuredClone(catalog);
@@ -106,6 +118,7 @@ export async function invoke<T>(command: string, args?: Record<string, unknown>)
     return result as T;
   }
   if (command !== "kernel_request") throw new Error("unexpected command " + command);
+  if (args.path === "/v2/plugins/installs" && args.method === "POST") window.__pluginsQA.installBody = args.body;
   const response = await fetch("/__kernel", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(args) });
   if (!response.ok) throw new Error(await response.text());
   return response.json() as Promise<T>;
@@ -126,7 +139,7 @@ import en from "../../src/i18n/locales/en.json";
 import zh from "../../src/i18n/locales/zh.json";
 const language = new URLSearchParams(location.search).get("language") === "zh" ? "zh" : "en";
 const port = Number(new URLSearchParams(location.search).get("port"));
-const qa = window.__pluginsQA = { toasts: [], errors: [], links: [], catalogRequests: 0, offline: false, wrongHash: false };
+const qa = window.__pluginsQA = { toasts: [], errors: [], links: [], resolutions: 0, catalogRequests: 0, offline: false, wrongHash: false };
 const ensure = async () => {};
 const file = { path: "settings.json", revision: "initial", document: { version: 1 }, invalid: false };
 function Fixture() {
@@ -148,7 +161,7 @@ function FixtureView({ view, setView, target, setTarget, config, setConfig, prof
     <main className="plugins-fixture">
       <button type="button" onClick={() => setView("plugins")}>Show plugins</button>
       <button type="button" onClick={() => { setTarget(undefined); setView("preferences"); }}>Show preferences</button>
-      {view === "plugins" ? <PluginsView language={language} controllerPort={port} pluginsLabels={language === "zh" ? zh.plugins : en.plugins}
+      {view === "plugins" ? <PluginsView language={language} controllerPort={port} network={{ mode:"manual", url:"http://127.0.0.1:7001" }} pluginsLabels={language === "zh" ? zh.plugins : en.plugins}
         onEnsureService={ensure} onPluginsChanged={invalidatePlugins}
         onOpenSettings={(id) => { setTarget(id); setView("preferences"); }}
         onShowToast={(tone, title, description) => { qa.toasts.push(tone + ": " + title); qa.lastDescription = description; }}
@@ -462,7 +475,20 @@ try {
   await page.locator("[data-catalog-error]").waitFor({ state: "hidden" });
   pass("an offline catalog retains entries and can recover");
 
+  simulatedDisconnects = 3;
   await installDepth.click();
+  const issue = page.locator("[data-plugin-download-error]");
+  await issue.waitFor();
+  assert.equal(simulatedDisconnects, 0);
+  assert.match(await issue.innerText(), /GitHub.*proxy.*\.panoplugin/i);
+  assert.doesNotMatch(await issue.innerText(), /KernelApiError|fetch failed/);
+  assert.equal(await page.evaluate(() => window.__pluginsQA.catalogProxy), "http://127.0.0.1:7001");
+  assert.deepEqual(await page.evaluate(() => window.__pluginsQA.installBody), {
+    source: "github:the-bluespace/" + optionalId + "@v" + depthVersion, proxyUrl: "http://127.0.0.1:7001",
+  });
+  await marketShot("retry-en.png");
+  await issue.getByRole("button", { name: "Retry" }).click();
+  await issue.waitFor({ state: "hidden" });
   const review = page.getByRole("dialog").filter({ hasText: optionalId });
   await review.waitFor();
   for (const width of [375, 1180]) {
@@ -471,12 +497,18 @@ try {
     await page.screenshot({ path: path.join(output, `plugin-review-${width}.png`), animations: "disabled" });
     assert.ok(await body.evaluate(node => node.scrollWidth <= node.clientWidth), `install details overflow at ${width}px`);
     if (width === 375) {
-      await body.press("End");
+      // Finish keyboard scrolling before sending the next key. On macOS the final
+      // scroll event can still be pending when the last pixel first comes into view.
+      await body.focus();
+      await body.evaluate(node => {
+        node.addEventListener("scrollend", () => { node.dataset.endReached = "true"; }, { once: true });
+      });
+      await page.keyboard.press("End");
       await page.waitForFunction(() => {
         const node = document.querySelector(".plugins-warning-body");
-        return node && node.scrollTop > 0 && node.scrollTop + node.clientHeight >= node.scrollHeight - 1;
+        return node?.dataset.endReached && node.scrollTop > 0 && node.scrollTop + node.clientHeight >= node.scrollHeight - 1;
       });
-      await body.press("Home");
+      await page.keyboard.press("Home");
       await page.waitForFunction(() => document.querySelector(".plugins-warning-body")?.scrollTop === 0);
     }
     assert.ok(await review.locator('[data-slot="dialog-footer"]').evaluate(node => node.getBoundingClientRect().bottom <= innerHeight),
@@ -629,6 +661,11 @@ try {
     assert.ok(excess <= 0, `the market scrolls sideways by ${excess}px at ${width}px`);
   }
   pass("Chinese market fits desktop and phone widths");
+  simulatedDisconnects = 3;
+  await installDepth.click();
+  await issue.waitFor();
+  assert.match(await issue.innerText(), /GitHub.*网络代理.*\.panoplugin/);
+  await marketShot("retry-zh.png");
   await manager.click();
   await recommendedGsv.waitFor();
   await recommendedGsv.screenshot({ path: path.join(output, "recommended-gsv-zh.png"), animations: "disabled" });

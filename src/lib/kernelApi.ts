@@ -289,7 +289,8 @@ export const kernelApi = {
   disable: async (port: number, id: string, mode: DrainMode = "finish") =>
     (await kernelRequest<{ plugins: InstalledPlugin[] }>(port, "POST", `/v2/plugins/${encodeURIComponent(id)}/disable`, { mode })).plugins,
   pendingInstalls: async (port: number) => (await kernelRequest<{ installs: PluginInstall[] }>(port, "GET", "/v2/plugins/installs?state=pending")).installs,
-  requestInstall: (port: number, source: string) => kernelRequest<PluginInstall>(port, "POST", "/v2/plugins/installs", { source }),
+  requestInstall: (port: number, source: string, proxyUrl?: string | null) =>
+    kernelRequest<PluginInstall>(port, "POST", "/v2/plugins/installs", proxyUrl === undefined ? { source } : { source, proxyUrl }),
   acceptInstall: (port: number, id: string) => kernelRequest<PluginInstall>(port, "POST", `/v2/plugins/installs/${encodeURIComponent(id)}/accept`, {}),
   rejectInstall: (port: number, id: string) => kernelRequest<PluginInstall>(port, "POST", `/v2/plugins/installs/${encodeURIComponent(id)}/reject`, {}),
   uninstall: (port: number, id: string, version?: string) =>

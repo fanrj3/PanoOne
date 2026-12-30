@@ -1,6 +1,7 @@
 import { invoke, isTauri } from "./invoke";
 import snapshot from "./plugin-index.json";
 import type { PluginInstall } from "./kernelApi";
+import type { NetworkConfig } from "./networkProxy";
 
 export const catalogRepository = "the-bluespace/panoone-plugin-index";
 export type CatalogEntry = {
@@ -46,9 +47,9 @@ export function parseCatalog(data: unknown): CatalogEntry[] {
 
 export const bundledCatalog = parseCatalog(snapshot);
 
-export async function fetchCatalog(): Promise<CatalogEntry[]> {
+export async function fetchCatalog(config?: NetworkConfig): Promise<CatalogEntry[]> {
   if (!isTauri()) return bundledCatalog;
-  return parseCatalog(await invoke("fetch_plugin_catalog"));
+  return parseCatalog(await invoke("fetch_plugin_catalog", { config }));
 }
 
 export function matchesCatalogEntry(entry: CatalogEntry, install: PluginInstall) {

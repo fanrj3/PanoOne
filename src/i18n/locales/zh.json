@@ -1106,7 +1106,13 @@
     "approve": "允许",
     "deny": "拒绝",
     "installTitle": "安装插件",
-    "installHint": "PanoOne 没有插件商店，也不审核社区插件。安装前你会看到插件能做什么。",
+    "installHint": "选择本地 .panoplugin 文件时，请把同名的 .sha256 校验文件放在同一文件夹。安装前请核对来源和权限。",
+    "downloadFailed": "插件下载失败",
+    "downloadError": {
+      "network": "无法从 GitHub 下载插件。请检查「偏好设置 → 高级与诊断」中的网络代理，或在「插件管理」中选择本地 .panoplugin 文件。",
+      "proxy": "无法读取代理配置。请在「偏好设置 → 高级与诊断」中检查网络代理。",
+      "limited": "GitHub 暂时限制了访问。请稍后重试，或在「插件管理」中选择本地 .panoplugin 文件。"
+    },
     "sourceLabel": "GitHub 仓库或插件文件",
     "sourcePlaceholder": "github:所有者/仓库",
     "sourceHint": "输入 github:所有者/仓库 安装最新版本，加上 @标签 安装指定版本，或选择 .panoplugin 文件。",

@@ -60,6 +60,15 @@ test("an MCP client asks for an install, which waits until a person accepts it",
   assert.deepEqual((await call("/v2/plugins/test.fake-source", { token: kernel.tokens.cli, method: "DELETE" })).body, { id: "test.fake-source", removed: ["0.1.0"] });
 });
 
+test("only plugin managers can override the plugin request's network route", async t => {
+  const { kernel, call } = await service(t);
+  const body = { source: "github:owner/repo", proxyUrl: "invalid" };
+  const send = token => call("/v2/plugins/installs", { token, method: "POST", body });
+  assert.equal((await send(kernel.tokens.mcp)).status, 403);
+  const failed = await send(kernel.tokens.cli);
+  assert.deepEqual([failed.status, failed.body.error.code], [400, "invalid_proxy"]);
+});
+
 test("install errors carry their code and problems; a service without a plugin directory says so", async (t) => {
   const { kernel, call } = await service(t);
   const bad = await call("/v2/plugins/installs", { token: kernel.tokens.cli, method: "POST", body: { source: "relative.panoplugin" } });

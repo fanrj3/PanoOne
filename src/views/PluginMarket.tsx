@@ -9,10 +9,12 @@ import { Spinner } from "@/components/ui/spinner";
 import type { Locale } from "../i18n";
 import { type InstalledPlugin, localizedText } from "../lib/kernelApi";
 import { type CatalogEntry, bundledCatalog, catalogRepository, fetchCatalog } from "../lib/pluginCatalog";
+import type { NetworkConfig } from "../lib/networkProxy";
 import "./PluginMarket.css";
 
 type PluginMarketProps = {
   language: Locale;
+  network?: NetworkConfig;
   installed: InstalledPlugin[];
   pending: string | null;
   disabled: boolean;
@@ -56,7 +58,7 @@ function newerRelease(version: string, current: string) {
   return stable.test(version) && stable.test(current) && version.localeCompare(current, "en", { numeric: true }) > 0;
 }
 
-export function PluginMarket({ language, installed, pending, disabled, onInstall, onOpenRepo }: PluginMarketProps) {
+export function PluginMarket({ language, network, installed, pending, disabled, onInstall, onOpenRepo }: PluginMarketProps) {
   const text = labels[language];
   const [entries, setEntries] = useState(bundledCatalog);
   const [refresh, setRefresh] = useState(0);
@@ -67,7 +69,7 @@ export function PluginMarket({ language, installed, pending, disabled, onInstall
   useEffect(() => {
     let cancelled = false;
     setSync("pending");
-    fetchCatalog().then((result) => {
+    fetchCatalog(network).then((result) => {
       if (cancelled) return;
       setEntries(result);
       setSync("ready");
@@ -75,7 +77,7 @@ export function PluginMarket({ language, installed, pending, disabled, onInstall
       if (!cancelled) setSync("failed");
     });
     return () => { cancelled = true; };
-  }, [refresh]);
+  }, [refresh, network]);
 
   const search = query.trim().toLowerCase();
   const results = entries.filter((entry) => {

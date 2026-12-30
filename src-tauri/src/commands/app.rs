@@ -76,10 +76,11 @@ fn append_catalog_chunk(body: &mut Vec<u8>, chunk: &[u8]) -> Result<(), String> 
 
 #[cfg(feature = "desktop")]
 #[tauri::command]
-pub(crate) async fn fetch_plugin_catalog() -> Result<serde_json::Value, String> {
-    let mut response = reqwest::Client::builder()
+pub(crate) async fn fetch_plugin_catalog(config: Option<crate::network::NetworkConfig>) -> Result<serde_json::Value, String> {
+    let proxy = crate::network::resolve_proxy(&config.unwrap_or_default()).map_err(|error| error.to_string())?;
+    let mut response = crate::core::download_client_builder(12, 1, proxy.as_deref(), None)
+        .map_err(|error| error.to_string())?
         .user_agent(concat!("PanoOne/", env!("CARGO_PKG_VERSION")))
-        .timeout(std::time::Duration::from_secs(12))
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|error| error.to_string())?
