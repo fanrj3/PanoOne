@@ -4,7 +4,7 @@ import { SERVER_VERSION } from "../util/version.js";
 
 export const DISTRIBUTED_PROTOCOL_VERSION = "p3.2";
 export const DISTRIBUTED_MIN_WORKER_VERSION = "0.4.4";
-export const DISTRIBUTED_MAX_WORKER_VERSION = "0.7.2";
+export const DISTRIBUTED_MAX_WORKER_VERSION = "0.7.3";
 
 export function distributedCompatibility() {
   return {
