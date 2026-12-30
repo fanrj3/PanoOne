@@ -1841,7 +1841,8 @@ h1,
 .workspace {
   width: 100%;
   background: var(--background);
-  padding: 24px 24px 40px;
+  --workspace-bottom-padding: 40px;
+  padding: 24px 24px var(--workspace-bottom-padding);
 }
 
 .topbar {
@@ -2191,7 +2192,7 @@ h1 {
 
 @media (max-width: 760px) {
   .workspace {
-    padding: 22px 20px 40px;
+    padding: 22px 20px var(--workspace-bottom-padding);
   }
 
   .topbar {

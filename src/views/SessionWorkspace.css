@@ -591,8 +591,15 @@
       position: sticky;
       inset-block-end: 0;
       z-index: 2;
-      /* Continue the opaque footer through the page's bottom padding. */
-      box-shadow: 0 24px 0 var(--background);
+    }
+    /* Sticky positioning stops at the workspace padding. Cover that gap as well. */
+    .session-area-launch::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block-start: 100%;
+      block-size: var(--workspace-bottom-padding, 0px);
+      background: inherit;
     }
     .session-area-columns :is(button, input, textarea, [tabindex]) { scroll-margin-block-end: 110px; }
   }

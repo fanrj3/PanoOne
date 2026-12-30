@@ -72,7 +72,7 @@ function Fixture() {
     setCoordinateText(geometry ? JSON.stringify(geometry, null, 2) : '');
   };
   window.__areaState = { provider, bounds, coordinateText, regionGeometry, regionInputError, distance, gsvCollection, hasRegion };
-  return <AppThemeProvider><main data-testid="area-main" style={{ height: '100vh', overflow: 'auto', padding: 24 }}><section className="session-workspace" style={{ maxWidth: 1280 }}>
+  return <AppThemeProvider><main data-testid="area-main" className="workspace" data-slot="workspace"><section className="session-workspace" style={{ maxWidth: 1280 }}>
     <SessionAreaRegion workspace={workspace} captureBatchId={saved ? savedBatch.id : ''} chooseCaptureBatch={noop}
       text={text} source={provider} sourcePlugins={sourcePlugins} captureBatch={saved ? savedBatch : undefined} provider={provider} setProvider={setProvider}
       onSetConfig={setConfig} config={config} batchName={batchName} setBatchName={setBatchName}
@@ -191,9 +191,12 @@ try {
         const sources = [
           { namespace: 'gsv', displayName: { en: 'Catalog Street View', 'zh-CN': '目录街景' }, capabilities: { ...discover, estimate: true } },
           { namespace: 'mapillary', displayName: 'Mapillary', capabilities: window.__catalogMode === 'no-discovery' ? {} : discover },
-          { namespace: 'unhandled', displayName: 'Unhandled source', capabilities: discover },
+          { namespace: 'unhandled', displayName: 'Unhandled source', capabilities: { ids: { lookup: true } } },
         ];
         return { status: 200, body: { sources: window.__catalogMode === 'empty' ? [] : sources } };
+      }
+      if (command === 'kernel_request' && ['/v2/sources/gsv', '/v2/sources/mapillary'].includes(args.path)) {
+        return { status: 200, body: { namespace: args.path.split('/').pop(), settingsSchema: null } };
       }
       if (command === 'get_mapillary_credential_status') return 'absent';
       const kernel = command === 'kernel_request' && args.path === '/v2/sources/gsv/estimate';
@@ -382,6 +385,29 @@ try {
     await assertLayout(page, `errors-${width}`, false);
   }
   results.push("Initial and error states fit 1280, 900 and 390px viewports without horizontal overflow; the initial map is visible on both desktop sizes.");
+
+  // Scroll the review text behind the sticky controls, then expose it fully at the end.
+  for (const [width, height] of [[1280, 820], [900, 700], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(base + "?locale=zh");
+    await page.locator("#area-source").getByText("目录街景", { exact: true }).waitFor();
+    const check = await page.getByTestId("area-main").evaluate(main => {
+      const footer = main.querySelector(".session-area-launch");
+      const review = main.querySelector(".session-collection-summary");
+      const item = review.querySelector("dd");
+      // Allow for the space occupied by the app header and project information.
+      main.style.paddingTop = "260px";
+      const bottom = main.getBoundingClientRect().bottom;
+      main.scrollTop += item.getBoundingClientRect().top - bottom + 12;
+      const rect = item.getBoundingClientRect();
+      const edge = document.elementFromPoint(rect.left + 4, bottom - 6);
+      const covered = rect.top < bottom - 6 && rect.bottom > bottom - 6 && footer.contains(edge);
+      main.scrollTop = main.scrollHeight;
+      return { covered, visible: review.getBoundingClientRect().bottom <= footer.getBoundingClientRect().top };
+    });
+    assert.deepEqual(check, { covered: true, visible: true }, "Sticky footer covers the lower edge at " + width);
+  }
+  results.push("The review does not peek below the collection actions and remains reachable by scrolling.");
 
   await page.setViewportSize({ width: 900, height: 700 });
   await page.goto(base + "?saved=1&catalog=empty");
