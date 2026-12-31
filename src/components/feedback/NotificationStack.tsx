@@ -26,6 +26,7 @@ const SHEET_EASING = "cubic-bezier(0.32, 0.72, 0, 1)";
 const PEEK = 12;
 const GAP = 8;
 const VISIBLE_IN_STACK = 3;
+const SUCCESS_DISPLAY_MS = 5000;
 
 function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
@@ -203,6 +204,21 @@ export function NotificationStack({ labels, language }: { labels: NotificationLa
   function close(item: AppNotification) {
     leave(item.id, () => notificationStore.dismiss(item.id));
   }
+
+  // Give only the front success a timeout. Reading or using its controls pauses it.
+  const front = items[0];
+  useEffect(() => {
+    if (expanded || front?.tone !== "success") return;
+    const timer = window.setTimeout(() => {
+      const card = cardsRef.current.get(front.id);
+      if (!card || card.matches(":focus-within") || leavingRef.current.has(front.id)) return;
+      leave(front.id, () => {
+        const current = notificationStore.getSnapshot().items.find(item => item.id === front.id);
+        if (current === front) notificationStore.dismiss(front.id);
+      });
+    }, SUCCESS_DISPLAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [expanded, front]);
 
   function act(item: AppNotification, index: number) {
     const action = item.actions[index];

@@ -5,6 +5,7 @@ export type RecentTaskPresentationLabels = {
   imageTitle: string;
   areaTitle: string;
   states: Readonly<Record<string, string>>;
+  completedWithFailures?: string;
   total: string;
   success: string;
   failed: string;
@@ -19,7 +20,8 @@ export function presentRecentTask(task: RecentTaskSummary, labels: RecentTaskPre
     return { title: task.title, state: task.state, metrics: task.metrics };
   }
   const title = task.name?.trim() || (task.kind === "image" ? labels.imageTitle : labels.areaTitle);
-  const state = labels.states[task.stateKey] ?? task.stateKey;
+  const partial = task.kind === "image" && task.statistics.failed > 0 && task.stateKey === "completed";
+  const state = (partial ? labels.completedWithFailures : undefined) ?? labels.states[task.stateKey] ?? task.stateKey;
   const metrics = task.kind === "image" ? [
     { label: labels.total, value: task.statistics.total.toLocaleString() },
     { label: labels.success, value: task.statistics.success.toLocaleString() },

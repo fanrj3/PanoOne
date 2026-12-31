@@ -1,3 +1,4 @@
+import { HelpTip } from "./SessionIndicators";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
@@ -33,12 +34,15 @@ export function SessionMetadataStepFields({ definition, step, position, issues, 
       if (event.relatedTarget instanceof Element && event.relatedTarget.closest("[data-metadata-submit]")) return;
       onBlur(field.key);
     }}>
-      <FieldLabel htmlFor={id}>{metadataFieldLabel(field.key, language, field.label)}</FieldLabel>
+      <div className="flex items-center gap-1">
+        <FieldLabel htmlFor={id}>{metadataFieldLabel(field.key, language, field.label)}</FieldLabel>
+        {description && <HelpTip name={metadataFieldLabel(field.key, language, field.label)} label={description} />}
+      </div>
       {field.type === "choice" ? <Select value={String(values[field.key] ?? "")} onValueChange={(value) => update(field.key, value)}><SelectTrigger {...accessibility} className="w-full min-w-0"><SelectValue /></SelectTrigger><SelectContent position="popper"><SelectGroup>{field.choices?.map((value) => <SelectItem key={value} value={value}>{metadataChoiceLabel(definition?.name, field.key, value, language, field.choiceLabels?.[value])}</SelectItem>)}</SelectGroup></SelectContent></Select>
         : field.type === "boolean" ? <Checkbox {...accessibility} checked={Boolean(values[field.key])} onCheckedChange={(checked) => update(field.key, checked === true)} />
           : field.type === "json" ? <Textarea {...accessibility} value={typeof values[field.key] === "string" ? values[field.key] as string : JSON.stringify(values[field.key], null, 2)} onChange={(event) => update(field.key, event.target.value)} />
             : <div className="session-path"><Input {...accessibility} type={field.type === "number" ? "number" : "text"} min={field.min} max={field.max} step={field.integer ? 1 : "any"} value={Array.isArray(values[field.key]) ? JSON.stringify(values[field.key]) : typeof values[field.key] === "number" && Number.isNaN(values[field.key]) ? "" : String(values[field.key] ?? "")} onChange={(event) => update(field.key, field.type === "number" ? event.target.value === "" ? NaN : Number(event.target.value) : event.target.value)} />{field.type === "file" && <Button type="button" variant="outline" onClick={() => chooseFile(field.key)}>{text("选择文件", "Browse", "Elegir archivo", "ファイルを選択")}</Button>}</div>}
-      {description && <FieldDescription id={`${id}-description`}>{description}</FieldDescription>}
+      {description && <FieldDescription className="sr-only" id={`${id}-description`}>{description}</FieldDescription>}
       {issue && <FieldError id={`${id}-error`}>{issue.message}</FieldError>}
     </Field>;
   })}</div>;

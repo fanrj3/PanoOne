@@ -118,6 +118,11 @@ export function AgentChatView({ language, active = true, workspaceContext, navig
   const glowTimer = useRef<ReturnType<typeof setTimeout>>();
   const [panel, setPanel] = useState('conversation');
   const collapsedComposer = !selected && !composerOpened && !draft && !attachments.length;
+  const suggestions = [
+    [t('检查数据', 'Check data', 'Revisar datos', 'データ確認'), t('检查当前项目的重复影像、缺失坐标和日期，先给出汇总。', 'Check this project for duplicate images, missing coordinates and dates. Summarize the findings.', 'Resume los duplicados y las coordenadas y fechas faltantes de este proyecto.', 'このプロジェクトの重複画像と座標・日付の欠損をまとめてください。')],
+    [t('按距离抽样', 'Sample by distance', 'Muestrear por distancia', '距離で抽出'), t('为当前项目拟一份按 20 米间隔抽样的方案，先让我确认参数。', 'Plan a 20 m sampling interval for this project. Show me the settings for review first.', 'Propón un muestreo cada 20 m en este proyecto. Muéstrame los ajustes antes de ejecutarlo.', 'このプロジェクトで 20 m 間隔の抽出を計画し、実行前に設定を確認させてください。')],
+    [t('排查失败项', 'Review failures', 'Revisar fallos', '失敗を確認'), t('找出最近一次下载的失败项，按原因分组并建议如何重试。', 'Group failures from the last download by cause and suggest how to retry them.', 'Agrupa los fallos de la última descarga por causa y sugiere cómo reintentarlos.', '直近のダウンロードの失敗を原因別に整理し、再試行方法を提案してください。')],
+  ];
   const activateComposer = useCallback(() => {
     if (selected || introConsumed.current || composerOpened || draft || attachments.length) return;
     introConsumed.current = true;
@@ -352,6 +357,13 @@ export function AgentChatView({ language, active = true, workspaceContext, navig
     <form ref={composer} className="agent-composer shrink-0" data-composer-intro={selected ? undefined : collapsedComposer ? 'collapsed' : 'expanded'} data-composer-opening={composerOpening || undefined} data-shockwave-exclude=""
       onDragOver={event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); }}
       onDrop={event => { if (event.dataTransfer.files.length) { event.preventDefault(); void addAttachments(Array.from(event.dataTransfer.files)); } }} onSubmit={event => { event.preventDefault(); if (!composing.current) void send(draft); }}>
+      {collapsedComposer && panel === 'conversation' && !pending && <div className="agent-prompt-examples">
+        {suggestions.map(([label, prompt]) => <Button key={label} type="button" variant="ghost" size="sm" title={prompt} onClick={() => {
+          activateComposer();
+          setDraft(prompt);
+          requestAnimationFrame(() => composer.current?.querySelector('textarea')?.focus());
+        }}>{label}</Button>)}
+      </div>}
       <div role="status" className="grid gap-[4px] empty:sr-only">{completionNotices.map(({ report, text }) => <div key={report.id} data-agent-completion-report className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span>{text}</span>{report.state === 'failed' ? <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => { if (session) void perform(() => changeSession('retryCompletionReport', session.id, {reportId: report.id})); }}><RefreshCw />{t('重试汇报', 'Retry report', 'Reintentar informe', 'レポートを再試行')}</Button> : null}</div>)}</div>
       <div role="status" className="empty:sr-only">{session && queueCount ? <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground"><span>{queueNotice}</span>{session.queuePaused && !session.busy ? <Button type="button" size="sm" variant="ghost" disabled={pending || modelPending || !state.ready || !candidate?.available} onClick={() => { setPending(true); void perform(() => sendQueuedAgentMessage(session.id, session.queuedMessages![0].id)).finally(() => setPending(false)); }}><CornerDownLeft />{t('继续发送', 'Resume queue', 'Reanudar cola', '送信を再開')}</Button> : null}</div> : null}</div>
       {session?.queuedMessages?.length ? <div data-agent-queued className="grid min-w-0 gap-1">

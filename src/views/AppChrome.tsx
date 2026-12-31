@@ -100,11 +100,11 @@ function flowStatusText(view: ActiveView, status: ProjectFlowStatus | null, reso
   const copy = resource.projectFlow;
   const notStarted = { text: copy.notStarted, live: false };
   const done = (template: string, count: number) => ({ text: formatTemplate(template, { count: formatFlowCount(count) }), live: false });
-  if (view === "area") return status.batches ? done(copy.batches, status.batches) : notStarted;
-  if (view === "metadata") return status.processedRecords !== null ? done(copy.records, status.processedRecords) : notStarted;
+  if (view === "area") return status.batches ? done(status.batches === 1 ? copy.batch : copy.batches, status.batches) : notStarted;
+  if (view === "metadata") return status.processedRecords !== null ? done(status.processedRecords === 1 ? copy.record : copy.records, status.processedRecords) : notStarted;
   if (view === "download") {
     if (status.downloading) return { text: copy.downloading, live: true };
-    return status.downloadedImages !== null ? done(copy.images, status.downloadedImages) : notStarted;
+    return status.downloadedImages !== null ? done(status.downloadedImages === 1 ? copy.image : copy.images, status.downloadedImages) : notStarted;
   }
   return null;
 }

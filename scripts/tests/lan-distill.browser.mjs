@@ -11,6 +11,8 @@ const fixture = path.join(output, "fixture.tsx");
 writeFileSync(fixture, `
 import React,{useState} from 'react';import{createRoot}from'react-dom/client';
 import { NotificationStack } from '../../src/components/feedback/NotificationStack';
+import { notificationStore } from '../../src/controllers/notificationController';
+window.__notifications = notificationStore;
 import{AppThemeProvider}from'../../src/components/AppThemeProvider';import{WorkersView}from'../../src/views/WorkersView';import zh from'../../src/i18n/locales/zh.json';import'../../src/styles.css';
 function Fixture(){const[visible,setVisible]=useState(true);const[setup,setSetup]=useState({controllerPort:28787,pairingCode:'123456',nodeMode:'controller',controllerUrl:'',nodeName:'研究电脑',maxWorkers:4,proxyPort:null,storageMode:'upload-back',outputDir:'',pairedControllers:[],storageValidation:null});window.__setup=setup;window.__setNodeVisible=setVisible;return <AppThemeProvider><NotificationStack labels={zh.notifications} language="zh"/><main style={{padding:20,minHeight:'100vh',maxWidth:820,margin:'auto'}}>{visible&&<WorkersView language="zh" workersSetup={setup} onSetWorkersSetup={setSetup} distributedWorkersSupported={false} workersUnitLabel="并发" workersLabels={zh.workers} onShowToast={()=>{}} onShowError={error=>window.__errors.push(String(error))}/>}</main></AppThemeProvider>}createRoot(document.getElementById('root')).render(<Fixture/>);
 `);
@@ -120,6 +122,18 @@ try {
   assert.equal(await entries.count(),2,'Initial view exposes exactly two collaboration entries');
   assert.equal(await page.getByText('配对码',{exact:true}).count(),0);
   await capture('entry');
+  await page.evaluate(() => window.__notifications.publish({
+    id: 'success', title: 'Done', kind: 'download', body: '1 image', tone: 'success', keep: true
+  }));
+  const success = page.locator('.app-notification-card[data-tone="success"]');
+  await success.waitFor();
+  await success.hover();
+  await page.waitForTimeout(5200);
+  assert(await success.isVisible(), 'hovering a success should keep the actions readable');
+  await page.mouse.move(5, 10);
+  await success.waitFor({ state: 'detached', timeout: 8000 });
+  assert.equal(await page.evaluate(() => window.__notifications.getSnapshot().items.find(item => item.id === 'success')?.onScreen), false);
+  await page.evaluate(() => window.__notifications.clearAll());
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await entries.nth(0).click();
   await page.locator('.node-name-step').waitFor();

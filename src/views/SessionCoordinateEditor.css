@@ -1,0 +1,17 @@
+.session-coordinate-popover[data-slot="popover-content"] {
+  width: min(348px, 100vw - 24px);
+  max-height: var(--radix-popover-content-available-height);
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.session-coordinate-popover[data-mode="json"] { width: min(432px, 100vw - 24px); }
+.session-coordinate-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.session-coordinate-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+.session-coordinate-fields [data-slot="field"] { gap: 4px; }
+.session-coordinate-fields [data-slot="field-label"] { font-size: 12px; }
+.session-coordinate-fields input { height: 27px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.session-coordinate-body textarea { min-height: 110px; max-height: min(26vh, 230px); font: 13px/1.55 var(--app-font-mono); resize: vertical; }
+.session-coordinate-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.session-coordinate-actions > :first-child { margin-inline-end: auto; color: var(--muted-foreground); }

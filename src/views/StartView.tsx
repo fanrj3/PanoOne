@@ -70,7 +70,7 @@ export function StartBusyOverlay({ operation = "open", label, detail, elapsedSec
           <CardTitle className="flex items-center gap-2"><TaskMotion state={operation === "create" ? "creating" : "reviewing"} size={30} className="text-primary" />{label}</CardTitle>
           {project && <CardDescription className="start-busy-project">
             <span className="start-busy-project-name text-base font-medium text-foreground" style={{ viewTransitionName: "start-project-name" }}>{project.name}</span>
-            <span className="start-busy-project-path" title={project.path} style={{ viewTransitionName: "start-project-path" }}>{project.path}</span>
+            {project.path !== project.name && <span className="start-busy-project-path" title={project.path} style={{ viewTransitionName: "start-project-path" }}>{project.path}</span>}
           </CardDescription>}
           {detail ? <CardDescription>{detail}</CardDescription> : null}
         </CardHeader>
@@ -181,7 +181,7 @@ export function StartView({ language, onNewProject, onOpenProject, onOpenProject
             <ItemMedia variant="icon"><Earth aria-hidden="true" /></ItemMedia>
             <ItemContent>
               <ItemTitle className="text-base" role="heading" aria-level={2}>{text("下载第一批街景", "Download your first street views", "Descarga tus primeras vistas de calle", "最初のストリートビューをダウンロード")}</ItemTitle>
-              <ItemDescription>{text("跟着引导在纽约一个街区走一遍采集、处理和下载，约几分钟。会在“文档\\PanoOn”里建一个示例项目。", "Follow the guide through collection, processing and download for one block in New York. A few minutes. It creates a sample project in Documents\\PanoOn.", "Sigue la guía de recopilación, procesamiento y descarga en una manzana de Nueva York. Unos minutos. Crea un proyecto de ejemplo en Documentos\\PanoOn.", "ニューヨークの 1 街区で取得、処理、ダウンロードをガイドに沿って試します。数分かかります。「ドキュメント\\PanoOn」にサンプルプロジェクトを作成します。")}</ItemDescription>
+              <ItemDescription>{text("用纽约一个街区体验采集、处理和下载。示例项目会保存到文档中的 PanoOn 文件夹。", "Try a New York block. The sample project will be saved in the PanoOn folder in Documents.", "Prueba una manzana de Nueva York. El ejemplo se guardará en la carpeta PanoOn de Documentos.", "ニューヨークの 1 街区を試します。サンプルは書類の PanoOn フォルダに保存されます。")}</ItemDescription>
             </ItemContent>
             <ItemActions className="start-first-download-actions">
               <Button type="button" disabled={locked} onClick={() => void runEntry(onStartFirstDownload!)}>{text("开始", "Start", "Empezar", "始める")}<ArrowRight data-icon="inline-end" aria-hidden="true" /></Button>
@@ -196,7 +196,7 @@ export function StartView({ language, onNewProject, onOpenProject, onOpenProject
             <Button type="button" variant="outline" size="lg" disabled={locked} onClick={() => void runEntry(chooseProjectFile)}><FileOutput data-icon="inline-start" aria-hidden="true" />{text("打开 .pano 文件", "Open .pano file", "Abrir archivo .pano", ".pano ファイルを開く")}</Button>
             {showGuideEntry && <Tooltip><TooltipTrigger asChild>
               <Button type="button" variant="ghost" size="lg" className="start-guide-entry" disabled={locked} onClick={() => void runEntry(onStartFirstDownload!)}><Earth data-icon="inline-start" aria-hidden="true" />{text("新手引导", "Guided tour", "Visita guiada", "ガイドツアー")}</Button>
-            </TooltipTrigger><TooltipContent>{text("在纽约一个街区走一遍采集、处理和下载，会在“文档\\PanoOn”里新建一个示例项目", "Walk through collection, processing and download for one block in New York. It creates a new sample project in Documents\\PanoOn.", "Recorre la recopilación, el procesamiento y la descarga en una manzana de Nueva York. Crea un proyecto de ejemplo nuevo en Documentos\\PanoOn.", "ニューヨークの 1 街区で取得、処理、ダウンロードを試します。「ドキュメント\\PanoOn」に新しいサンプルプロジェクトを作成します。")}</TooltipContent></Tooltip>}
+            </TooltipTrigger><TooltipContent>{text("创建纽约街区示例，体验采集、处理和下载", "Try collection, processing and download with a New York sample project.", "Crea un ejemplo de Nueva York para probar la recopilación, el procesamiento y la descarga.", "ニューヨークの例で取得、処理、ダウンロードを試します。")}</TooltipContent></Tooltip>}
           </div>
         </section>
         {failure && errorCopy && <Alert id="start-project-error" className="start-project-error" tabIndex={-1}>

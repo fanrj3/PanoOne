@@ -19,6 +19,15 @@
   * {
     @apply border-border outline-ring/50;
   }
+
+  /* Let content-sized fields grow until long drafts need their own scroll area.
+     Dedicated editors and per-field utility classes can override this default. */
+  textarea[data-slot="textarea"] {
+    min-width: 0;
+    max-height: clamp(140px, 30vh, 280px);
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+  }
 }
 
 :root {

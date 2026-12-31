@@ -8,7 +8,7 @@ import type { Locale } from "../i18n";
 import type { JobConfig } from "../lib/appStorage";
 import { autoImportMap, IMPORT_TARGETS } from "../lib/importMapping";
 import { resolveNetworkProxy } from "../lib/networkProxy";
-import { parseRegionGeometry, regionBounds, regionCounts, type RegionGeometry } from "../lib/regionGeometry";
+import { parseRegionGeometry, regionCounts, type RegionGeometry } from "../lib/regionGeometry";
 import {
   metadataFieldVisible, prepareMetadataSteps,
   type MetadataOperation, type MetadataProvider, type MetadataStep,
@@ -19,7 +19,7 @@ import {
   emptyPoints, regionAreaKm2, regionCoordinatesFromPayload, regionPayload, SessionMap, type RangeMode,
 } from "./SessionWorkspace";
 import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { SessionCoordinateEditor } from "./SessionCoordinateEditor";
 import { MapillaryCredentialField } from "../components/MapillaryCredentialField";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -59,10 +59,7 @@ export function QuickWorkspace({ activeView, language, config, onSetConfig, serv
   const text = (zh: string, en: string, es = en, ja = en) => ({ zh, en, es, ja }[language]);
   const [provider, setProvider] = useState<MetadataProvider>(config.provider);
   const [rangeMode, setRangeMode] = useState<RangeMode>("map-rectangle");
-  const [bounds, setBounds] = useState(["", "", "", ""]);
-  const [coordinateText, setCoordinateText] = useState("");
   const [regionGeometry, setRegionGeometry] = useState<RegionGeometry | null>(null);
-  const [regionInputError, setRegionInputError] = useState("");
   const [distance, setDistance] = useState(463);
   const [gsvCollection, setGsvCollection] = useState(DEFAULT_GSV_COLLECTION_SETTINGS);
   const [collectionPreview, setCollectionPreview] = useState<GsvCollectionPlanPreview | null>(null);
@@ -103,25 +100,15 @@ export function QuickWorkspace({ activeView, language, config, onSetConfig, serv
     return () => { cancelled = true; };
   }, [provider]);
 
-  function regionFromBounds() {
-    const values = bounds.map((value) => value.trim() ? Number(value) : NaN);
-    const [west, south, east, north] = values;
-    if (!values.every(Number.isFinite) || west >= east || south >= north) throw new Error(text("请输入有效的西、南、东、北边界", "Enter valid west, south, east and north bounds."));
-    return parseRegionGeometry([west, south, east, north]);
-  }
-
   function readyRegion(): RegionGeometry {
-    if (!regionGeometry || regionInputError) throw new Error(regionInputError || text("请提供有效的区域范围。", "Provide a valid region geometry."));
+    if (!regionGeometry) throw new Error(text("请提供有效的区域范围。", "Provide a valid region geometry."));
     return parseRegionGeometry(regionGeometry);
   }
 
-  const hasRegion = Boolean(regionGeometry) && !regionInputError;
+  const hasRegion = Boolean(regionGeometry);
 
   function updateRegion(value: RegionGeometry | null) {
     setRegionGeometry(value);
-    setCoordinateText(value ? JSON.stringify(value, null, 2) : "");
-    setBounds(value ? regionBounds(value).map(String) : ["", "", "", ""]);
-    setRegionInputError("");
   }
 
   async function openRegionJson() {
@@ -339,32 +326,14 @@ export function QuickWorkspace({ activeView, language, config, onSetConfig, serv
               <ToggleGroup className="session-range-toggle" type="single" variant="outline" value={rangeMode} onValueChange={(value) => { if (value) { updateRegion(regionGeometry); setRangeMode(value as RangeMode); } }}>
                 <ToggleGroupItem value="map-rectangle">{text("地图矩形", "Map rectangle", "Rectángulo", "地図の矩形")}</ToggleGroupItem>
                 <ToggleGroupItem value="map-polygon">{text("地图多边形", "Map polygon", "Polígono", "地図のポリゴン")}</ToggleGroupItem>
-                <ToggleGroupItem value="bounds">{text("输入经纬度", "Enter bounds", "Coordenadas", "座標を入力")}</ToggleGroupItem>
-                <ToggleGroupItem value="polygon-coordinates">{text("输入多边形 JSON", "Polygon JSON", "JSON polígono", "ポリゴン JSON")}</ToggleGroupItem>
               </ToggleGroup>
+              <SessionCoordinateEditor mode="bounds" text={text} region={regionGeometry} disabled={crawling}
+                onApply={geometry => { updateRegion(geometry); setRangeMode("map-rectangle"); }} />
+              <SessionCoordinateEditor mode="json" text={text} region={regionGeometry} disabled={crawling}
+                onApply={geometry => { updateRegion(geometry); setRangeMode("map-polygon"); }} />
             </div>
-            {rangeMode === "bounds" && <div className="quick-fields quick-bounds">{[text("西侧经度", "West longitude"), text("南侧纬度", "South latitude"), text("东侧经度", "East longitude"), text("北侧纬度", "North latitude")].map((label, index) => <label key={label}>{label}<Input type="number" step="any" value={bounds[index]} onChange={(event) => {
-              const next = bounds.map((value, position) => position === index ? event.target.value : value);
-              setBounds(next);
-              setRegionInputError(text("请点击“应用矩形范围”确认区域。", "Choose Apply rectangle to confirm these bounds."));
-            }} /></label>)}</div>}
-            {rangeMode === "bounds" && <Button variant="outline" onClick={() => {
-              try { updateRegion(regionFromBounds()); }
-              catch (reason) { setRegionInputError(String(reason instanceof Error ? reason.message : reason)); }
-            }}>{text("应用矩形范围", "Apply rectangle")}</Button>}
-            {rangeMode === "polygon-coordinates" && <label>{text("GeoJSON Polygon、MultiPolygon、FeatureCollection 或 [经度, 纬度] 数组", "GeoJSON Polygon, MultiPolygon, FeatureCollection or [longitude, latitude] pairs")}
-              <Textarea rows={6} value={coordinateText} placeholder="[[116.38,39.90],[116.40,39.90],[116.40,39.92],[116.38,39.92]]" onChange={(event) => {
-                setCoordinateText(event.target.value);
-                setRegionInputError(text("请点击“应用 JSON 范围”确认区域。", "Choose Apply JSON region to confirm this input."));
-              }} />
-              <Button variant="outline" onClick={() => {
-                try { updateRegion(parseRegionGeometry(JSON.parse(coordinateText))); }
-                catch (reason) { setRegionInputError(String(reason instanceof Error ? reason.message : reason)); }
-              }}>{text("应用 JSON 范围", "Apply JSON region")}</Button>
-            </label>}
-            {regionInputError && <Alert variant="destructive" className="session-error" role="alert"><AlertDescription>{regionInputError}</AlertDescription></Alert>}
             {provider === "google" && <GsvCollectionPreview text={text} region={hasRegion ? regionGeometry : null} settings={gsvCollection} distance={distance} includeHistory={includeHistory} serviceUrl={serviceUrl} ensureService={onBeforeFetch} onResult={setCollectionPreview} disabled={crawling} />}
-            <SessionMap regionGeometry={regionGeometry} points={emptyPoints} collectionPreview={provider === "google" ? collectionPreview : null} active editable={!crawling} mode={rangeMode === "map-rectangle" ? "rectangle" : rangeMode === "map-polygon" ? "polygon" : null} onChange={updateRegion} text={text} />
+            <SessionMap regionGeometry={regionGeometry} points={emptyPoints} collectionPreview={provider === "google" ? collectionPreview : null} active editable={!crawling} mode={rangeMode === "map-rectangle" ? "rectangle" : "polygon"} onChange={updateRegion} text={text} />
             {regionGeometry && <p className="quick-description">{regionCounts(regionGeometry).polygons} {text("个多边形", "polygons")} · {regionCounts(regionGeometry).holes} {text("个内部空洞", "holes")} · {text("区域面积", "Region area", "Área de la región", "範囲の面積")}: {regionAreaKm2(regionGeometry).toFixed(2)} km²</p>}
             <div className="quick-actions">
               <Button disabled={crawling || !hasRegion} onClick={() => void crawlAndSave()}><Play size={15} />{crawling ? text("爬取中…", "Collecting…", "Obteniendo…", "取得中…") : text("爬取并保存到文件", "Collect and save to file", "Obtener y guardar", "取得して保存")}</Button>

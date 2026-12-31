@@ -49,6 +49,6 @@ export function HelpTip({ label, name }: { label: string; name?: string }) {
         <CircleHelp size={14} aria-hidden="true" />
       </Button>
     </TooltipTrigger>
-    <TooltipContent>{label}</TooltipContent>
+    <TooltipContent className="whitespace-pre-line [overflow-wrap:anywhere]">{label}</TooltipContent>
   </Tooltip></TooltipProvider>;
 }

@@ -579,6 +579,17 @@ try {
   assert.equal(await item.getByRole("button", { name: /^(Enable|Disable)$/ }).count(), 0);
   pass("a plugin the user's profile disables says so and offers no Enable");
 
+  writeFileSync(profile, "- remove: " + installedEntryId(FAKE) + "\n");
+  await plugins.reload();
+  await until("not_in_profile");
+  await item.getByRole("button", { name: "Enable" }).click();
+  await item.getByText(/Check the remove rules/).waitFor();
+  assert.equal(readFileSync(profile, "utf8"), "- remove: " + installedEntryId(FAKE) + "\n");
+  writeFileSync(profile, "[]\n");
+  await item.getByRole("button", { name: "Enable" }).click();
+  await until("resolved");
+  pass("Enable reloads an omitted plugin, reports explicit exclusions, and never rewrites the user profile");
+
   writeFileSync(profile, "- insert: not-a-list\n");
   await plugins.reload();
   await page.getByText("Your plugin profile is not in use", { exact: true }).waitFor();

@@ -76,6 +76,9 @@
       "system": "System"
     },
     "notStarted": "Not started",
+    "batch": "{count} batch",
+    "record": "{count} record",
+    "image": "{count} image",
     "batches": "{count} batches",
     "records": "{count} records",
     "images": "{count} images",

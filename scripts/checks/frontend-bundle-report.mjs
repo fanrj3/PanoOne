@@ -607,7 +607,7 @@ export function createFrontendBundleReport(distRootInput, options = {}) {
       refs: 1,
       options: 2,
       resultFields: 2,
-      activitySubscriptions: 3,
+      activitySubscriptions: 4,
       activityDownloadSubscriptions: 8,
       activityRootSubscriptions: 0,
       hiddenSubscriptions: 0,

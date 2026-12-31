@@ -5,7 +5,7 @@ import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import { Spinner } from "@/components/ui/spinner";
 import type { Locale } from "../i18n";
 import {
-  emptyTourSignals, readTourSavedProfile, readTourStep, sameProjectPath, setTourControl, tourDownloadProfileId, tourStepIds, useTourSignals,
+  emptyTourSignals, readTourSavedProfile, readTourStep, sameProjectPath, setTourControl, tourDownloadProfileId, tourSampleCount, tourStepIds, useTourSignals,
   writeFirstPanoramaGuide, writeTourSavedProfile, writeTourStep, type TourSessionSignals, type TourStepId,
 } from "../lib/onboarding";
 import { measureClearChrome } from "../lib/windowChrome";
@@ -51,9 +51,9 @@ const copy: Record<Locale, Text> = {
     preparing: { title: "正在准备…", body: "页面还在加载。后台程序第一次启动可能要几十秒。" },
     elsewhere: { title: "导览在等你", body: "导览停在“{page}”页。" },
     pages: { area: "元信息采集", metadata: "元信息处理", download: "影像下载", workers: "节点" },
-    intro: { title: "三步拿到街景", body: "PanoOne 按三步工作：采集元信息、处理元信息、下载影像。这次在纽约一个街区走一遍，大约几分钟。" },
-    area: { title: "划定范围", body: "引导已经填好熨斗大厦旁一个约 130 × 130 米的街区。点“应用矩形范围”或“下一步”。以后也可以直接在地图上画。" },
-    collect: { title: "开始采集", body: "采集只查这个范围里有哪些全景、在哪里，不下载图片。点“开始采集新批次”或“下一步”。" },
+    intro: { title: "三步拿到街景", body: "在纽约一个街区试用采集、处理和下载。引导会带你完成这三个阶段。" },
+    area: { title: "划定范围", body: "点“输入经纬度”或“下一步”，核对示例坐标后点“应用矩形范围”。" },
+    collect: { title: "开始采集", body: "查询街景的位置和编号。这一步不下载影像。" },
     collecting: { title: "正在采集", body: "正在向 Google 查询这个街区的全景。后台程序第一次启动可能要几十秒。" },
     collectFailed: { title: "采集没有成功", body: "原因写在高亮的提示里。网络问题可以在“偏好设置 → 网络代理”里检查。" },
     areaDone: { title: "范围已经定好", body: "这个街区已经采集过，范围跟批次一起保存。新的范围可以在下次采集前划定。" },
@@ -61,13 +61,13 @@ const copy: Record<Locale, Text> = {
     starting: { title: "正在启动后台服务", body: "采集要先启动后台服务、读到数据源。第一次启动可能要几十秒。" },
     blocked: { title: "暂时不能采集", body: "后台服务没有启动，读不到数据源，所以“开始采集新批次”还不能用，原因写在高亮处。点“重试”再启动一次；还不行的话，可以先跳过引导，到“{workers}”页查看后台服务。" },
     process: { title: "采到 {count} 条记录", body: "元信息采集完成。点“处理当前结果”或“下一步”，进入元信息处理。" },
-    sample: { title: "处理元信息", body: "这里可以清洗、筛选、抽样。引导加了一步“随机抽样，按数量 5”，这样下载很快。" },
-    sampleUnavailable: { title: "处理元信息", body: "这里可以清洗、筛选、抽样。核心操作插件没有启用，这次不抽样，会下载全部记录。" },
-    run: { title: "保存处理结果", body: "点“执行处理并保存结果”或“下一步”。结果存成新版本，原始记录不变。" },
+    sample: { title: "处理元信息", body: "已添加“随机抽样，按数量 {count}”。点节点修改参数，点连线上的“＋”插入处理步骤。" },
+    sampleUnavailable: { title: "处理元信息", body: "核心操作插件没有启用。可以直接保存全部 {count} 条记录。" },
+    run: { title: "保存处理结果", body: "保存为新版本，原始记录会保留。" },
     running: { title: "正在处理", body: "正在处理并保存结果。" },
     openDownload: { title: "已保存 {count} 条记录", body: "点“下载当前版本的影像”或“下一步”，进入影像下载。" },
-    download: { title: "下载影像", body: "引导临时换成“快速预览”档（1664 × 832），结束后换回原来的档位。点“开始下载”或“下一步”。" },
-    downloadCustom: { title: "下载影像", body: "这次用你当前的下载设置。点“开始下载”或“下一步”。" },
+    download: { title: "下载影像", body: "本次使用快速预览（1664 × 832）。引导结束后恢复原档位。" },
+    downloadCustom: { title: "下载影像", body: "使用你当前的下载参数。" },
     downloading: { title: "正在下载", body: "全景下载完成后自动进入下一步。" },
     downloadFailed: { title: "下载没有成功", body: "一张都没有下载成功，原因在高亮的结果卡片里。" },
     view: { title: "下载完成", body: "点“查看全景”或“下一步”，在应用里看看刚下载的街景。" },
@@ -78,9 +78,9 @@ const copy: Record<Locale, Text> = {
     preparing: { title: "Getting ready…", body: "The page is still loading. The first start of the background program can take tens of seconds." },
     elsewhere: { title: "The guide is waiting", body: "The guide is on the {page} page." },
     pages: { area: "Metadata collection", metadata: "Metadata processing", download: "Image download", workers: "Nodes" },
-    intro: { title: "Street view in three steps", body: "PanoOne works in three steps: collect metadata, process it, download images. This guide walks through them for one block in New York. It takes a few minutes." },
-    area: { title: "Set the area", body: "The guide has filled in a block of about 130 × 130 m next to the Flatiron Building. Choose Apply rectangle or Next. Later you can also draw on the map." },
-    collect: { title: "Collect", body: "Collection only finds which panoramas exist in this area and where. It downloads no images. Choose Collect new batch or Next." },
+    intro: { title: "Street view in three steps", body: "Try collection, processing and download on a single block in New York." },
+    area: { title: "Set the area", body: "Choose Coordinates or Next, review the sample bounds, then select Apply rectangle." },
+    collect: { title: "Collect", body: "Find panorama locations and IDs. Images are downloaded later." },
     collecting: { title: "Collecting", body: "Asking Google for the panoramas in this block. The first start of the background program can take tens of seconds." },
     collectFailed: { title: "Collection failed", body: "The reason is in the highlighted notice. Check network problems in Preferences → Network proxy." },
     areaDone: { title: "The area is set", body: "This block has been collected, and its area is saved with the batch. You can set a new area before your next collection." },
@@ -88,13 +88,13 @@ const copy: Record<Locale, Text> = {
     starting: { title: "Starting the background service", body: "Collection needs the background service and its list of sources. The first start can take tens of seconds." },
     blocked: { title: "Collection can't start yet", body: "The background service didn't start, so its sources couldn't be read and Collect new batch is unavailable. The reason is in the highlighted area. Choose Try again to start it again. If that doesn't help, skip the guide and check the background service on the {workers} page." },
     process: { title: "{count} records collected", body: "Metadata collection is done. Choose Process this result or Next to continue to metadata processing." },
-    sample: { title: "Process metadata", body: "Here you can clean, filter and sample records. The guide added a step that randomly keeps 5 records, so the download is quick." },
-    sampleUnavailable: { title: "Process metadata", body: "Here you can clean, filter and sample records. Core operations are not enabled, so this run keeps every record and downloads all of them." },
-    run: { title: "Save the result", body: "Choose the button that runs processing and saves the result, or Next. It is saved as a new version; the collected records stay as they are." },
+    sample: { title: "Process metadata", body: "A sample of {count} records is set. Select a node to edit it or use + on a connection to insert a step." },
+    sampleUnavailable: { title: "Process metadata", body: "Core operations are off. You can save all {count} records without sampling." },
+    run: { title: "Save the result", body: "Save a new version and keep the original records." },
     running: { title: "Processing", body: "Processing and saving the result." },
     openDownload: { title: "{count} records saved", body: "Choose Download selected images or Next to continue to image download." },
-    download: { title: "Download images", body: "The guide switched to the Quick preview preset (1664 × 832) for now and switches back when it ends. Choose Start download or Next." },
-    downloadCustom: { title: "Download images", body: "This run uses your current download settings. Choose Start download or Next." },
+    download: { title: "Download images", body: "This run uses Quick preview (1664 × 832). The original preset returns when the guide ends." },
+    downloadCustom: { title: "Download images", body: "Your current download settings will be used." },
     downloading: { title: "Downloading", body: "The guide continues when the panoramas are downloaded." },
     downloadFailed: { title: "Download failed", body: "No image was downloaded. The reason is in the highlighted result card." },
     view: { title: "Download complete", body: "Choose View panorama or Next to look at the street view you just downloaded." },
@@ -105,9 +105,9 @@ const copy: Record<Locale, Text> = {
     preparing: { title: "Preparando…", body: "La página aún se está cargando. El primer inicio del programa en segundo plano puede tardar decenas de segundos." },
     elsewhere: { title: "La guía te espera", body: "La guía está en la página {page}." },
     pages: { area: "Recopilación de metadatos", metadata: "Procesamiento de metadatos", download: "Descarga de imágenes", workers: "Nodos" },
-    intro: { title: "Vista de calle en tres pasos", body: "PanoOne trabaja en tres pasos: recopilar metadatos, procesarlos y descargar imágenes. Esta guía los recorre en una manzana de Nueva York. Tarda unos minutos." },
-    area: { title: "Define el área", body: "La guía rellenó una manzana de unos 130 × 130 m junto al edificio Flatiron. Elige Aplicar rectángulo o Siguiente. Más adelante también puedes dibujar en el mapa." },
-    collect: { title: "Recopilar", body: "La recopilación solo busca qué panorámicas hay en esta área y dónde. No descarga imágenes. Elige Iniciar lote nuevo o Siguiente." },
+    intro: { title: "Vista de calle en tres pasos", body: "Prueba la recopilación, el procesamiento y la descarga en una manzana de Nueva York." },
+    area: { title: "Define el área", body: "Elige Coordenadas o Siguiente, revisa los valores y pulsa Aplicar rectángulo." },
+    collect: { title: "Recopilar", body: "Busca ubicaciones e identificadores. Las imágenes se descargan después." },
     collecting: { title: "Recopilando", body: "Consultando a Google las panorámicas de esta manzana. El primer inicio del programa en segundo plano puede tardar decenas de segundos." },
     collectFailed: { title: "La recopilación falló", body: "El motivo está en el aviso resaltado. Revisa los problemas de red en Preferencias → Proxy de red." },
     areaDone: { title: "El área está definida", body: "Esta manzana ya se recopiló y su área se guarda con el lote. Puedes definir un área nueva antes de la próxima recopilación." },
@@ -115,13 +115,13 @@ const copy: Record<Locale, Text> = {
     starting: { title: "Iniciando el servicio en segundo plano", body: "La recopilación necesita el servicio en segundo plano y su lista de fuentes. El primer inicio puede tardar decenas de segundos." },
     blocked: { title: "Aún no se puede recopilar", body: "El servicio en segundo plano no se inició, así que no se pudieron leer sus fuentes e Iniciar lote nuevo no está disponible. El motivo está en el área resaltada. Elige Reintentar para iniciarlo de nuevo. Si no funciona, omite la guía y revisa el servicio en la página {workers}." },
     process: { title: "{count} registros recopilados", body: "La recopilación terminó. Elige Procesar resultado o Siguiente para pasar al procesamiento de metadatos." },
-    sample: { title: "Procesa los metadatos", body: "Aquí puedes limpiar, filtrar y muestrear registros. La guía añadió un paso que conserva 5 registros al azar, así la descarga es rápida." },
-    sampleUnavailable: { title: "Procesa los metadatos", body: "Aquí puedes limpiar, filtrar y muestrear registros. Las operaciones básicas no están activadas, así que esta vez se descargan todos los registros." },
-    run: { title: "Guarda el resultado", body: "Elige el botón que procesa y guarda el resultado, o Siguiente. Se guarda como una versión nueva; los registros recopilados no cambian." },
+    sample: { title: "Procesa los metadatos", body: "La muestra es de {count} registros. Edita un nodo o usa + en la conexión para insertar un paso." },
+    sampleUnavailable: { title: "Procesa los metadatos", body: "Las operaciones básicas están desactivadas. Puedes guardar los {count} registros sin muestreo." },
+    run: { title: "Guarda el resultado", body: "Guarda una versión nueva sin cambiar los originales." },
     running: { title: "Procesando", body: "Procesando y guardando el resultado." },
     openDownload: { title: "{count} registros guardados", body: "Elige Descargar imágenes seleccionadas o Siguiente para pasar a la descarga." },
-    download: { title: "Descarga las imágenes", body: "La guía cambió por ahora al preajuste Vista rápida (1664 × 832) y vuelve al anterior al terminar. Elige Iniciar descarga o Siguiente." },
-    downloadCustom: { title: "Descarga las imágenes", body: "Esta vez se usan tus ajustes de descarga actuales. Elige Iniciar descarga o Siguiente." },
+    download: { title: "Descarga las imágenes", body: "Se usará Vista previa rápida (1664 × 832). Al terminar se restaura el ajuste anterior." },
+    downloadCustom: { title: "Descarga las imágenes", body: "Se usarán tus ajustes de descarga actuales." },
     downloading: { title: "Descargando", body: "La guía continúa cuando terminen de descargarse las panorámicas." },
     downloadFailed: { title: "La descarga falló", body: "No se descargó ninguna imagen. El motivo está en la tarjeta de resultado resaltada." },
     view: { title: "Descarga completa", body: "Elige Ver panorámica o Siguiente para ver la vista de calle que acabas de descargar." },
@@ -132,9 +132,9 @@ const copy: Record<Locale, Text> = {
     preparing: { title: "準備しています…", body: "ページを読み込んでいます。バックグラウンドの処理は初回起動に数十秒かかることがあります。" },
     elsewhere: { title: "ガイドが待っています", body: "ガイドは「{page}」ページにあります。" },
     pages: { area: "メタデータ取得", metadata: "メタデータ処理", download: "画像ダウンロード", workers: "Nodes" },
-    intro: { title: "3 ステップでストリートビュー", body: "PanoOne はメタデータの取得、処理、画像のダウンロードの 3 ステップで動きます。ニューヨークの 1 街区で一通り試します。数分かかります。" },
-    area: { title: "範囲を決める", body: "フラットアイアンビル横の約 130 × 130 m の街区を入力しました。「矩形の範囲を適用」か「次へ」を選んでください。地図上で描くこともできます。" },
-    collect: { title: "取得を始める", body: "取得では、この範囲にあるパノラマとその位置を調べるだけで、画像はダウンロードしません。「新しいバッチを取得」か「次へ」を選んでください。" },
+    intro: { title: "3 ステップでストリートビュー", body: "ニューヨークの 1 街区で取得、処理、ダウンロードを試します。" },
+    area: { title: "範囲を決める", body: "「座標を入力」または「次へ」を選び、座標を確認して「矩形の範囲を適用」を押します。" },
+    collect: { title: "取得を始める", body: "全景の位置と ID を取得します。画像は後でダウンロードします。" },
     collecting: { title: "取得しています", body: "この街区のパノラマを Google に問い合わせています。バックグラウンドの処理は初回起動に数十秒かかることがあります。" },
     collectFailed: { title: "取得できませんでした", body: "原因は強調表示された通知にあります。ネットワークの問題は「設定 → ネットワークプロキシ」で確認できます。" },
     areaDone: { title: "範囲は決まっています", body: "この街区は取得済みで、範囲はバッチと一緒に保存されています。新しい範囲は次の取得の前に決められます。" },
@@ -142,13 +142,13 @@ const copy: Record<Locale, Text> = {
     starting: { title: "バックグラウンドサービスを起動しています", body: "取得にはバックグラウンドサービスとデータソースの一覧が必要です。初回起動には数十秒かかることがあります。" },
     blocked: { title: "まだ取得できません", body: "バックグラウンドサービスが起動せず、データソースを読み込めなかったため、「新しいバッチを取得」は使えません。原因は強調表示された箇所にあります。「再試行」でもう一度起動してください。それでも解決しない場合は、ガイドをスキップして「{workers}」ページでバックグラウンドサービスを確認してください。" },
     process: { title: "{count} 件を取得しました", body: "メタデータの取得が終わりました。「結果を処理」か「次へ」を選んでメタデータ処理に進みます。" },
-    sample: { title: "メタデータを処理する", body: "ここで整理、絞り込み、抽出ができます。ガイドは 5 件をランダムに残すステップを追加しました。ダウンロードがすぐ終わります。" },
-    sampleUnavailable: { title: "メタデータを処理する", body: "ここで整理、絞り込み、抽出ができます。コア操作が有効でないため、今回は抽出せずすべてのレコードをダウンロードします。" },
-    run: { title: "結果を保存する", body: "処理して結果を保存するボタンか「次へ」を選んでください。新しいバージョンとして保存され、取得したレコードはそのまま残ります。" },
+    sample: { title: "メタデータを処理する", body: "{count} 件のランダム抽出を設定しました。ノードを押して編集し、線上の「＋」で処理を追加できます。" },
+    sampleUnavailable: { title: "メタデータを処理する", body: "コア操作は無効です。抽出せずに全 {count} 件を保存できます。" },
+    run: { title: "結果を保存する", body: "元のデータを残して新しいバージョンに保存します。" },
     running: { title: "処理しています", body: "処理して結果を保存しています。" },
     openDownload: { title: "{count} 件を保存しました", body: "「選択中の画像を取得」か「次へ」を選んで画像ダウンロードに進みます。" },
-    download: { title: "画像をダウンロードする", body: "ガイドは一時的に「クイックプレビュー」(1664 × 832) に切り替えました。終わると元に戻します。「ダウンロード開始」か「次へ」を選んでください。" },
-    downloadCustom: { title: "画像をダウンロードする", body: "今回は現在のダウンロード設定を使います。「ダウンロード開始」か「次へ」を選んでください。" },
+    download: { title: "画像をダウンロードする", body: "今回はクイックプレビュー（1664 × 832）を使い、終了後に元の設定に戻します。" },
+    downloadCustom: { title: "画像をダウンロードする", body: "現在のダウンロード設定を使います。" },
     downloading: { title: "ダウンロードしています", body: "パノラマのダウンロードが終わると次に進みます。" },
     downloadFailed: { title: "ダウンロードできませんでした", body: "1 枚もダウンロードできませんでした。原因は強調表示された結果カードにあります。" },
     view: { title: "ダウンロード完了", body: "「パノラマを表示」か「次へ」を選んで、ダウンロードしたストリートビューを見てみましょう。" },
@@ -198,11 +198,11 @@ function frameFor(step: TourStepId, signals: TourSessionSignals, local: Local, h
     case "area":
       // A collected batch keeps its area, and the page no longer shows the coordinate editor.
       if (signals.batches > 0) return { key: "area-done", target: ".session-area-map-card", focus: "next", copy: text.areaDone, actions: ["back", "next"] };
-      return { key: step, target: ".session-coordinate-editor", control: ".session-coordinate-editor .session-actions button", focus: "next", copy: text.area, actions: ["back", "next"] };
+      return { key: step, target: "[data-area-bounds]", control: "[data-area-bounds]", focus: "next", copy: text.area, actions: ["back", "next"] };
     case "collect":
       if (signals.metadataPending) return { key: "collecting", target: ".session-progress", focus: "title", copy: text.collecting, busy: true, actions: [] };
       if (signals.error && !local.retrying) return { key: "collect-failed", target: "#session-error-notice", focus: "retry", copy: text.collectFailed, actions: ["back", "retry"] };
-      if (held) return { key: "collect-done", target: "[data-area-submit]", focus: "next", copy: { ...text.collectDone, body: fill(text.collectDone.body, { count: signals.records }) }, actions: ["back", "next"] };
+      if (held) return { key: "collect-done", target: "[data-area-process]", focus: "next", copy: { ...text.collectDone, body: fill(text.collectDone.body, { count: signals.records }) }, actions: ["back", "next"] };
       // Collecting needs the local service's source plugins (SessionAreaRegion keeps the button disabled without them).
       if (signals.sources === "loading") return { key: "starting", target: "[data-area-submit]", focus: "title", copy: text.starting, busy: true, actions: [] };
       if (signals.sources === "failed") return { key: "blocked", target: '[data-slot="field"]:has(> #area-source-status)', focus: "restart", copy: { ...text.blocked, body: fill(text.blocked.body, { workers: text.pages.workers }) }, actions: ["back", "restart"] };
@@ -210,7 +210,9 @@ function frameFor(step: TourStepId, signals: TourSessionSignals, local: Local, h
     case "process":
       return { key: step, target: "[data-area-process]", control: "[data-area-process]", focus: "next", copy: { ...text.process, title: fill(text.process.title, { count: signals.records }) }, actions: ["back", "next"] };
     case "sample":
-      return { key: step, target: ".metadata-processing-card", focus: "next", copy: signals.sampleAvailable ? text.sample : text.sampleUnavailable, actions: ["back", "next"] };
+      return { key: step, target: "[data-metadata-operations]", focus: "next", copy: signals.sampleAvailable
+        ? { ...text.sample, body: fill(text.sample.body, { count: Math.min(tourSampleCount, signals.records) }) }
+        : { ...text.sampleUnavailable, body: fill(text.sampleUnavailable.body, { count: signals.records }) }, actions: ["back", "next"] };
     case "run":
       if (signals.metadataPending) return { key: "running", target: "[data-metadata-submit]", focus: "title", copy: text.running, busy: true, actions: [] };
       return { key: step, target: "[data-metadata-submit]", control: "[data-metadata-submit]", focus: "next", copy: text.run, actions: ["back", "next"] };
@@ -505,7 +507,7 @@ function useWheelBeneath(enabled: boolean) {
 function useAppDialogOpen(): boolean {
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    const check = () => setOpen(Boolean(document.querySelector('[data-slot="dialog-content"], [data-slot="alert-dialog-content"]')));
+    const check = () => setOpen(Boolean(document.querySelector('[data-slot="dialog-content"], [data-slot="alert-dialog-content"], .session-coordinate-popover, .flow-inspector, .flow-picker-surface')));
     check();
     const observer = new MutationObserver(check);
     observer.observe(document.body, { childList: true });
@@ -674,6 +676,11 @@ export function FirstPanoramaTour({ language, projectDir, activeView, onNavigate
   const controlReady = useControlReady(frame.control ?? null, visible);
   const located = frame.target === null || rect !== null;
   const shown: Frame = located ? frame : { ...frame, key: `${frame.key}-preparing`, copy: text.preparing, busy: true, actions: [], focus: "title" };
+  // The progress and preview can fill the whole viewport vertically. Use the
+  // adjacent column instead of squeezing the guide into a strip above the task.
+  const wideTarget = rect && rect.height > window.innerHeight / 2;
+  const side = wideTarget && rect.left >= 320 ? "left"
+    : wideTarget && window.innerWidth - rect.right >= 320 ? "right" : "bottom";
   const previous = index > 0 ? tourStepIds[index - 1] : null;
 
   // The anchor is where the spotlight is going: the popover opens in place and stays on the control as the page scrolls.
@@ -690,15 +697,6 @@ export function FirstPanoramaTour({ language, projectDir, activeView, onNavigate
       const element = contentRef.current?.querySelector<HTMLElement>(`[data-tour-focus="${shown.focus}"]:not(:disabled)`);
       const target = element ?? contentRef.current?.querySelector<HTMLElement>('[data-tour-focus="title"]');
       target?.focus({ preventScroll: true });
-      // In a short window the popover scrolls: bring the focused button into its view without moving the page.
-      const scroller = target?.closest<HTMLElement>('[data-slot="popover-content"]');
-      if (target && scroller && scroller.scrollHeight > scroller.clientHeight) {
-        const box = target.getBoundingClientRect();
-        const view = scroller.getBoundingClientRect();
-        const inset = parseFloat(getComputedStyle(scroller).paddingBottom) || 0;
-        if (box.bottom > view.bottom - inset) scroller.scrollTop += box.bottom - view.bottom + inset;
-        else if (box.top < view.top) scroller.scrollTop -= view.top - box.top + inset;
-      }
     });
     return () => cancelAnimationFrame(handle);
     // Focus moves only when the frame changes, not on every measurement.
@@ -707,6 +705,9 @@ export function FirstPanoramaTour({ language, projectDir, activeView, onNavigate
 
   if (!visible) return null;
   const actions = shown.actions;
+  const nextLabel = isHeld ? text.next : shown.key === "collect"
+    ? { zh: "开始采集", en: "Collect", es: "Recopilar", ja: "取得を開始" }[language]
+    : shown.key === "download" ? { zh: "开始下载", en: "Download", es: "Descargar", ja: "ダウンロード" }[language] : text.next;
   // On a step with a control, Next presses it; the step then advances on the project's state as usual.
   // A held step is already done, so Next only moves on.
   const pressNext = () => {
@@ -735,9 +736,9 @@ export function FirstPanoramaTour({ language, projectDir, activeView, onNavigate
     {popoverOpen ? <Popover key={shown.key} open>
       <PopoverAnchor virtualRef={anchor} />
       <PopoverContent
-        className="z-[51] max-h-(--radix-popover-content-available-height) w-80 overflow-y-auto overscroll-contain"
-        side="bottom"
-        align={rect ? "start" : "center"}
+        className="z-[51] flex max-h-(--radix-popover-content-available-height) w-80 flex-col overflow-hidden"
+        side={side}
+        align={side === "bottom" && rect ? "start" : "center"}
         sideOffset={12}
         collisionPadding={16}
         updatePositionStrategy="always"
@@ -769,7 +770,7 @@ export function FirstPanoramaTour({ language, projectDir, activeView, onNavigate
           {actions.includes("return") && page ? <Button type="button" size="sm" onClick={() => onNavigate(page)}>{text.returnHere}</Button> : null}
           {actions.includes("retry") ? <Button type="button" size="sm" data-tour-focus="retry" onClick={() => setLocal((current) => ({ ...current, retrying: true }))}>{text.retry}</Button> : null}
           {actions.includes("restart") ? <Button type="button" size="sm" data-tour-focus="restart" onClick={onRetrySources}>{text.retry}</Button> : null}
-          {actions.includes("next") ? <Button type="button" size="sm" data-tour-focus="next" disabled={Boolean(shown.control) && !isHeld && !controlReady} onClick={pressNext}>{text.next}</Button> : null}
+          {actions.includes("next") ? <Button type="button" size="sm" data-tour-focus="next" disabled={Boolean(shown.control) && !isHeld && !controlReady} onClick={pressNext}>{nextLabel}</Button> : null}
           {actions.includes("finish") ? <Button type="button" size="sm" data-tour-focus="finish" onClick={() => writeFirstPanoramaGuide("done")}>{text.finish}</Button> : null}
         </div>
         </div>

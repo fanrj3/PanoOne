@@ -297,7 +297,7 @@ export function PanoramaViewer({ path, src, labels, onClose }: PanoramaViewerPro
         <div className="viewer-head">
           <DialogHeader>
             <DialogTitle>{labels.title}</DialogTitle>
-            <DialogDescription>{labels.path}: <code>{path}</code></DialogDescription>
+            <DialogDescription title={path}><span className="sr-only">{labels.path} </span><code>{path.split(/[\\/]/).pop() || path}</code></DialogDescription>
           </DialogHeader>
           <div className="viewer-actions">
             {projection === "panorama" && <Button type="button" variant="outline" onClick={resetView}><RotateCcw size={16} /> {labels.reset}</Button>}
@@ -320,7 +320,7 @@ export function PanoramaViewer({ path, src, labels, onClose }: PanoramaViewerPro
         </div>
         <div className="viewer-meta">
           <Badge variant="outline">{labels.dimensions}: {viewerState.width ? formatDimensionPair(viewerState.width, viewerState.height) : "—"}</Badge>
-          <Badge variant="outline">{labels.texture}: {viewerState.textureWidth ? formatDimensionPair(viewerState.textureWidth, viewerState.textureHeight) : "—"}</Badge>
+          {viewerState.lowRes && <Badge variant="outline">{labels.texture}: {viewerState.textureWidth ? formatDimensionPair(viewerState.textureWidth, viewerState.textureHeight) : "—"}</Badge>}
           {viewerState.lowRes ? <Badge variant="secondary">{labels.lowRes}</Badge> : null}
           {projection === "panorama" && <p id={hintId} className="viewer-hint">{labels.hint}</p>}
         </div>

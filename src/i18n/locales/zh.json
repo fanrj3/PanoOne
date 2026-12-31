@@ -76,6 +76,9 @@
       "system": "系统"
     },
     "notStarted": "未开始",
+    "batch": "{count} 批",
+    "record": "{count} 条",
+    "image": "{count} 张",
     "batches": "{count} 批",
     "records": "{count} 条",
     "images": "{count} 张",

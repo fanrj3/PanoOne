@@ -76,6 +76,9 @@
       "system": "システム"
     },
     "notStarted": "未開始",
+    "batch": "{count} バッチ",
+    "record": "{count} 件",
+    "image": "{count} 枚",
     "batches": "{count} バッチ",
     "records": "{count} 件",
     "images": "{count} 枚",

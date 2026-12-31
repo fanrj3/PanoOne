@@ -77,11 +77,28 @@
   text-align: right;
 }
 
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px 24px;
+.activity-workbench .metrics {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 24px;
+  row-gap: 6px;
 }
+.activity-workbench .metrics .metric { width: auto; }
+.activity-workbench .metrics .metric [data-slot="item-content"] {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 7px;
+}
+.activity-workbench .metrics .metric [data-slot="item-description"] {
+  margin: 0;
+  font-size: 14px;
+  text-align: start;
+}
+.activity-workbench .metrics .metric[data-warning="true"] [data-slot="item-description"],
+.activity-job-state[data-warning="true"] { color: var(--warning); }
 
 .activity-workbench :is(.metric, .dataset-stat, .stage-step, .diagnostics-summary, .verification-grid > *, .diagnostics-readout > *) {
   min-width: 0;
@@ -129,42 +146,35 @@
   min-width: 0;
 }
 
-.task-card {
-  margin-bottom: 16px;
+.activity-main .task-card[data-slot="card"][data-variant="flat"] {
+  padding-block: 4px 18px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
 }
-
-.task-card-content { display: grid; gap: 12px; }
+.task-card-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .task-card-head > div, .diagnostics-head > div { min-width: 0; overflow-wrap: anywhere; }
-
-.task-card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-}
-
-.task-card-title {
+.task-card-head, .activity-job-heading, .activity-job-actions {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 15px;
-  font-weight: 600;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
-
-.task-card-description {
-  margin: 4px 0 0;
-  font-size: 12px;
+.task-card-head { justify-content: space-between; }
+.task-card-head .task-card-title[data-slot="card-title"] { font-size: 17px; font-weight: 600; }
+.activity-job-state { font-size: 13px; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.activity-job-actions, .control-row.task-actions { gap: 6px; }
+.control-row.task-actions { justify-content: flex-end; margin-top: 0; }
+.control-row.task-actions:empty { display: none; }
+.task-card-description { margin: 0; font-size: 13px; }
+.activity-task-popover[data-slot="popover-content"] {
+  width: min(380px, 100vw - 24px);
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+  border-radius: var(--radius-lg);
 }
-
-.task-card-head > [data-slot="badge"] { flex: 0 0 auto; }
-
-.control-row.task-actions {
-  justify-content: flex-end;
-  margin-top: 0;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
+.activity-task-popover .job-footer { gap: 10px; user-select: text; }
+.activity-task-popover .job-footer code { display: block; margin-top: 3px; }
 
 .task-actions button, .dataset-browser-actions button, .diagnostics-actions button, .recent-run-dialog-actions button {
   max-width: 100%;
@@ -173,8 +183,6 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-
-.task-actions > button[aria-hidden="true"] { visibility: hidden; }
 
 .retry-filter {
   display: grid;
@@ -503,13 +511,9 @@
   min-height: 0;
   justify-content: space-between;
   min-width: 0;
-  padding: 6px;
+  padding: 6px 0;
   text-align: left;
   white-space: normal;
-}
-
-.recent-run-open-button .recent-run-open {
-  flex: 0 0 auto;
 }
 
 .recent-run-rename {
@@ -630,7 +634,7 @@
 .recent-run-list .recent-run {
   grid-template-columns: minmax(0, 1fr) minmax(110px, 20%) auto;
   min-width: 0;
-  padding: 10px 0;
+  padding: 8px 0;
   gap: 16px;
   border: 0;
   border-radius: 0;
@@ -640,6 +644,17 @@
   border-top: 1px solid var(--border);
 }
 
+.recent-run-list .recent-run-primary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  align-items: baseline;
+  flex: 1;
+  justify-content: space-between;
+}
+.recent-run-list .recent-run-primary span { margin: 0; }
+.recent-run-list .recent-run-status:has(.recent-run-progress) { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.recent-run-list .recent-run-status:has(.recent-run-progress) .recent-run-progress { min-width: 0; }
 .recent-run strong, .recent-run-primary span {
   display: block;
   overflow-wrap: anywhere;
@@ -984,7 +999,7 @@
 }
 
 @container activity (max-width: 640px) {
-  .metrics, .stage-stepper, .dataset-stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stage-stepper, .dataset-stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dataset-browser-head { grid-template-columns: minmax(0, 1fr); }
   .dataset-browser-actions { justify-content: flex-end; }
   .dataset-error[data-slot="alert"] { grid-template-columns: auto minmax(0, 1fr); }
@@ -998,20 +1013,11 @@
 }
 
 @container activity (max-width: 420px) {
-  .metrics, .stage-stepper, .dataset-filters, .verification-grid, .diagnostics-readout { grid-template-columns: minmax(0, 1fr); }
+  .stage-stepper, .dataset-filters, .verification-grid, .diagnostics-readout { grid-template-columns: minmax(0, 1fr); }
   .recent-run-status { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .task-card-head, .diagnostics-head, .output-verification-head { flex-wrap: wrap; }
-  .activity-workbench .metric [data-slot="item-content"] {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: center;
-    gap: 12px;
-  }
-  .activity-workbench .metric [data-slot="item-description"] {
-    margin: 0;
-    text-align: end;
-    font-size: 16px;
-  }
+  .activity-workbench .metrics { column-gap: 14px; }
+  .activity-job-actions { justify-content: flex-start; }
   .dataset-check { padding-inline: 0; }
 }
 

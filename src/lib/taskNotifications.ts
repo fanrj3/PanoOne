@@ -69,7 +69,7 @@ export function describeFinishedTask(task: ObservedTask, resource: I18nResource)
   if (task.kind === "area") {
     const openArea = { label: text.openArea, run: () => handlers?.openArea() };
     if (task.state === "completed") {
-      return { id, kind: "area", tone: "success", title: text.areaFinished, body: formatTemplate(text.areaFinishedBody, values), actions: [openArea] };
+      return { id, kind: "area", tone: "success", keep: true, title: text.areaFinished, body: formatTemplate(text.areaFinishedBody, values), actions: [openArea] };
     }
     if (task.state === "failed") {
       return { id, kind: "area", tone: "error", keep: true, title: text.areaStopped, body: formatTemplate(text.areaStoppedBody, values), actions: [openArea] };
@@ -78,7 +78,7 @@ export function describeFinishedTask(task: ObservedTask, resource: I18nResource)
   }
 
   if (task.state === "completed" && task.failed === 0) {
-    return { id, kind: task.kind, tone: "success", title: text.downloadFinished, body: formatTemplate(text.downloadFinishedBody, values), actions: [...openFolder, openActivity] };
+    return { id, kind: task.kind, tone: "success", keep: true, title: text.downloadFinished, body: formatTemplate(text.downloadFinishedBody, values), actions: [...openFolder, openActivity] };
   }
   if (task.state === "completed" || task.state === "completed_with_errors") {
     return {

@@ -3,6 +3,16 @@ import type { MetadataOperation } from "../models/metadataSession";
 
 export type Text = (zh: string, en: string, es: string, ja: string) => string;
 
+// Translate the runtime's numbered defaults for display only. Keep stored names and paths intact.
+export function metadataDisplayName(text: Text, name: string) {
+  const auto = /^(原始元信息|处理结果|GSV 元信息|Mapillary 元信息) (\d{3,})$/.exec(name);
+  if (!auto) return name;
+  const label = auto[1] === "原始元信息" ? text("原始元信息", "Original metadata", "Metadatos originales", "元メタデータ")
+    : auto[1] === "处理结果" ? text("处理结果", "Result", "Resultado", "処理結果")
+    : auto[1].split(" ")[0] + " " + text("元信息", "metadata", "metadatos", "メタデータ");
+  return label + " " + auto[2];
+}
+
 export function sessionStatusLabel(text: Text, status: string): string {
   switch (status) {
     case "created": return text("已创建", "Created", "Creado", "作成済み");

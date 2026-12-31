@@ -12,13 +12,12 @@
   min-width: 0;
 }
 
-/* The full path wraps; the global code rule would cut it to one line. */
 .viewer-head code {
-  overflow: visible;
+  display: block;
+  overflow: hidden;
   font-family: var(--app-font-mono);
-  overflow-wrap: anywhere;
-  text-overflow: clip;
-  white-space: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .viewer-actions {

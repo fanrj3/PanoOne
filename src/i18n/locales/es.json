@@ -76,6 +76,9 @@
       "system": "Sistema"
     },
     "notStarted": "Sin empezar",
+    "batch": "{count} lote",
+    "record": "{count} registro",
+    "image": "{count} imagen",
     "batches": "{count} lotes",
     "records": "{count} registros",
     "images": "{count} imágenes",

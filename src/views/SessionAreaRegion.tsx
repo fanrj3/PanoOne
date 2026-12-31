@@ -2,18 +2,19 @@ import { useId, useState, type Dispatch, type SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, ClipboardList, Plus } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SessionCoordinateEditor } from "./SessionCoordinateEditor";
 import { HelpTip } from "./SessionIndicators";
-import { countText, sessionStatusLabel } from "./sessionWorkspaceText";
+import { countText, metadataDisplayName, sessionStatusLabel } from "./sessionWorkspaceText";
 import { collectionReviewSettings } from "../lib/collectionReview";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SessionMap, type MapMode } from "./SessionMap";
 import { regionAreaKm2 } from "./sessionMapRegion";
-import { discoveryParameters, type GsvCollectionSettings, type MetadataProvider, type MetadataWorkspaceData } from "../models/metadataSession";
+import { discoveryParameters, QUERY_UNIT_PLANNER, type GsvCollectionSettings, type MetadataProvider, type MetadataWorkspaceData } from "../models/metadataSession";
 import type { ActiveView } from "./AppChrome";
 import type { JobConfig } from "../lib/appStorage";
 import { MapillaryCredentialField } from "../components/MapillaryCredentialField";
@@ -59,14 +60,8 @@ export type SessionAreaRegionProps = {
   areaInstruction: string;
   openRegionFile: () => Promise<void>;
   saveRegionFile: () => Promise<void>;
-  bounds: string[];
-  setBounds: Dispatch<SetStateAction<string[]>>;
-  setRegionGeometry: Dispatch<SetStateAction<RegionGeometry | null>>;
+  presetBounds?: readonly string[];
   regionGeometry: RegionGeometry | null;
-  regionInputError: string;
-  setRegionInputError: Dispatch<SetStateAction<string>>;
-  coordinateText: string;
-  setCoordinateText: Dispatch<SetStateAction<string>>;
   livePoints: [number, number][];
   progress: MetadataProgress;
   areaMapPoints: [number, number][];
@@ -78,7 +73,7 @@ export type SessionAreaRegionProps = {
   fetchSession: (settings?: Record<string, unknown>) => Promise<void>;
   refetchSession: () => Promise<void>;
   importFiles: () => Promise<void>;
-  onNavigate: (view: ActiveView) => void;
+  onProcess: () => void;
   activeView: ActiveView;
   distance: number;
   gsvCollection: GsvCollectionSettings;
@@ -128,14 +123,8 @@ export function SessionAreaRegion(props: SessionAreaRegionProps) {
     areaInstruction,
     openRegionFile,
     saveRegionFile,
-    bounds,
-    setBounds,
-    setRegionGeometry,
+    presetBounds,
     regionGeometry,
-    regionInputError,
-    setRegionInputError,
-    coordinateText,
-    setCoordinateText,
     livePoints,
     progress,
     areaMapPoints,
@@ -147,7 +136,7 @@ export function SessionAreaRegion(props: SessionAreaRegionProps) {
     fetchSession,
     refetchSession,
     importFiles,
-    onNavigate,
+    onProcess,
     activeView,
     controllerPort,
     sourcePlugins,
@@ -213,47 +202,60 @@ export function SessionAreaRegion(props: SessionAreaRegionProps) {
   const known = (value: boolean | null) => value === null
     ? text("未记录", "Not recorded", "No registrado", "未記録")
     : value ? text("包含", "Included", "Incluido", "含む") : text("不包含", "Excluded", "Excluido", "含まない");
-  const batchLabel = captureBatch?.name || batchName.trim()
+  const reviewTitle = text("核对采集参数", "Review settings", "Revisar ajustes", "取得設定を確認");
+  const batchLabel = (captureBatch && metadataDisplayName(text, captureBatch.name)) || batchName.trim()
     || text("自动命名（来源＋批次编号）", "Automatic (source + batch number)", "Automático (fuente + número)", "自動（ソース＋バッチ番号）");
   const areaSummary = hasRegion && regionGeometry
     ? `${regionAreaKm2(regionGeometry).toFixed(2)} km² · ${countText(text, regionCounts(regionGeometry).polygons, { zh: "{n} 个多边形", en: ["{n} polygon", "{n} polygons"], es: ["{n} polígono", "{n} polígonos"], ja: "ポリゴン {n} 個" })}`
-    : regionInputError ? text("输入尚未应用", "Input not applied", "Entrada sin aplicar", "入力は未適用")
-      : text("尚未选择区域", "No area selected", "Ningún área seleccionada", "範囲未選択");
+    : text("尚未选择区域", "No area selected", "Ningún área seleccionada", "範囲未選択");
+  function applyRegion(geometry: RegionGeometry, nextMode: SessionRangeMode) {
+    if (rangeMode !== nextMode) changeRangeMode(nextMode);
+    updateMapCoordinates(geometry);
+  }
+  const completed = captureBatch?.status === "completed" && !!captureBatch.rawRevision;
+  const showFetch = !completed || pluginSource;
+  const locked = busy || metadataPending || !!projectLoad || !desktop || workerLocked;
   return (
-    <fieldset className="session-disabled-fieldset session-area-workbench" data-source={source} disabled={busy || metadataPending || !!projectLoad || !desktop || workerLocked}>
+    <fieldset className="session-disabled-fieldset session-area-workbench" data-source={source} disabled={locked}>
       <legend className="sr-only">{text("元信息采集", "Collect metadata", "Obtener metadatos", "メタデータ取得")}</legend>
       <div className="session-area-columns">
         <Card variant="flat" className="session-card session-area-map-card" size="sm">
           <CardHeader className="session-area-titlebar">
             <CardTitle className="flex items-center gap-1" role="heading" aria-level={2} aria-labelledby={areaTitleId}><span id={areaTitleId}>{text("研究区域", "Study area", "Área de estudio", "研究範囲")}</span>
-              {editableArea && <HelpTip label={`${areaTitle}。 ${areaInstruction}`} />}
+              {editableArea && <HelpTip name={areaTitle} label={areaInstruction} />}
             </CardTitle>
-            {editableArea && <ToggleGroup className="session-range-toggle" type="single" variant="default" aria-label={text("范围选择方式", "Area selection method", "Método de selección", "範囲の選択方法")} value={rangeMode} onValueChange={value => { if (value) changeRangeMode(value as SessionRangeMode); }} disabled={busy}>
-              <ToggleGroupItem value="map-rectangle"><Check aria-hidden="true" />{text("地图矩形", "Rectangle", "Rectángulo", "矩形")}</ToggleGroupItem>
-              <ToggleGroupItem value="map-polygon"><Check aria-hidden="true" />{text("地图多边形", "Polygon", "Polígono", "ポリゴン")}</ToggleGroupItem>
-              <ToggleGroupItem value="bounds"><Check aria-hidden="true" />{text("输入经纬度", "Coordinates", "Coordenadas", "座標")}</ToggleGroupItem>
-              <ToggleGroupItem value="polygon-coordinates"><Check aria-hidden="true" />{text("输入区域 JSON", "Area JSON", "JSON del área", "範囲 JSON")}</ToggleGroupItem>
-              {reusableRangeBatches.length > 0 && <ToggleGroupItem value="batch"><Check aria-hidden="true" />{text("复用批次范围", "Reuse batch area", "Reutilizar área del lote", "バッチの範囲を再利用")}</ToggleGroupItem>}
-            </ToggleGroup>}
+            {editableArea && <div className="session-range-toggle">
+              <ToggleGroup className="session-map-modes" type="single" variant="default" aria-label={text("范围选择方式", "Area selection method", "Método de selección", "範囲の選択方法")} value={rangeMode} onValueChange={value => {
+                if (!value) return;
+                changeRangeMode(value as SessionRangeMode);
+                if (value === "batch" && reusableRangeBatches.length === 1) reuseBatchRange(reusableRangeBatches[0].id);
+              }} disabled={busy}>
+                <ToggleGroupItem value="map-rectangle"><Check aria-hidden="true" />{text("地图矩形", "Rectangle", "Rectángulo", "矩形")}</ToggleGroupItem>
+                <ToggleGroupItem value="map-polygon"><Check aria-hidden="true" />{text("地图多边形", "Polygon", "Polígono", "ポリゴン")}</ToggleGroupItem>
+                {reusableRangeBatches.length > 0 && <ToggleGroupItem value="batch"><Check aria-hidden="true" />{text("复用批次范围", "Reuse batch area", "Reutilizar área del lote", "バッチの範囲を再利用")}</ToggleGroupItem>}
+              </ToggleGroup>
+              <SessionCoordinateEditor mode="bounds" text={text} region={regionGeometry} preset={presetBounds}
+                disabled={locked} onApply={geometry => applyRegion(geometry, "map-rectangle")} />
+              <SessionCoordinateEditor mode="json" text={text} region={regionGeometry}
+                disabled={locked} onApply={geometry => applyRegion(geometry, "map-polygon")} />
+            </div>}
           </CardHeader>
           <CardContent className="session-card-content">
             {editableArea && <div className="session-area-selection">
-              {rangeMode === "batch" && <Field>
+              {rangeMode === "batch" && (reusableRangeBatches.length > 1 || !rangeSourceBatchId) && <Field>
                 <FieldLabel htmlFor="area-range-batch">{text("来源批次", "Source batch", "Lote de origen", "元のバッチ")}</FieldLabel>
                 <Select value={"value:" + rangeSourceBatchId} onValueChange={value => reuseBatchRange(value.slice(6))}>
                   <SelectTrigger id="area-range-batch" className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent position="popper"><SelectGroup>
                     <SelectItem value="value:">{text("选择已有批次", "Choose a batch", "Elige un lote", "バッチを選択")}</SelectItem>
-                    {reusableRangeBatches.map(batch => <SelectItem key={batch.id} value={"value:" + batch.id}>{batch.name} · {providerLabel(batch.provider, sourcePlugins, languageTag)}</SelectItem>)}
+                    {reusableRangeBatches.map(batch => <SelectItem key={batch.id} value={"value:" + batch.id}>{metadataDisplayName(text, batch.name)} · {providerLabel(batch.provider, sourcePlugins, languageTag)}</SelectItem>)}
                   </SelectGroup></SelectContent>
                 </Select>
               </Field>}
-              {(rangeMode === "bounds" || rangeMode === "polygon-coordinates") && <SessionCoordinateEditor key={rangeMode} text={text} mode={rangeMode} bounds={bounds} setBounds={setBounds} coordinateText={coordinateText} setCoordinateText={setCoordinateText} regionInputError={regionInputError} setRegionInputError={setRegionInputError} setRegionGeometry={setRegionGeometry} />}
-              {regionInputError && rangeMode !== "bounds" && rangeMode !== "polygon-coordinates" && <Alert variant="destructive"><AlertDescription>{regionInputError}</AlertDescription></Alert>}
             </div>}
-            <SessionMap rememberView={false} key={captureBatch ? captureBatch.id : rangeMode === "batch" ? `batch-${rangeSourceBatchId}` : "draft-map"} regionGeometry={regionGeometry} points={areaMapPoints} collectionPreview={!sourceUnavailable && source === "google" && hasRegion && !captureBatch && collectionPreview?.key === previewKey ? collectionPreview.value : null} editable={draftProject && !busy && !metadataPending && !projectLoad && !workerLocked && areaMapMode !== null} mode={areaMapMode} active={activeView === "area"} onChange={value => { updateMapCoordinates(value); setRegionInputError(""); }} text={text} />
+            <SessionMap rememberView={false} key={captureBatch ? captureBatch.id : rangeMode === "batch" ? `batch-${rangeSourceBatchId}` : "draft-map"} regionGeometry={regionGeometry} points={areaMapPoints} collectionPreview={!sourceUnavailable && source === "google" && hasRegion && !captureBatch && collectionPreview?.key === previewKey ? collectionPreview.value : null} editable={draftProject && !busy && !metadataPending && !projectLoad && !workerLocked && areaMapMode !== null} mode={areaMapMode} active={activeView === "area"} onChange={updateMapCoordinates} text={text} />
             <div className="session-area-details">
-              <p className="session-description session-area-extent" role="status">{areaSummary}{hasRegion && regionGeometry && <> · {countText(text, regionCounts(regionGeometry).holes, { zh: "{n} 个内部空洞", en: ["{n} hole", "{n} holes"], es: ["{n} hueco", "{n} huecos"], ja: "穴 {n} 個" })}</>}</p>
+              <p className="session-description session-area-extent" role="status">{areaSummary}{hasRegion && regionGeometry && regionCounts(regionGeometry).holes > 0 && <> · {countText(text, regionCounts(regionGeometry).holes, { zh: "{n} 个内部空洞", en: ["{n} hole", "{n} holes"], es: ["{n} hueco", "{n} huecos"], ja: "穴 {n} 個" })}</>}</p>
               {(livePoints.length > 0 || metadataPending) && <p className="session-description">{text("已发现点位", "Discovered points", "Puntos encontrados", "検出した地点")}: {progress.images ?? 0}</p>}
               {editableArea && <Collapsible>
                 <CollapsibleTrigger asChild><Button variant="ghost" size="sm">{text("区域文件", "Area files", "Archivos del área", "範囲ファイル")}<ChevronDown size={14} aria-hidden="true" /></Button></CollapsibleTrigger>
@@ -272,12 +274,17 @@ export function SessionAreaRegion(props: SessionAreaRegionProps) {
           <CardHeader className="session-area-titlebar"><CardTitle role="heading" aria-level={2}>{text("采集设置", "Collection settings", "Ajustes de recopilación", "取得設定")}</CardTitle></CardHeader>
           <CardContent className="session-card-content">
             {workspace && <Field>
+              <div className="flex items-center justify-between gap-1">
               <FieldLabel htmlFor="area-capture-batch">{text("采集批次", "Collection batch", "Lote de recopilación", "取得バッチ")}</FieldLabel>
+              {captureBatch && <Button type="button" size="sm" variant="link" className="px-0" onClick={() => chooseCaptureBatch("")}>
+                <Plus aria-hidden="true" />{text("新建批次", "New batch", "Nuevo lote", "新しいバッチ")}
+              </Button>}
+              </div>
               <Select value={"value:" + captureBatchId} onValueChange={value => chooseCaptureBatch(value.slice(6))}>
                 <SelectTrigger id="area-capture-batch" className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent position="popper"><SelectGroup>
                   <SelectItem value="value:">{text("新建元信息批次", "New metadata batch", "Nuevo lote", "新しいバッチ")}</SelectItem>
-                  {workspace.manifest.batches.filter(batch => batch.source.kind === "area").map(batch => <SelectItem key={batch.id} value={"value:" + batch.id}>{batch.name} · {sessionStatusLabel(text, batch.status)} · {batch.summary.count}</SelectItem>)}
+                  {workspace.manifest.batches.filter(batch => batch.source.kind === "area").map(batch => <SelectItem key={batch.id} value={"value:" + batch.id}>{metadataDisplayName(text, batch.name)} · {sessionStatusLabel(text, batch.status)} · {batch.summary.count}</SelectItem>)}
                 </SelectGroup></SelectContent>
               </Select>
             </Field>}
@@ -325,22 +332,31 @@ export function SessionAreaRegion(props: SessionAreaRegionProps) {
             {captureBatch?.source.discoveryCompleteness && captureBatch.source.discoveryCompleteness !== "complete" &&
               <p role="status">{text("上次采集仅返回了部分结果。", "The previous collection returned partial results.", "La recopilación anterior devolvió resultados parciales.", "前回の取得結果は一部のみです。")}</p>}
             {!settingsValid && <Alert variant="destructive"><AlertDescription>{text("采集间距需为 10–5000 米，请修改后再规划或开始。", "Spacing must be 10–5000 meters. Correct it before planning or collecting.", "La separación debe ser de 10 a 5000 m. Corrígela antes de planificar o recopilar.", "間隔は 10～5000 m にしてください。修正してから計画・取得してください。")}</AlertDescription></Alert>}
-            {captureBatch && <p className="session-description">{text("继续采集使用该批次保存的范围与参数。", "Resume uses this batch’s saved area and settings.", "Continuar usa el área y los ajustes guardados del lote.", "再開時はバッチに保存された範囲と設定を使用します。")}</p>}
+            {captureBatch && !completed && !pluginSource && <p className="session-description">{text("继续采集使用该批次保存的范围与参数。", "Resume uses this batch’s saved area and settings.", "Continuar usa el área y los ajustes guardados del lote.", "再開時はバッチに保存された範囲と設定を使用します。")}</p>}
             {!sourceUnavailable && source === "google" && !captureBatch && <GsvCollectionPreview key={previewKey} text={text} region={hasRegion ? regionGeometry : null} settings={gsvCollection} distance={distance} includeHistory={includeHistory} discoverySettings={discoverySettings} serviceUrl={props.serviceUrl} servicePairingCode={props.servicePairingCode} kernelPort={previewKernelPort} ensureService={props.onBeforeFetch} onResult={value => setCollectionPreview(value ? { key: previewKey, value } : null)} disabled={metadataPending || busy || !settingsValid || !discoverySettings} />}
           </CardContent>
         </Card>
       </div>
 
-      <Card variant="flat" className="session-card session-area-review" size="sm">
-        <CardHeader><CardTitle role="heading" aria-level={2}>{text("开始前核对", "Review before collecting", "Revisar antes de iniciar", "開始前の確認")}</CardTitle></CardHeader>
-        <CardContent>
-          <dl className="session-collection-summary">
+      <div className="session-area-launch">
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button type="button" variant="ghost" size="sm" data-area-review><ClipboardList aria-hidden="true" />{reviewTitle}</Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" side="top" className="session-area-review" aria-label={reviewTitle}>
+            <dl className="session-collection-summary">
             <div><dt>{text("数据源", "Source", "Fuente", "データソース")}</dt><dd>{sourceLabel}</dd></div>
             <div><dt>{text("批次", "Batch", "Lote", "バッチ")}</dt><dd>{batchLabel}</dd></div>
             <div><dt>{text("区域", "Area", "Área", "範囲")}</dt><dd>{areaSummary}</dd></div>
             {source === "google" && (!sourceUnavailable || captureBatch) && <>
               <div><dt>{text("采集模式", "Collection mode", "Modo", "取得モード")}</dt><dd>{review.collectionMode === "tile" ? text("瓦片采集", "Tile collection", "Recopilación por teselas", "タイル単位で取得") : review.collectionMode === "sample" ? text("采样点采集", "Sample point collection", "Recopilación por puntos de muestreo", "採取地点で取得") : text("未记录", "Not recorded", "No registrado", "未記録")}</dd></div>
               <div><dt>{text("目标间距", "Target spacing", "Separación", "目標間隔")}</dt><dd>{review.spacingMeters === null ? text("未记录", "Not recorded", "No registrado", "未記録") : `${review.spacingMeters} m`}</dd></div>
+              {review.collectionMode && <div><dt>{text("保留范围", "Keep images", "Conservar", "保存対象")}</dt>
+                <dd>{gsvCollection.collectionPlannerVersion === QUERY_UNIT_PLANNER
+                  ? text("包含区域外", "Including outside", "También fuera", "範囲外を含む")
+                  : review.collectionMode === "sample" && review.includeHistory
+                    ? text("区域内及关联历史", "Inside area + linked history", "Área e historial vinculado", "範囲内と関連履歴")
+                    : text("仅区域内", "Inside area only", "Solo dentro", "範囲内のみ")}</dd></div>}
               {review.collectionMode === "sample" && <>
                 <div><dt>{text("搜索半径", "Search radius", "Radio", "検索半径")}</dt><dd>{review.searchRadiusMeters === null ? text("未记录", "Not recorded", "No registrado", "未記録") : `${review.searchRadiusMeters} m`}</dd></div>
                 <div><dt>{text("历史 / 邻接影像", "Historical / adjacent", "Históricas / adyacentes", "過去 / 隣接画像")}</dt><dd>{known(review.includeHistory)} / {known(review.includeAdjacent)}</dd></div>
@@ -348,19 +364,18 @@ export function SessionAreaRegion(props: SessionAreaRegionProps) {
               </>}
             </>}
           </dl>
-        </CardContent>
-      </Card>
-      <div className="session-area-launch">
-        <div className="session-area-launch-copy"><p className="session-description">{!hasRegion ? regionInputError ? text("请先应用或修正区域输入。", "Apply or correct the area input first.", "Aplica o corrige el área primero.", "範囲入力を適用または修正してください。") : text("请先在地图上选择区域，或输入坐标。", "Select an area on the map or enter coordinates first.", "Selecciona un área o introduce coordenadas.", "地図で範囲を選択するか座標を入力してください。")
-          : text("范围与参数已列出。采集结果取决于来源实际覆盖。", "Review the area and settings above. Results depend on source coverage.", "Revisa el área y los ajustes; el resultado depende de la cobertura.", "範囲と設定を確認してください。結果はソースのカバレッジによります。")}</p></div>
+          </PopoverContent>
+        </Popover>
         <div className="session-actions">
-          <Button variant="ghost" disabled={!!captureBatch || (!workspace && !parentDir.trim())} onClick={() => void execute(importFiles)}>{text("导入元信息文件", "Import metadata files", "Importar metadatos", "メタデータを取り込む")}</Button>
+          {!captureBatch && <Button variant="ghost" disabled={!workspace && !parentDir.trim()} onClick={() => void execute(importFiles)}>{text("导入元信息文件", "Import metadata files", "Importar metadatos", "メタデータを取り込む")}</Button>}
           {captureBatch && source === "google" && !pluginSource && <Button variant="outline" disabled={busy || metadataPending || sourceUnavailable} onClick={() => void execute(refetchSession)}>{text("重新采集当前范围", "Re-collect this area", "Volver a obtener el área", "現在の範囲を再取得")}</Button>}
-          {workspace?.revision && <Button data-area-process variant="outline" onClick={() => onNavigate("metadata")}>{text("处理当前结果", "Process this result", "Procesar resultado", "結果を処理")}</Button>}
-          <Button data-area-submit disabled={!hasRegion || !settingsValid || sourceUnavailable || unsupportedArea || !discoverySettings || (!workspace && !parentDir.trim())}
+          {showFetch && <Button data-area-submit variant={completed ? "outline" : "default"} disabled={!hasRegion || !settingsValid || sourceUnavailable || unsupportedArea || !discoverySettings || (!workspace && !parentDir.trim())}
             onClick={() => void execute(() => fetchSession(discoverySettings))}>{metadataPending ? text("正在执行…", "Working…", "Procesando…", "実行中…") : captureBatch && pluginSource
               ? text("重新采集当前范围", "Re-collect this area", "Volver a obtener el área", "現在の範囲を再取得")
-              : captureBatch ? text("继续采集当前批次", "Resume selected batch", "Continuar lote", "選択バッチを再開") : text("开始采集新批次", "Collect new batch", "Iniciar lote nuevo", "新しいバッチを取得")}</Button>
+              : captureBatch ? text("继续采集当前批次", "Resume selected batch", "Continuar lote", "選択バッチを再開") : text("开始采集新批次", "Collect new batch", "Iniciar lote nuevo", "新しいバッチを取得")}</Button>}
+          {captureBatch && (captureBatch.rawRevision || workspace?.batchId === captureBatch.id && workspace.revision) && <Button data-area-process variant={completed ? "default" : "outline"} onClick={onProcess}>
+            {text("处理当前结果", "Process this result", "Procesar resultado", "結果を処理")}
+          </Button>}
         </div>
       </div>
     </fieldset>

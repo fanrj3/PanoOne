@@ -79,6 +79,11 @@ const cellValueLabels: Record<string, Record<string, MetadataLabels>> = {
     panorama: ["全景影像", "Panorama", "Panorámica", "パノラマ画像"],
     perspective: ["普通影像", "Perspective image", "Imagen en perspectiva", "通常画像"],
   },
+  capture_type: {
+    current: ["当前", "Current", "Actual", "現在"],
+    historic: ["历史", "Historic", "Histórica", "過去"],
+    adjacent: ["相邻", "Adjacent", "Adyacente", "隣接"],
+  },
   time_precision: {
     year: ["年", "Year", "Año", "年"],
     month: ["月", "Month", "Mes", "月"],
@@ -132,9 +137,9 @@ const choiceLabels: Record<string, MetadataLabels> = {
   "filter_by_ids.mode.exclude": ["排除清单中的影像", "Exclude listed images", "Excluir las imágenes de la lista", "リストの画像を除外"],
   "filter_by_labels.scope.image": ["按影像", "Per image", "Por imagen", "画像単位"],
   "filter_by_labels.scope.sequence": ["按 sequence", "Per sequence", "Por secuencia", "シーケンス単位"],
-  "filter_capture_type.capture_type.current": ["当前", "Current", "Actual", "現在"],
-  "filter_capture_type.capture_type.historic": ["历史", "Historic", "Histórica", "過去"],
-  "filter_capture_type.capture_type.adjacent": ["相邻", "Adjacent", "Adyacente", "隣接"],
+  "filter_capture_type.capture_type.current": cellValueLabels.capture_type.current,
+  "filter_capture_type.capture_type.historic": cellValueLabels.capture_type.historic,
+  "filter_capture_type.capture_type.adjacent": cellValueLabels.capture_type.adjacent,
   "filter_by_keyvalue.logic.and": ["全部满足", "Match all", "Todas", "すべて一致"],
   "filter_by_keyvalue.logic.or": ["任一满足", "Match any", "Cualquiera", "いずれか一致"],
   "filter_by_shape.mode.include": ["保留形状内", "Keep inside the shape", "Conservar dentro de la forma", "形状の内側を保持"],
@@ -166,11 +171,23 @@ export function metadataFieldLabel(key: string, language = "zh", fallback = key)
 
 export type MetadataCellPresentation = { text: string; detail?: string };
 
+/** Only a complete result proves that a column is empty. Keep the schema stable across pages. */
+export function metadataVisibleColumns(columns: string[], rows: Record<string, unknown>[], total: number, raw: boolean) {
+  if (raw || !rows.length || rows.length !== total) return columns;
+  const populated = columns.filter(key => rows.some(row => row[key] != null && row[key] !== ""));
+  return populated.length ? populated : columns;
+}
+
 /** Format display values without coercing identifiers or inventing capture-date precision. */
 export function metadataCellPresentation(key: string, value: unknown, language = "zh"): MetadataCellPresentation {
   if (value === null || value === undefined || value === "") return { text: "—" };
   const text = String(value);
   const index = languageIndex(language);
+  // A compact coordinate is for the table only. The tooltip and raw view use the source value.
+  if ((key === "longitude" || key === "latitude") && typeof value === "number" && Number.isFinite(value)) {
+    const compact = value.toFixed(6);
+    if (Number(compact) !== value) return { text: compact, detail: text };
+  }
   const valueLabel = typeof value === "string" ? cellValueLabels[key]?.[value]?.[index] : undefined;
   if (valueLabel) return { text: valueLabel, detail: ["原始值", "Original value", "Valor original", "元の値"][index] + `: ${text}` };
   if (key === "captured_at") {

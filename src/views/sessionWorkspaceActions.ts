@@ -14,7 +14,7 @@ import { relocateSessionPath } from "../lib/sessionPaths";
 import { metadataFieldVisible, prepareMetadataSteps, type MetadataOperation, type MetadataProvider, type MetadataStep, type MetadataWorkspaceData, type SessionDownload } from "../models/metadataSession";
 import type { ShapeLoadResult } from "../lib/shapeFilter";
 import {
-  parseRegionGeometry, regionBounds, sourceRegionGeometry, type RegionGeometry,
+  parseRegionGeometry, sourceRegionGeometry, type RegionGeometry,
 } from "../lib/regionGeometry";
 import type { KeyvalueCondition } from "../lib/keyvalueFilter";
 import type { ImportPanelState, SessionRangeMode } from "./sessionWorkspaceTypes";
@@ -40,9 +40,9 @@ export type SessionWorkspaceActionsDeps = {
   setOperations: Dispatch<SetStateAction<MetadataOperation[]>>;
   operationModules: string[];
   setOperationModules: Dispatch<SetStateAction<string[]>>;
-  setOperation: Dispatch<SetStateAction<string>>;
   steps: MetadataStep[];
   setSteps: Dispatch<SetStateAction<MetadataStep[]>>;
+  onFlowLoaded: (steps: MetadataStep[]) => void;
   setShapeCache: Dispatch<SetStateAction<Record<string, ShapeLoadResult>>>;
   importPanel: ImportPanelState | null;
   setImportPanel: Dispatch<SetStateAction<ImportPanelState | null>>;
@@ -55,10 +55,6 @@ export type SessionWorkspaceActionsDeps = {
   setParentDir: Dispatch<SetStateAction<string>>;
   regionGeometry: RegionGeometry | null;
   setRegionGeometry: Dispatch<SetStateAction<RegionGeometry | null>>;
-  regionInputError: string;
-  setRegionInputError: Dispatch<SetStateAction<string>>;
-  setCoordinateText: Dispatch<SetStateAction<string>>;
-  setBounds: Dispatch<SetStateAction<string[]>>;
   distance: number;
   gsvCollection: GsvCollectionSettings;
   rangeMode: SessionRangeMode;
@@ -99,7 +95,6 @@ export function createSessionWorkspaceActions(deps: SessionWorkspaceActionsDeps)
     setOperations,
     operationModules,
     setOperationModules,
-    setOperation,
     steps,
     setSteps,
     setShapeCache,
@@ -114,10 +109,6 @@ export function createSessionWorkspaceActions(deps: SessionWorkspaceActionsDeps)
     setParentDir,
     regionGeometry,
     setRegionGeometry,
-    regionInputError,
-    setRegionInputError,
-    setCoordinateText,
-    setBounds,
     distance,
     gsvCollection,
     rangeMode,
@@ -141,9 +132,6 @@ export function createSessionWorkspaceActions(deps: SessionWorkspaceActionsDeps)
   function updateCoordinates(value: RegionGeometry | null) {
     const geometry = value ? parseRegionGeometry(value) : null;
     setRegionGeometry(geometry);
-    setRegionInputError("");
-    setCoordinateText(geometry ? JSON.stringify(geometry, null, 2) : "");
-    setBounds(geometry ? regionBounds(geometry).map(String) : ["", "", "", ""]);
   }
   function changeRangeMode(value: SessionRangeMode) {
     // 范围输入控件更新后保持页面滚动位置。
@@ -186,7 +174,7 @@ export function createSessionWorkspaceActions(deps: SessionWorkspaceActionsDeps)
   }
   async function fetchSession(discoverySettings: Record<string, unknown> = {}) {
     assertMetadataUnlocked();
-    if (!captureBatchId && (!regionGeometry || regionInputError)) throw new Error(regionInputError || text("请提供有效的区域范围。", "Provide a valid area.", "Indica un área válida.", "有効な範囲を指定してください。"));
+    if (!captureBatchId && !regionGeometry) throw new Error(text("请提供有效的区域范围。", "Provide a valid area.", "Indica un área válida.", "有効な範囲を指定してください。"));
     const batch = workspaceRef.current?.manifest.batches.find((item) => item.id === captureBatchId);
     const captureProvider = batch?.provider || provider;
     const pluginSource = Boolean(batch?.source.discoverySettings) || usesPluginDiscovery(captureProvider, discoverySettings);
@@ -270,7 +258,7 @@ export function createSessionWorkspaceActions(deps: SessionWorkspaceActionsDeps)
         accessToken: config.mapillary.accessToken, proxyUrl: await resolveNetworkProxy(config.network),
         workers: config.workers, timeoutSecs: config.requestTimeoutSecs, retries: config.metadataRetries,
         serviceUrl, crawlingDistanceMeters: distance, outdoorOnly,
-        ...gsvCollectionRequest({ ...gsvCollection, collectionPlannerVersion: "gsv-collection-units-v2" }, distance, includeHistory),
+        ...gsvCollectionRequest(gsvCollection, distance, includeHistory),
       }, { stage: "fetching_metadata" });
     } finally {
       adoptWorkspace(result ?? await request("session_inspect", { revision: "raw", batchId: batch.id }));
@@ -323,7 +311,6 @@ export function createSessionWorkspaceActions(deps: SessionWorkspaceActionsDeps)
     const nextOperations = imported.operations;
     setOperationModules(flow.operationModules);
     setOperations(nextOperations);
-    setOperation(nextOperations[0]?.name || "");
     if (workspace) {
       const next = { ...workspace, operations: nextOperations, operationModules: flow.operationModules,
         extensions: flow.extensions, extensionsDir: flow.extensionsDir, extensionPython: flow.extensionPython };
@@ -333,7 +320,7 @@ export function createSessionWorkspaceActions(deps: SessionWorkspaceActionsDeps)
     setFlowDescription(flow.description);
     setFlowScope({ sources: flow.sources, requires: flow.requires });
     const prepared = { ...flow, steps: prepareMetadataSteps(flow.steps, nextOperations, language) };
-    setSteps(prepared.steps);
+    deps.onFlowLoaded(prepared.steps);
     deps.onFlowSaved?.(prepared, workspace?.workspaceDir || "");
   }
   async function saveFlowFile() {
@@ -362,7 +349,6 @@ export function createSessionWorkspaceActions(deps: SessionWorkspaceActionsDeps)
       extensions: workspace?.extensions, extensionsDir: workspace?.extensionsDir, extensionPython: workspace?.extensionPython } });
     setOperationModules(selected);
     setOperations(value.operations);
-    setOperation(value.operations[0]?.name || "");
   }
   async function removeOperationModule(path: string) {
     const selected = operationModules.filter((item) => item !== path);
@@ -372,7 +358,6 @@ export function createSessionWorkspaceActions(deps: SessionWorkspaceActionsDeps)
     setSteps((current) => current.filter((step) => supported.has(step.name)));
     setOperationModules(selected);
     setOperations(value.operations);
-    setOperation(value.operations[0]?.name || "");
   }
   function updateStep(position: number, key: string, value: unknown) {
     setSteps((current) => current.map((step, index) => index === position
@@ -388,7 +373,6 @@ export function createSessionWorkspaceActions(deps: SessionWorkspaceActionsDeps)
     setShapeCache((current) => ({ ...current, [path]: result, [result.shapePath]: result }));
     updateStep(position, "shape_path", result.shapePath);
   }
-  function moveStep(position: number, offset: number) { setSteps((current) => { const next = [...current]; [next[position], next[position + offset]] = [next[position + offset], next[position]]; return next; }); }
 
-  return { updateCoordinates, changeRangeMode, updateMapCoordinates, assertMetadataUnlocked, chooseDirectory, createSession, fetchSession, refetchSession, importFiles, chooseInputFiles, applyInputImport, loadFlowFile, saveFlowFile, chooseOperationModules, removeOperationModule, updateStep, updateKeyvalueStep, chooseShapeFile, moveStep };
+  return { updateCoordinates, changeRangeMode, updateMapCoordinates, assertMetadataUnlocked, chooseDirectory, createSession, fetchSession, refetchSession, importFiles, chooseInputFiles, applyInputImport, loadFlowFile, saveFlowFile, chooseOperationModules, removeOperationModule, updateStep, updateKeyvalueStep, chooseShapeFile };
 }

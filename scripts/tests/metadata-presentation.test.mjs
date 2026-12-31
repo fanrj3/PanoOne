@@ -8,7 +8,7 @@ async function loadModule(path) {
   return import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString("base64")}`);
 }
 
-const [{ metadataStepIssues, prepareMetadataSteps }, { metadataCellPresentation, metadataColumnLabel, metadataFieldLabel }, { keyvalueConditionsReady }] = await Promise.all([
+const [{ metadataStepIssues, prepareMetadataSteps }, { metadataCellPresentation, metadataColumnLabel, metadataFieldLabel, metadataVisibleColumns }, { keyvalueConditionsReady }] = await Promise.all([
   loadModule("src/models/metadataSession.ts"), loadModule("src/lib/metadataPresentation.ts"),
   loadModule("src/lib/keyvalueFilter.ts"),
 ]);
@@ -175,6 +175,7 @@ test("metadata labels translate known enum values while preserving dates, IDs an
   assert.equal(metadataFieldLabel("samples_per_sequence", "zh", "每条 sequence 标签数量"), "每条序列标签数量");
   const expected = {
     image_type: { panorama: ["全景影像", "Panorama", "Panorámica", "パノラマ画像"], perspective: ["普通影像", "Perspective image", "Imagen en perspectiva", "通常画像"] },
+    capture_type: { current: ["当前", "Current", "Actual", "現在"], historic: ["历史", "Historic", "Histórica", "過去"], adjacent: ["相邻", "Adjacent", "Adyacente", "隣接"] },
     time_precision: { year: ["年", "Year", "Año", "年"], month: ["月", "Month", "Mes", "月"], day: ["日", "Day", "Día", "日"], millisecond: ["毫秒", "Millisecond", "Milisegundo", "ミリ秒"] },
   };
   for (const [key, values] of Object.entries(expected)) {
@@ -192,4 +193,51 @@ test("metadata labels translate known enum values while preserving dates, IDs an
   metadataCellPresentation("image_type", row.image_type);
   metadataCellPresentation("time_precision", row.time_precision);
   assert.deepEqual(row, { image_type: "panorama", time_precision: "month" });
+});
+
+test("compact coordinates preserve exact values in the raw view", () => {
+  const longitude = -73.99041431558454;
+  assert.deepEqual(metadataCellPresentation("longitude", longitude), { text: "-73.990414", detail: String(longitude) });
+  assert.deepEqual(metadataCellPresentation("latitude", 0), { text: "0" });
+  assert.deepEqual(metadataCellPresentation("latitude", "40.7405000"), { text: "40.7405000" });
+});
+
+test("empty columns are hidden only for complete, non-raw results", () => {
+  const columns = ["year", "heading", "is_pano", "name"];
+  const rows = [{ year: null, heading: 0, is_pano: false }, { year: "", name: "x" }];
+  assert.deepEqual(metadataVisibleColumns(columns, rows, 2, false), columns.slice(1));
+  assert.equal(metadataVisibleColumns(columns, rows, 2, true), columns);
+  assert.equal(metadataVisibleColumns(columns, rows, 3, false), columns);
+  assert.equal(metadataVisibleColumns(columns, [], 0, false), columns);
+  assert.equal(metadataVisibleColumns(columns, [{}], 1, false), columns);
+});
+
+const { metadataFlowLayout, nearestFlowGap } = await loadModule("src/views/metadataFlowLayout.ts");
+
+test("wrapped flows keep every insertion gap halfway between consecutive nodes", () => {
+  for (const width of [260, 390, 680, 932, 1200]) {
+    for (const count of [1, 2, 3, 4, 7, 8, 13, 23, 100]) {
+      const layout = metadataFlowLayout(count, width);
+      const occupied = new Set();
+      for (let i = 0; i <= count; i++) {
+        const a = layout.node(i), b = layout.node(i + 1);
+        const { position, direction } = layout.edge(i);
+        const step = [b.gridColumn - a.gridColumn, b.gridRow - a.gridRow];
+        assert.deepEqual(step, {down:[0, 2], left:[-2, 0], right:[2, 0]}[direction]);
+        assert.equal(position.gridRow * 2, a.gridRow + b.gridRow);
+        assert.equal(position.gridColumn * 2, a.gridColumn + b.gridColumn);
+        occupied.add(JSON.stringify(a));
+        occupied.add(JSON.stringify(position));
+      }
+      occupied.add(JSON.stringify(layout.node(count + 1)));
+      assert.equal(occupied.size, 2 * count + 3);
+    }
+  }
+});
+
+test("drag targets include the downward turn and the reverse row", () => {
+  const gaps = [{x:120,y:30}, {x:260,y:30}, {x:340,y:80}, {x:260,y:130}, {x:120,y:130}];
+  assert.equal(nearestFlowGap(gaps, 330, 83), 2);
+  assert.equal(nearestFlowGap(gaps, 265, 140), 3);
+  assert.equal(nearestFlowGap(gaps, 120, 135), 4);
 });

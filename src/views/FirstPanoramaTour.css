@@ -1,8 +1,18 @@
 /* First-download tour (docs/design/first-panorama-onboarding.md §6): layout only. */
-.first-panorama-tour { display: grid; gap: 12px; }
+.first-panorama-tour { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; gap: 10px; }
 .first-panorama-tour-head { display: grid; gap: 4px; }
 .first-panorama-tour-title { outline: none; }
-.first-panorama-tour-body { display: grid; gap: 8px; overflow-wrap: anywhere; }
+.first-panorama-tour-body { display: grid; gap: 8px; overflow-wrap: anywhere; overflow-y: auto; overscroll-behavior: contain; }
 .first-panorama-tour-busy { display: flex; align-items: center; gap: 8px; }
 .first-panorama-tour-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .first-panorama-tour-actions-start { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-right: auto; }
+
+/* A progress step has just one action. Keep it beside the title. */
+[data-tour-frame="downloading"] .first-panorama-tour {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+[data-tour-frame="downloading"] .first-panorama-tour-body { grid-column: 1 / -1; }
+[data-tour-frame="downloading"] .first-panorama-tour-actions { grid-area: 1 / 2; }

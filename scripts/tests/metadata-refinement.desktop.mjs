@@ -21,43 +21,55 @@ try {
  await page.getByRole('button',{name:'刷新结果',exact:true}).click();
  await page.locator('#metadata-input-version').click();
  await page.getByRole('option',{name:/城区示例 · 合成数据.*原始元信息.*132/}).last().click();
- const operation=page.locator('#metadata-operation');
+ const operation=page.getByRole('button',{name:'添加节点',exact:true});
  await operation.waitFor();
  await page.waitForFunction(()=>!document.querySelector('.session-disabled-fieldset')?.disabled);
- while(await page.getByRole('button',{name:'移除步骤 1',exact:true}).count()) {await page.getByRole('button',{name:'移除步骤 1',exact:true}).click();await page.getByRole('button',{name:'确认移除',exact:true}).click();}
+ while(await page.locator('[data-flow-node]').count()) {
+  await page.locator('[data-flow-node]').first().click();
+  await page.getByRole('button',{name:'移除步骤 1',exact:true}).click();
+  await page.getByRole('button',{name:'确认移除',exact:true}).click();
+ }
  await page.getByRole('button',{name:'规范化并保存结果',exact:true}).waitFor({state:'visible'});
  await page.locator('.workspace').evaluate(e=>e.scrollTop=0);
- const initialGeometry=await page.getByRole('button',{name:'添加步骤',exact:true}).boundingBox();
+ const initialGeometry=await operation.boundingBox();
  assert(initialGeometry && initialGeometry.y+initialGeometry.height<820,'Add step must be visible on initial desktop');
  checks.addStepVisibleInitially=initialGeometry;
  assert.equal(await page.locator('.metadata-flow-disclosure > [data-state="open"]').count(),0);
  await page.screenshot({path:path.join(output,'02-processing-top.png'),animations:'disabled'});
- await operation.focus();await page.keyboard.press('Enter');await page.getByRole('listbox').waitFor();
+ await operation.focus();await page.keyboard.press('Enter');await page.locator('.flow-picker-list').waitFor();
  for(const group of ['清洗','筛选','采样','分析与切分']) assert(await page.getByRole('group',{name:group,exact:true}).count()>0);
- checks.groupedOperations=await page.getByRole('option').count();
+ checks.groupedOperations=await page.locator('[data-flow-operation]').count();
  await page.screenshot({path:path.join(output,'03-grouped-operations.png'),animations:'disabled'});
  await page.keyboard.press('Escape');
- async function addOperation(name){await operation.click();await page.getByRole('option',{name,exact:true}).click();await page.getByRole('button',{name:'添加步骤',exact:true}).click();}
+ async function addOperation(name){
+  if(await page.locator('.flow-inspector').count())await page.locator('[data-node-close]').click();
+  await operation.click();
+  await page.locator('.flow-picker-list').getByRole('button',{name,exact:true}).click();
+  await page.locator('.flow-inspector').waitFor();
+ }
  await addOperation('按年份筛选');
  const years=page.locator('#metadata-step-0-years');await years.fill('2024,2025');
+ if(await page.locator('.flow-inspector').count())await page.locator('[data-node-close]').click();
  await page.getByRole('button',{name:'执行处理并保存结果',exact:true}).click();
  await page.locator('#metadata-step-0-years-error').waitFor();
  assert.match(await page.locator('#metadata-step-0-years-error').innerText(),/拍摄年份.*\[2024, 2025\]/);
  assert.equal(await years.getAttribute('aria-invalid'),'true');await page.waitForFunction(()=>document.activeElement?.id==='metadata-step-0-years');
- assert.equal(await page.getByRole('dialog').count(),0);checks.inlineYearErrorAndFocus=true;
+ assert.equal(await page.locator('[data-slot="dialog-overlay"]').count(),0);checks.inlineYearErrorAndFocus=true;
  await page.screenshot({path:path.join(output,'04-inline-validation.png'),animations:'disabled'});
  await years.fill('[2024, 2025]');await years.blur();await page.locator('#metadata-step-0-years-error').waitFor({state:'detached'});
  {await page.getByRole('button',{name:'移除步骤 1',exact:true}).click();await page.getByRole('button',{name:'确认移除',exact:true}).click();}
  await addOperation('按形状范围筛选');
+ if(await page.locator('.flow-inspector').count())await page.locator('[data-node-close]').click();
  await page.getByRole('button',{name:'执行处理并保存结果',exact:true}).click();
  await page.locator('#metadata-step-0-shape_path-error').waitFor();
  await page.waitForFunction(()=>document.activeElement?.id==='metadata-step-0-shape_path');
  assert.equal(await page.getByRole('slider',{name:'缓冲距离（米）',exact:true}).count(),1);
- assert.equal(await page.getByRole('dialog').count(),0);checks.inlineShapeErrorAndSliderName=true;
+ assert.equal(await page.locator('[data-slot="dialog-overlay"]').count(),0);checks.inlineShapeErrorAndSliderName=true;
  {await page.getByRole('button',{name:'移除步骤 1',exact:true}).click();await page.getByRole('button',{name:'确认移除',exact:true}).click();}
  await addOperation('按字段值筛选');
+ if(await page.locator('.flow-inspector').count())await page.locator('[data-node-close]').click();
  await page.getByRole('button',{name:'执行处理并保存结果',exact:true}).click();
- assert.equal(await page.getByRole('dialog').count(),0);assert(await page.locator('#metadata-step-0-conditions-error').count());checks.incompleteKeyvalueError=true;
+ assert.equal(await page.locator('[data-slot="dialog-overlay"]').count(),0);assert(await page.locator('#metadata-step-0-conditions-error').count());checks.incompleteKeyvalueError=true;
  const field=page.getByRole('combobox',{name:'条件 1：字段',exact:true});
  if(!await field.count())await page.getByRole('button',{name:'添加条件',exact:true}).click();
  await field.click();await page.getByRole('option',{name:/^quality_score ·/}).click();
@@ -69,10 +81,11 @@ try {
  assert(await page.locator('.metadata-inspection').innerText().then(t=>/表格仍显示 132 条/.test(t)));checks.explicitMapAndTableScope=true;
  await addOperation('按影像 ID 去重');
  await page.locator('#metadata-result-name').fill('优化验收 · 质量筛选与去重');
+ if(await page.locator('.flow-inspector').count())await page.locator('[data-node-close]').click();
  await page.getByRole('button',{name:'执行处理并保存结果',exact:true}).click();
  await page.locator('.metadata-saved-receipt').waitFor();
  assert.match(await page.locator('.metadata-saved-receipt').innerText(),/36 条记录/);
- assert.equal(await page.locator('.session-step').count(),0);checks.saved36AndClearedDraft=true;
+ assert.equal(await page.locator('[data-flow-node]').count(),0);checks.saved36AndClearedDraft=true;
  assert.match(await page.locator('#metadata-input-version').innerText(),/优化验收.*36/);
  const report=page.locator('.metadata-inspection .session-table').first();assert.match(await report.innerText(),/132/);assert.match(await report.innerText(),/37/);assert.match(await report.innerText(),/36/);
  assert.match(await page.locator('.metadata-inspection').innerText(),/拍摄时间（UTC）/);assert.match(await page.locator('.metadata-inspection').innerText(),/20\d{2}-\d{2}-\d{2}.*UTC/);checks.utcTimeAndProcessingReport=true;

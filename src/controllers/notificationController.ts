@@ -1,6 +1,6 @@
 /**
  * In-app notifications: news the person did not cause just now (a finished download, a worker going
- * offline, an available update). They stack on screen, stay until handled or closed, and are kept in
+ * offline, an available update). Successes leave the screen automatically and stay in
  * the list behind the bell. Entries marked `keep` stay in that list after being cleared from the screen.
  */
 
@@ -21,7 +21,7 @@ export type AppNotification = {
   createdAtMillis: number;
   /** At most two; the last one is the main action. Using any of them handles the notification. */
   actions: AppNotificationAction[];
-  /** Stays in the bell list after it is cleared from the screen (failures, updates). */
+  /** Stays in the bell list after it is cleared from the screen (such as completed tasks and updates). */
   keep: boolean;
   onScreen: boolean;
 };

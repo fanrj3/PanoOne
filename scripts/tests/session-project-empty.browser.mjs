@@ -31,7 +31,7 @@ localStorage.setItem('panoon.metadata.session.v1','D:/fixture/unselected-old-pro
 const setup={nodeMode:'local',controllerPort:8787,nodeName:'fixture',pairedControllers:[]};
 function Fixture(){useMapillaryCredential();const[view,setView]=useState('metadata');const[config,setConfig]=useState(defaultConfig);const[workerSetup,setWorkerSetup]=useState(setup);const[selection,setSelection]=useState({id:'',path:'',mode:false});
 qa.navigate=setView;qa.select=(path)=>setSelection({id:crypto.randomUUID(),path,mode:true});qa.lock=(locked)=>workerConnectionStore.update(locked?[{serverUrl:'http://example.test:8787',nodeName:'remote',pid:1,startedAtMillis:1,command:''}]:[]);
-return <AppThemeProvider><TooltipProvider><main style={{height:'100vh',overflow:'auto',padding:24}}><SessionWorkspace activeView={view} sourcePlugins={null} config={config} onSetConfig={setConfig} onRenamePaths={()=>{}} activeProfileId='custom' profileOptions={[]} onSelectProfile={()=>{}} language='zh' serviceUrl='http://127.0.0.1:8787' controllerUrl='http://127.0.0.1:8787' initialWorkspaceDir={selection.path} projectSelectionId={selection.id} projectModeEnabled={selection.mode} workersSetup={workerSetup} onSetWorkersSetup={setWorkerSetup} onBeforeFetch={async()=>{}} onNavigate={setView} onDownloadSnapshot={runtimeStore.update} onDownloadControls={()=>{}} externalDownload={<div data-external-download>外部 ID 清单下载</div>} downloadFeedback={(jobId)=>jobId&&qa.previewFixture?<DownloadCurrentItem key={jobId} runtimeStore={runtimeStore} language="zh" stageLabels={{download:'下载'}}/>:null}/></main></TooltipProvider></AppThemeProvider>}
+return <AppThemeProvider><TooltipProvider><main style={{height:'100vh',overflow:'auto',padding:24}}><SessionWorkspace activeView={view} sourcePlugins={null} coreOperationsAvailable config={config} onSetConfig={setConfig} onRenamePaths={()=>{}} activeProfileId='custom' profileOptions={[]} onSelectProfile={()=>{}} language='zh' serviceUrl='http://127.0.0.1:8787' controllerUrl='http://127.0.0.1:8787' initialWorkspaceDir={selection.path} projectSelectionId={selection.id} projectModeEnabled={selection.mode} workersSetup={workerSetup} onSetWorkersSetup={setWorkerSetup} onBeforeFetch={async()=>{}} onNavigate={setView} onDownloadSnapshot={runtimeStore.update} onDownloadControls={()=>{}} externalDownload={<div data-external-download>外部 ID 清单下载</div>} downloadFeedback={(jobId)=>jobId&&qa.previewFixture?<DownloadCurrentItem key={jobId} runtimeStore={runtimeStore} language="zh" stageLabels={{download:'下载'}}/>:null}/></main></TooltipProvider></AppThemeProvider>}
 createRoot(document.getElementById('root')).render(<Fixture/>);
 `;
 const boundary = `
@@ -83,9 +83,33 @@ if(command==='metadata_request'){
   if(qa.mapillaryMode!=='incomplete')mapillaryFields.push(['thumb_2048_url','string']);
   const fields=provider==='mapillary'?mapillaryFields.map(([key,type])=>({key,types:{[type]:1},count:2,examples:[]})):[];
   const workspace={workspaceDir:args.request.workspaceDir,provider,revision:qa.acquisitionMode?'fixture-revision':'',batchId:'',summary:{count:qa.acquisitionMode?2:0,uniqueImages:qa.acquisitionMode?2:0,sequenceCount:0,missingCoordinates:0,missingDates:0},manifest:{id:qa.acquisitionMode?'acquisition-project':'fixture-project',name:'已选择的研究项目',status:'ready',batches:[],rawRevisions:[],revisions:[],downloads:[]},operations:[],recipe:[],fields,points:[],rows:[],columns:[]};
+  if(args.request.workspaceDir==='D:/fixture/download-history'){
+   workspace.manifest.id='download-history';
+   workspace.manifest.name='纽约街区示例';
+   workspace.batchId='bounds';
+   workspace.report=[];
+   workspace.page=1;
+   workspace.pageSize=100;
+   workspace.summary.missingDates=2;
+   workspace.rows=[{source_id:'first',longitude:-73.99041431558454,latitude:40.741027,capture_type:'current'},
+    {source_id:'second',longitude:-73.990312,latitude:40.740983,capture_type:'current'}];
+   workspace.operations=[
+    {name:'deduplicate',label:'按影像 ID 去重',fields:[],defaults:{name:'deduplicate'},operationSource:{kind:'builtin'}},
+    {name:'filter_year',label:'按年份筛选',fields:[{key:'years',label:'拍摄年份',type:'list',itemType:'integer'}],defaults:{name:'filter_year',years:[2025]}},
+    {name:'filter_by_interval',label:'空间聚类抽样',fields:[{key:'interval',label:'距离参数',type:'number',min:1}],defaults:{name:'filter_by_interval',interval:50}},
+    {name:'custom_demo',label:'自定义操作示例',fields:[],defaults:{name:'custom_demo'},operationSource:{kind:'module'}},
+   ];
+   workspace.points=[[40.741027,-73.990414],[40.740983,-73.990312]];
+   workspace.manifest.batches=[{id:'bounds',provider,name:'复测',source:{kind:'import'},summary:workspace.summary}];
+   workspace.manifest.rawRevisions=[{id:workspace.revision,batchId:'bounds',name:'原始元信息 002',provider,summary:workspace.summary}];
+   workspace.manifest.downloads=[{id:'past',provider,name:'已完成的任务',state:'completed',outputDir:'D:/fixture/download-history/downloads/old/images',
+     createdAt:'2026-12-31T11:19:00',snapshot:{total:78,completed:78,success:78,failed:0,exists:0}}];
+  }
   if(qa.acquisitionMode) qa.workspace=workspace;
   return workspace;
  }
+ if(args.request.action==='session_preview')return {after:1,report:[],hitPoints:[],elapsedMs:2};
+ if(args.request.action==='session_process')return structuredClone(qa.workspace);
  if(args.request.action==='session_prepare_download'){
   const p4=args.request.acquisitionExecution==='p4';
   const provider=qa.workspace.provider;
@@ -182,11 +206,163 @@ try{
  await page.evaluate(()=>Object.assign(window.__projectQA,{failOpen:false,metadataBusy:0}));
  record('Project handoff waits for metadata activity and retains the open project if a replacement fails');
  assert.deepEqual(errors,[]);writeFileSync(path.join(output,'result.json'),JSON.stringify({checks,errors},null,2));console.log(checks.length+' project empty-state checks passed');
+ const originalSize=page.viewportSize();
+ await page.setViewportSize({width:1024,height:700});
+ await page.evaluate(()=>{
+  window.__projectQA.acquisitionMode=true;
+  window.__projectQA.select('D:/fixture/download-history');
+  window.__projectQA.navigate('metadata');
+ });
+ const inspection=page.locator('.metadata-inspection');
+ const cells=inspection.locator('[aria-busy] tbody tr');
+ await cells.nth(1).waitFor();
+ assert.equal(await page.locator('.session-project-path:visible').count(),0);
+ assert.equal(await page.locator('.metadata-flow-disclosure [data-slot="collapsible-trigger"]').getAttribute('aria-expanded'),'false');
+ const rect=await cells.nth(1).boundingBox();
+ assert(rect.y+rect.height<700,'Both data rows should fit without scrolling on a desktop');
+ assert.equal(await cells.first().locator('td').count(),4);
+ assert.match(await cells.first().innerText(),/-73\.990414\s/);
+ const original=inspection.getByRole('checkbox',{name:'显示原始字段值'});
+ await original.click();
+ assert.equal(await cells.first().locator('td').count(),10);
+ assert.match(await cells.first().innerText(),/-73\.99041431558454/);
+ await original.click();
+ const position=await cells.first().boundingBox();
+ await inspection.getByRole('button',{name:'查看地图'}).click();
+ await page.locator('.session-map-popover .leaflet-container').waitFor();
+ assert.deepEqual(await cells.first().boundingBox(),position);
+ await page.getByRole('button',{name:'关闭地图'}).click();
+ await page.locator('.session-map-popover').waitFor({state:'detached'});
+ const nodes=page.locator('[data-flow-node]');
+ const inspector=page.locator('.flow-inspector');
+ const nodeOrder=()=>nodes.evaluateAll(items=>items.map(item=>item.dataset.operation));
+ const closeEditor=async()=>{await inspector.locator('[data-node-close]').click();await inspector.waitFor({state:'detached'})};
+ const addNode=async(index,name)=>{
+  await page.locator('[data-flow-insert]').nth(index).click();
+  const search=page.locator('.flow-picker-search input');
+  await search.fill(name);
+  await search.press('Enter');
+  await inspector.waitFor();
+ };
+ assert.equal(await nodes.count(),0);
+ await page.getByRole('button',{name:'按影像 ID 去重',exact:true}).click();
+ await page.getByRole('button',{name:'预览完整流程'}).waitFor();
+ await page.getByRole('button',{name:'移除步骤 1'}).click();
+ await page.getByRole('button',{name:'确认移除'}).click();
+ await nodes.first().waitFor({state:'detached'});
+ await page.getByRole('button',{name:'添加节点',exact:true}).click();
+ await page.locator('[data-flow-operation="custom_demo"]').waitFor({state:'attached'});
+ await page.keyboard.press('Escape');
+ await page.locator('.flow-picker-surface').waitFor({state:'detached'});
+ assert.equal(await nodes.count(),0);
+ await addNode(0,'deduplicate');
+ await closeEditor();
+ await addNode(1,'filter_by_interval');
+ await page.locator('#metadata-step-1-interval').fill('23');
+ await closeEditor();
+ await addNode(1,'按年份筛选');
+ await page.locator('#metadata-step-1-years').fill('2024,2025');
+ await closeEditor();
+ assert.deepEqual(await nodeOrder(),['deduplicate','filter_year','filter_by_interval']);
+ await page.locator('[data-metadata-submit]').click();
+ const years=page.locator('#metadata-step-1-years');
+ await page.locator('#metadata-step-1-years-error').waitFor();
+ assert(await years.evaluate(input=>document.activeElement===input));
+ assert.equal(await page.evaluate(()=>window.__projectQA.calls.some(c=>c.args?.request?.action==='session_process')),false);
+ await years.fill('[2024,2025]');
+ await closeEditor();
+ await nodes.last().click();
+ assert.equal(await page.locator('#metadata-step-2-interval').inputValue(),'23');
+ await inspector.getByRole('button',{name:'复制节点'}).click();
+ await page.locator('#metadata-step-3-interval').fill('40');
+ await inspector.getByRole('button',{name:'向前移动节点 4'}).click();
+ assert.equal(await page.locator('#metadata-step-2-interval').inputValue(),'40');
+ await inspector.getByRole('button',{name:'移除步骤 3'}).click();
+ await inspector.getByRole('button',{name:'确认移除'}).click();
+ await inspector.waitFor({state:'detached'});
+ await nodes.nth(1).press('Alt+ArrowLeft');
+ assert.deepEqual(await nodeOrder(),['filter_year','deduplicate','filter_by_interval']);
+ const grip=await page.locator('[data-flow-grip]').last().boundingBox();
+ const target=await nodes.first().boundingBox();
+ await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);
+ await page.mouse.down();
+ await page.mouse.move(target.x-16,target.y+target.height/2,{steps:14});
+ await page.locator('[data-drop=true]').waitFor();
+ await page.mouse.up();
+ assert.deepEqual(await nodeOrder(),['filter_by_interval','filter_year','deduplicate']);
+ const expected=[{name:'filter_by_interval',interval:23},{name:'filter_year',years:[2024,2025]},{name:'deduplicate'}];
+ await page.getByRole('button',{name:'预览完整流程'}).click();
+ await page.waitForFunction(()=>window.__projectQA.calls.some(c=>c.args?.request?.action==='session_preview'));
+ const sentSteps=action=>page.evaluate(action=>window.__projectQA.calls.findLast(c=>c.args?.request?.action===action).args.request.steps,action);
+ assert.deepEqual(await sentSteps('session_preview'),expected);
+ await page.locator('[data-metadata-submit]').click();
+ await nodes.first().waitFor({state:'detached'});
+ assert.deepEqual(await sentSteps('session_process'),expected);
+ record('Flow nodes insert at any gap, retain values after validation, copy independently, reorder with keys or drag, and preview and run in the displayed order');
+ await addNode(0,'deduplicate');
+ await closeEditor();
+ const headerAdd=page.locator('[data-flow-append]');
+ const choosePosition=async index=>{
+  await page.getByRole('combobox',{name:'插入位置'}).click();
+  await page.getByRole('option').nth(index).click();
+ };
+ await headerAdd.click();
+ await page.getByRole('checkbox',{name:'连续添加'}).click();
+ const flowPicker=page.locator('.flow-picker-surface');
+ const draftOrder=['deduplicate'];
+ for(let i=0;i<16;i++){
+  const name=i%2?'deduplicate':'filter_by_interval';
+  await flowPicker.locator('[data-flow-operation="'+name+'"]').click();
+  draftOrder.push(name);
+ }
+ await flowPicker.getByRole('button',{name:'完成',exact:true}).click();
+ assert.deepEqual(await nodeOrder(),draftOrder);
+ const viewport=page.locator('.flow-viewport');
+ assert(await viewport.evaluate(el=>el.scrollTop>0 && el.scrollWidth<=el.clientWidth+1));
+ assert(await page.locator('[data-direction=down] [data-flow-insert]').count()>=2);
+ await headerAdd.click();
+ await choosePosition(3);
+ await page.getByRole('checkbox',{name:'连续添加'}).click();
+ for(const name of ['filter_year','custom_demo'])await flowPicker.locator('[data-flow-operation="'+name+'"]').click();
+ await flowPicker.getByRole('button',{name:'完成',exact:true}).click();
+ draftOrder.splice(2,0,'filter_year','custom_demo');
+ assert.deepEqual(await nodeOrder(),draftOrder);
+ assert.equal(await viewport.evaluate(el=>el.scrollTop),0);
+ await page.locator('[data-metadata-submit]').click();
+ await nodes.first().waitFor({state:'detached'});
+ assert.deepEqual((await sentSteps('session_process')).map(step=>step.name),draftOrder);
+ record('Long flows wrap within the viewport and can append or continuously insert several operations in order');
+ await inspection.locator('[data-metadata-download]').click();
+ record('Compact metadata layout keeps results visible, toggles complete raw data, previews the map in place and opens downloads');
+ const form=page.locator('.session-download-form');
+ const history=page.locator('.session-download-history');
+ await history.getByText('已完成的任务').waitFor();
+ assert.equal(await page.locator('.session-download-columns').getAttribute('data-split'),'false');
+ assert.match(await history.innerText(),/78 条记录/);
+ assert.match(await form.innerText(),/2 条记录/);
+ const setupBox=await form.boundingBox(), historyBox=await history.boundingBox();
+ assert(historyBox.y >= setupBox.y+setupBox.height && historyBox.width > setupBox.width*0.9);
+ const download=page.locator('[data-download-submit]');
+ const before=await download.boundingBox();
+ assert(before.y+before.height<700);
+ assert.equal(await page.locator('.session-download-map').count(),0);
+ await form.getByRole('button',{name:'查看点位'}).click();
+ await page.locator('.session-download-map .leaflet-container').waitFor();
+ assert.deepEqual(await download.boundingBox(),before);
+ await page.keyboard.press('Escape');
+ await page.locator('.session-download-map').waitFor({state:'detached'});
+ await history.getByRole('button',{name:'打开文件夹'}).click();
+ assert.equal(await page.evaluate(()=>window.__projectQA.calls.findLast(call=>call.command==='open_path')?.args.path),'D:/fixture/download-history/downloads/old/images');
+ await page.setViewportSize({width:390,height:844});
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await page.setViewportSize(originalSize);
+ record('History uses a separate full-width row, keeps its own counts and output folder, and the map popover leaves the launch control in place');
  await page.evaluate(()=>{
   window.__projectQA.acquisitionMode=true;
   window.__projectQA.select('D:/fixture/acquisition-project');
   window.__projectQA.navigate('download');
  });
+ await history.waitFor({state:'detached'});
  await page.locator('.session-download-form').getByRole('button',{name:'开始下载',exact:true}).click();
  const pause=page.getByRole('button',{name:'暂停下载',exact:true});
  await pause.waitFor();
@@ -319,13 +495,13 @@ try{
    await page.getByLabel('下载任务名称',{exact:true}).fill('第二个下载');
    await page.getByRole('radio',{name:/^远程执行器/}).click();
    await page.getByRole('button',{name:'加入下载队列',exact:true}).click();
-   const queued=page.locator('.session-step').filter({hasText:'第二个下载'});
+   const queued=history.getByRole('listitem').filter({hasText:'第二个下载'});
    await queued.getByText('等待下载',{exact:true}).waitFor();
    assert.equal((await submissions()).length,1);
    assert.ok(await pause.isVisible());
    await page.getByLabel('下载任务名称',{exact:true}).fill('移除的下载');
    await page.getByRole('button',{name:'加入下载队列',exact:true}).click();
-   const removed=page.locator('.session-step').filter({hasText:'移除的下载'});
+   const removed=history.getByRole('listitem').filter({hasText:'移除的下载'});
    await removed.getByRole('button',{name:'移出队列',exact:true}).click();
    await removed.getByText('已准备',{exact:true}).waitFor();
 

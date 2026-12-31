@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type FocusEvent, type ReactNode, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type FocusEvent, type ReactNode, type SetStateAction } from "react";
 import { flushSync } from "react-dom";
-import { ChevronDown, Pause, Play, LoaderCircle } from "lucide-react";
+import { Copy, Download, Folder, FolderOpen, History, Image as ImageIcon, Pause, Play, LoaderCircle, SlidersHorizontal } from "lucide-react";
 import { invoke } from "../lib/invoke";
 import { kernelApi, type AutoRemoteDestination } from "../lib/kernelApi";
 import { Button } from "@/components/ui/button";
@@ -9,9 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/components/ui/field";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { downloadSpecification, downloadStateLabel, validateDownloadFields, type DownloadFieldKey } from "../lib/sessionDownloadPresentation";
 import { generatePairingCode } from "../lib/workersSetup";
 import { writeClipboardText } from "../lib/clipboard";
@@ -23,12 +21,13 @@ import type { DistributedJobSnapshot, DistributedWorkersResponse, WorkersSetupSt
 import type { JobSnapshot } from "../models/downloadSnapshot";
 import type { AcquisitionExecutionMode, MetadataProvider, SessionDownload } from "../models/metadataSession";
 import type { MetadataWorkspaceData } from "../models/metadataSession";
-import { SessionMap } from "./SessionMap";
+import { HelpTip } from "./SessionIndicators";
+import { SessionMap, SessionMapPopover } from "./SessionMap";
 import { followedTaskStore } from "../lib/followedTasks";
-import { adaptSessionDownloadSnapshot, isQueuedSessionDownload, terminalStates, type DownloadProgress } from "./sessionDownloadSnapshot";
+import { adaptSessionDownloadSnapshot, isQueuedSessionDownload, savedSessionDownloadProgress, terminalStates, type DownloadProgress } from "./sessionDownloadSnapshot";
 import type { ActiveView } from "./AppChrome";
 import type { ProjectLoadState } from "./sessionWorkspaceTypes";
-import { countText, recordForms, textLocale, uniqueIdForms, type Text } from "./sessionWorkspaceText";
+import { countText, projectFolderName, recordForms, textLocale, uniqueIdForms, type Text } from "./sessionWorkspaceText";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from "@/components/ui/select";
 
 /** How a new project download runs: the automatic choice, this device only, or the remote executor queue. */
@@ -289,6 +288,27 @@ export function SessionDownloadRegion(props: SessionDownloadRegionProps) {
   const outputLocation = destination ? text("通过 AutoRemote 保存", "Save with AutoRemote", "Guardar con AutoRemote", "AutoRemote で保存") : webRuntime
     ? text("保存到服务器", "Save on the server", "Guardar en el servidor", "サーバーに保存")
     : text("保存到本机", "Save on this device", "Guardar en este equipo", "この端末に保存");
+  const mapTitle = text("查看点位", "View on map", "Ver en el mapa", "地図で表示");
+  const locale = textLocale(text);
+  const folderAction = webRuntime
+    ? text("复制服务器路径", "Copy server path", "Copiar ruta del servidor", "サーバーのパスをコピー")
+    : text("打开文件夹", "Open folder", "Abrir carpeta", "フォルダーを開く");
+  const outputPath = destination ? destination.host + ":" + destination.remoteRoot : outputParent;
+  const workspaceName = projectFolderName(workspace.workspaceDir);
+  const outputTitle = text("输出规格", "Output", "Salida", "出力");
+  const executionTitle = text("执行方式", "How it runs", "Cómo se ejecuta", "実行方法");
+  const executionHelp = executionChoices.map(choice => choice.title + " · " + choice.description).join("\n");
+  const locationHelp = destination ? text(
+              `${destination.host}:${destination.remoteRoot} 下按任务建子目录。本地缓存位于 ${destination.cacheRoot}。`,
+              `Task folders under ${destination.host}:${destination.remoteRoot}. Local cache in ${destination.cacheRoot}.`,
+              `Carpetas por tarea en ${destination.host}:${destination.remoteRoot}. Caché local en ${destination.cacheRoot}.`,
+              `${destination.host}:${destination.remoteRoot} にタスク別フォルダーを作成。ローカルキャッシュは ${destination.cacheRoot}。`) : text(`${outputParent} 下新建独立任务目录${source === "google" ? "，影像保存到其 images 子目录" : ""}（开始后确定）`, `A new task directory under ${outputParent}${source === "google" ? ", with an images subfolder" : ""} (created on start)`, `Nueva carpeta de tarea en ${outputParent}${source === "google" ? ", con subcarpeta images" : ""} (al iniciar)`, `${outputParent} に専用フォルダーを作成${source === "google" ? "（画像は images 内）" : ""}（開始時に確定）`);
+  const zoomHint = downloadSettingsProvider === "google" && downloadSettings.sourceSizeMode === "manual" && downloadSettings.zoom >= 3 && (downloadSettings.resizeWidth ?? 0) > 0 && (downloadSettings.resizeWidth ?? 0) <= 2048 ? text(`当前源图 zoom ${downloadSettings.zoom}，输出 ${downloadSettings.resizeWidth} × ${downloadSettings.resizeHeight}；zoom 2 已足够，可在下载参数中改回 zoom 2 或自动以减少瓦片量。`, `Zoom ${downloadSettings.zoom} for ${downloadSettings.resizeWidth} × ${downloadSettings.resizeHeight} output; zoom 2 is sufficient. Choose zoom 2 or Auto in settings to reduce tile downloads.`, "Un zoom 2 es suficiente para estas dimensiones; cambia a zoom 2 o Automático para reducir las teselas.", "この出力寸法には zoom 2 で十分です。設定で zoom 2 または自動を選ぶとタイル取得量を減らせます。") : "";
+  const dimensions = downloadSettings.resizeWidth && downloadSettings.resizeHeight
+    ? (downloadSettingsProvider === "mapillary" ? "≤ " : "") + downloadSettings.resizeWidth + " × " + downloadSettings.resizeHeight
+    : text("原始尺寸", "Original size", "Tamaño original", "元のサイズ");
+  const specHelp = [specification.source, specification.output, specification.execution, zoomHint].filter(Boolean).join("\n");
+
   function openDownloadOutput(path: string) {
     const action = webRuntime ? writeClipboardText(path) : invoke("open_path", { path });
     void action.catch((reason) => setError(String(reason)));
@@ -297,7 +317,10 @@ export function SessionDownloadRegion(props: SessionDownloadRegionProps) {
   const activeRow = activeDownload ? downloadHistory.find((item) => item.id === activeDownload.id) : undefined;
   const historyRows = downloadHistory.filter((item) => item.id !== activeDownload?.id);
   function downloadActions(item: SessionDownload) {
-    return <div className="session-actions session-download-actions"><Button variant="ghost" onClick={() => openDownloadOutput(item.outputDir)}>{webRuntime ? text("复制服务器路径", "Copy server path", "Copiar ruta del servidor", "サーバーのパスをコピー") : text("打开输出目录", "Open output directory", "Abrir carpeta de salida", "出力フォルダーを開く")}</Button>
+    return <div className="session-actions session-download-actions">
+          <Button type="button" variant="ghost" size="sm" title={item.outputDir} onClick={() => openDownloadOutput(item.outputDir)}>
+            {webRuntime ? <Copy aria-hidden="true" /> : <FolderOpen aria-hidden="true" />}{folderAction}
+          </Button>
           {isQueuedSessionDownload(item) && <Button variant="outline" disabled={busy} onClick={() => void execute(() => removeQueuedDownload(item))}>
             {text("移出队列", "Remove from queue", "Quitar de la cola", "キューから外す")}
           </Button>}
@@ -310,54 +333,69 @@ export function SessionDownloadRegion(props: SessionDownloadRegionProps) {
   const setup = <>
         {inputCard}
         <fieldset ref={form} className="session-disabled-fieldset session-download-form" disabled={busy || metadataPending || !!projectLoad || !desktop}>
-          <legend className="sr-only">{text("下载任务影像", "Download task images", "Descargar imágenes", "画像を取得")}</legend>
-          <Card variant="flat" className="session-card"><CardHeader className="session-card-header"><CardTitle className="session-card-title" role="heading" aria-level={2}>{text("下载任务影像", "Download task images", "Descargar imágenes", "画像を取得")}</CardTitle></CardHeader><CardContent className="session-card-content">
+          <legend className="sr-only">{text("下载设置", "Download settings", "Ajustes de descarga", "ダウンロード設定")}</legend>
           <FieldGroup className="session-download-basics">
             <Field><FieldLabel htmlFor="download-name">{text("下载任务名称", "Download name", "Nombre de descarga", "ダウンロード名")}</FieldLabel><Input id="download-name" value={downloadName} placeholder={text("留空自动编号", "Automatic name if empty", "Vacío: nombre automático", "空欄で自動命名")} onChange={event => setDownloadName(event.target.value)} /></Field>
             <Field><FieldLabel htmlFor="download-preset">{text("档位", "Download preset", "Preajuste de descarga", "取得プリセット")}</FieldLabel><Select value={downloadSettingsProfileId} onValueChange={value => onSelectProfile(value, downloadSettingsProvider)}><SelectTrigger id="download-preset"><SelectValue /></SelectTrigger><SelectContent position="popper"><SelectGroup>{profileOptions.map(profile => <SelectItem key={profile.id} value={profile.id}>{profile.name}</SelectItem>)}</SelectGroup></SelectContent></Select></Field>
+            {executionChoices.length > 1 && <FieldSet className="session-execution">
+              <FieldLegend variant="label"><span className="inline-flex items-center gap-1">{executionTitle}<HelpTip name={executionTitle} label={executionHelp} /></span></FieldLegend>
+              <RadioGroup value={chosenExecution} onValueChange={value => setExecutionChoice(value as ExecutionChoice)} className="session-execution-choices">
+                {executionChoices.map(choice => <FieldLabel key={choice.value} htmlFor={`download-execution-${choice.value}`}>
+                  <Field orientation="horizontal" data-checked={chosenExecution === choice.value ? "" : undefined}>
+                    <RadioGroupItem value={choice.value} id={`download-execution-${choice.value}`} />
+                    <FieldContent><FieldTitle>{choice.title}</FieldTitle><FieldDescription className="sr-only">{choice.description}</FieldDescription></FieldContent>
+                  </Field>
+                </FieldLabel>)}
+              </RadioGroup>
+            </FieldSet>}
+            {executionChoices.length === 1 && <div className="session-execution session-execution-only">
+              <span>{executionTitle}<HelpTip name={executionTitle} label={executionHelp} /></span>
+              <strong>{executionChoices[0].title}</strong>
+            </div>}
           </FieldGroup>
           {downloadSourceAvailable && fields}
-          <ItemGroup className="session-download-summary" aria-label={text("启动前核对", "Review before starting", "Revisar antes de iniciar", "開始前の確認")}>
-            <Item role="listitem" size="sm"><ItemContent><ItemTitle>{text("输入与来源", "Input and source", "Entrada y origen", "入力・取得元")}</ItemTitle><ItemDescription>{inputName} · {countText(text, workspace.summary.count, recordForms)} · {countText(text, workspace.summary.uniqueImages, uniqueIdForms)} · {providerLabel(downloadSettingsProvider, sourcePlugins, text("zh", "en", "es", "ja"))}</ItemDescription></ItemContent></Item>
-            <Item role="listitem" size="sm"><ItemContent><ItemTitle>{outputLocation}</ItemTitle><ItemDescription>{destination ? text(
-              `${destination.host}:${destination.remoteRoot} 下按任务建子目录。本地缓存位于 ${destination.cacheRoot}。`,
-              `Task folders under ${destination.host}:${destination.remoteRoot}. Local cache in ${destination.cacheRoot}.`,
-              `Carpetas por tarea en ${destination.host}:${destination.remoteRoot}. Caché local en ${destination.cacheRoot}.`,
-              `${destination.host}:${destination.remoteRoot} にタスク別フォルダーを作成。ローカルキャッシュは ${destination.cacheRoot}。`) : text(`${outputParent} 下新建独立任务目录${source === "google" ? "，影像保存到其 images 子目录" : ""}（开始后确定）`, `A new task directory under ${outputParent}${source === "google" ? ", with an images subfolder" : ""} (created on start)`, `Nueva carpeta de tarea en ${outputParent}${source === "google" ? ", con subcarpeta images" : ""} (al iniciar)`, `${outputParent} に専用フォルダーを作成${source === "google" ? "（画像は images 内）" : ""}（開始時に確定）`)}</ItemDescription></ItemContent></Item>
-            <Item role="listitem" size="sm"><ItemContent>
-              <div className="session-heading"><ItemTitle>{text("下载规格与执行参数", "Image specification and execution", "Especificación y ejecución", "取得仕様・実行設定")}</ItemTitle><ItemActions><Button type="button" variant="link" size="sm" onClick={() => onNavigate("preferences")}>{text("修改下载参数", "Edit download settings", "Editar ajustes de descarga", "ダウンロード設定を編集")}</Button></ItemActions></div>
-              <ItemDescription>{specification.source} · {specification.output} · {specification.execution}</ItemDescription>
-            </ItemContent></Item>
-          </ItemGroup>
-          {executionChoices.length > 1 && <FieldSet className="session-execution">
-            <FieldLegend variant="label">{text("执行方式", "How it runs", "Cómo se ejecuta", "実行方法")}</FieldLegend>
-            <RadioGroup value={chosenExecution} onValueChange={value => setExecutionChoice(value as ExecutionChoice)} className="session-execution-choices">
-              {executionChoices.map(choice => <FieldLabel key={choice.value} htmlFor={`download-execution-${choice.value}`}>
-                <Field orientation="horizontal" data-checked={chosenExecution === choice.value ? "" : undefined}>
-                  <RadioGroupItem value={choice.value} id={`download-execution-${choice.value}`} />
-                  <FieldContent><FieldTitle>{choice.title}</FieldTitle><FieldDescription>{choice.description}</FieldDescription></FieldContent>
-                </Field>
-              </FieldLabel>)}
-            </RadioGroup>
-          </FieldSet>}
-          {executionChoices.length === 1 && <p className="session-description session-execution-note">{executionChoices[0].description}</p>}
-          {downloadSettingsProvider === "google" && downloadSettings.sourceSizeMode === "manual" && downloadSettings.zoom >= 3 && (downloadSettings.resizeWidth ?? 0) > 0 && (downloadSettings.resizeWidth ?? 0) <= 2048 && <p className="session-description session-warning">{text(`当前源图 zoom ${downloadSettings.zoom}，输出 ${downloadSettings.resizeWidth} × ${downloadSettings.resizeHeight}；zoom 2 已足够，可在下载参数中改回 zoom 2 或自动以减少瓦片量。`, `Zoom ${downloadSettings.zoom} for ${downloadSettings.resizeWidth} × ${downloadSettings.resizeHeight} output; zoom 2 is sufficient. Choose zoom 2 or Auto in settings to reduce tile downloads.`, "Un zoom 2 es suficiente para estas dimensiones; cambia a zoom 2 o Automático para reducir las teselas.", "この出力寸法には zoom 2 で十分です。設定で zoom 2 または自動を選ぶとタイル取得量を減らせます。")}</p>}
           {!downloadSourceAvailable && <p role="status" className="session-description">
             {sourcePlugins === undefined ? pluginText.loading : sourcePlugins === "error" ? pluginText.loadFailed : pluginText.unavailable}
           </p>}
-          <Collapsible className="session-download-map" open={mapOpen} onOpenChange={setMapOpen}><CollapsibleTrigger asChild><Button type="button" variant="ghost" className="w-full justify-start">{text("在地图检查输入点位", "Inspect input locations on the map", "Ver ubicaciones en el mapa", "地図で入力位置を確認")}<ChevronDown className="ml-auto" size={14} aria-hidden="true" /></Button></CollapsibleTrigger><CollapsibleContent><SessionMap regionGeometry={sourceRegionGeometry(workspace.source)} points={workspace.points} active={activeView === "download" && mapOpen} editable={false} mode={null} onChange={() => undefined} text={text} /></CollapsibleContent></Collapsible>
+          <dl className="session-download-summary">
+            <div>
+              <dt><Folder aria-hidden="true" size={15} />{outputLocation}</dt>
+              <dd title={outputPath} className="session-download-path">
+                <bdi>{destination ? outputPath : workspaceName}</bdi>{!destination && <span>/downloads</span>}
+              </dd>
+              <dd><HelpTip name={outputLocation} label={locationHelp} /></dd>
+            </div>
+            <div>
+              <dt><ImageIcon aria-hidden="true" size={15} /><span className="sr-only">{outputTitle}</span></dt>
+              <dd>{dimensions} · JPEG {downloadSettings.jpegQuality}%</dd>
+              <dd><HelpTip name={outputTitle} label={specHelp} /></dd>
+              <dd><Button type="button" size="sm" variant="link" onClick={() => onNavigate("preferences")}>
+                <SlidersHorizontal aria-hidden="true" />{text("修改参数", "Edit settings", "Editar ajustes", "設定を変更")}
+              </Button></dd>
+            </div>
+          </dl>
           <div className="session-actions session-download-submit">
+            <div className="session-download-selection">
+              <span title={inputName}>{providerLabel(downloadSettingsProvider, sourcePlugins, locale)} · {countText(text, workspace.summary.count, recordForms)}
+                {workspace.summary.uniqueImages !== workspace.summary.count && <> · {countText(text, workspace.summary.uniqueImages, uniqueIdForms)}</>}
+              </span>
+              {(!!workspace.points?.length || workspace.source?.kind === "area") && <SessionMapPopover
+                title={mapTitle} text={text} open={mapOpen} onOpenChange={setMapOpen} className="session-download-map">
+                  <SessionMap key={workspace.revision} regionGeometry={sourceRegionGeometry(workspace.source)} points={workspace.points}
+                    active={activeView === "download"} editable={false} rememberView={false} mode={null} onChange={() => undefined} text={text} />
+              </SessionMapPopover>}
+            </div>
             <Button type="button" data-download-submit disabled={!workspace.summary.count || !downloadSourceAvailable || !settingsReady} onClick={startDownload}>
+              <Download aria-hidden="true" />
               {metadataPending ? text("正在准备下载…", "Preparing download…", "Preparando descarga…", "取得を準備中…")
                 : queueNewDownloads ? text("加入下载队列", "Add to download queue", "Añadir a la cola", "取得キューに追加")
                 : text("开始下载", "Start download", "Iniciar descarga", "ダウンロード開始")}
             </Button>
           </div>
-          </CardContent></Card>
         </fieldset>
   </>;
   const run = <>
-        {activeDownload && <section className="session-card-region session-run-group scroll-mt-4" id={`session-download-${activeDownload.id}`} data-followed={activeFollowed}>
+        {activeDownload && <section className="session-card-region session-run-group scroll-mt-4" id={`session-download-${activeDownload.id}`} data-followed={activeFollowed} data-state={currentState}>
           <Card className="session-card">
             <CardHeader className="session-card-header">
               <CardTitle className="session-card-title" role="heading" aria-level={2}>{activeDownload.name}</CardTitle>
@@ -426,11 +464,34 @@ export function SessionDownloadRegion(props: SessionDownloadRegionProps) {
         {!!downloadProgress?.recentErrors?.length && <section className="session-card-region"><Card variant="flat" className="session-card"><CardHeader className="session-card-header"><CardTitle className="session-card-title" role="heading" aria-level={2}>{text("下载错误", "Download errors", "Errores de descarga", "ダウンロードエラー")}</CardTitle></CardHeader><CardContent className="session-card-content">{downloadProgress.recentErrors.map((message, index) => <p className="wrap-anywhere" key={index}>{message}</p>)}</CardContent></Card></section>}
         {!!downloadProgress?.nodes?.length && <section className="session-card-region"><Card variant="flat" className="session-card"><CardHeader className="session-card-header"><CardTitle className="session-card-title" role="heading" aria-level={2}>{text("各节点进度", "Node progress", "Progreso por nodo", "ノード別の進捗")}</CardTitle></CardHeader><CardContent className="session-card-content session-download-rows">{downloadProgress.nodes.map((node) => <div key={node.nodeId} className="session-step"><strong>{distributedWorkers?.workers.find((worker) => worker.nodeId === node.nodeId)?.name || node.nodeId}</strong><Progress aria-label={`${distributedWorkers?.workers.find((worker) => worker.nodeId === node.nodeId)?.name || node.nodeId} · ${text("下载进度", "Download progress", "Progreso de descarga", "ダウンロード進捗")}`} value={Math.min(100, ((node.completed + node.failed) / (node.total || 1)) * 100)} /><span>{text("完成", "Completed", "Completadas", "完了")}: {node.completed} / {node.total} · {text("正在下载", "Running", "En curso", "実行中")}: {node.running} · {text("尚未开始", "Pending", "Pendientes", "未開始")}: {node.pending} · {text("失败", "Failed", "Fallidas", "失敗")}: {node.failed}</span></div>)}</CardContent></Card></section>}
   </>;
-  const history = !!historyRows.length && <section className="session-card-region"><Card variant="flat" className="session-card"><CardHeader className="session-card-header"><CardTitle className="session-card-title" role="heading" aria-level={2}>{text("下载任务记录", "Download history", "Historial de descarga", "ダウンロード履歴")}</CardTitle></CardHeader><CardContent className="session-card-content session-download-rows">{historyRows.map((item) => <div className="session-step scroll-mt-4" id={`session-download-${item.id}`} key={item.id}><div className="session-heading"><strong>{item.name || item.id}</strong><Badge variant={downloadStateBadgeVariant(item.state || "prepared")}>{downloadStateLabel(item.state || "prepared", text)}</Badge></div><p className="session-path-text">{item.outputDir}</p>{downloadActions(item)}</div>)}</CardContent></Card></section>;
-  // The setup on the left, the run (its card, then its preview or result) and the history on the right once both fit;
-  // one column in that order in narrower windows, or when there is nothing for the right.
-  return <div className="session-download-columns" data-split={!!activeDownload || !!historyRows.length}>
-    <div className="session-download-column">{setup}</div>
-    <div className="session-download-column">{run}{history}</div>
-  </div>;
+  const historyDate = useMemo(() => new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }), [locale]);
+  return <>
+    <div className="session-download-columns" data-split={!!activeDownload}>
+      <div className="session-download-column">{setup}</div>
+      <div className="session-download-column">{run}</div>
+    </div>
+    {historyRows.length > 0 && <section className="session-download-history">
+      <h2><History size={16} aria-hidden="true" />{text("下载记录", "Download history", "Historial de descargas", "ダウンロード履歴")} <span>{historyRows.length}</span></h2>
+      <ul>
+        {historyRows.map(item => {
+          const saved = savedSessionDownloadProgress(item);
+          const date = item.createdAt && Date.parse(item.createdAt);
+          const state = item.state || "prepared";
+          return <li className="session-download-record scroll-mt-4" id={"session-download-" + item.id} key={item.id}>
+            <div className="session-download-record-name">
+              <strong title={item.name || item.id}>{item.name || item.id}</strong>
+              <span>{providerLabel(item.provider, sourcePlugins, locale)}
+                {saved && saved.total > 0 && <> · {countText(text, saved.total, recordForms)}</>}
+              </span>
+            </div>
+            <div className="session-download-record-info">
+              {typeof date === "number" && Number.isFinite(date) && <time dateTime={item.createdAt}>{historyDate.format(date)}</time>}
+              <span className="session-download-state" data-state={state}>{downloadStateLabel(state, text)}</span>
+            </div>
+            {downloadActions(item)}
+          </li>;
+        })}
+      </ul>
+    </section>}
+  </>;
 }

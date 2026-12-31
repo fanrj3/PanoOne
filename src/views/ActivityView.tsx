@@ -3,21 +3,17 @@ import {
   Activity,
   AlertTriangle,
   Check,
-  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
   Copy,
   Database,
-  Download,
   FileCheck2,
   FileDown,
   FileJson,
   FolderOpen,
-  Gauge,
   Globe2,
-  HardDrive,
   ImageIcon,
   ListChecks,
   LoaderCircle,
@@ -27,7 +23,6 @@ import {
   Play,
   Pencil,
   RefreshCcw,
-  Search,
   Square,
   CircleDot,
   Trash2,
@@ -67,6 +62,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemFooter, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Progress } from "@/components/ui/progress";
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -94,17 +90,13 @@ export type ActivityOperationsState = {
 type TaskCard = {
   id: string;
   kind: "image" | "area";
-  title: string;
+  title: ReactNode;
   state: string;
-  startedAtMillis: number;
-  updatedAtMillis: number;
-  outputPath: string;
-  manifestPath?: string | null;
   progress: number;
-  profile?: RecentTaskProfileSummary;
-  description: ReactNode;
-  icon: ReactNode;
-  metrics: Array<{ label: string; value: ReactNode; icon: ReactNode }>;
+  done: boolean;
+  hasFailures: boolean;
+  description?: ReactNode;
+  metrics: { label: string; value: ReactNode; warning?: boolean }[];
   stages?: JobStageProgress[];
   footer: ReactNode;
   actions?: ReactNode;
@@ -218,25 +210,36 @@ function formatRecentError(line: string): { head: string; tail: string; full: st
 
 function renderTaskCard(card: TaskCard, runStatusLabels: RunStatusLabels) {
   return (
-    <Card className="task-card" data-kind={card.kind} size="sm" key={card.id}>
+    <Card variant="flat" className="task-card" data-kind={card.kind} size="sm" key={card.id}>
       <CardHeader className="task-card-head">
-        <div>
-          <CardTitle className="task-card-title">{card.icon}{card.title}</CardTitle>
-          <CardDescription className="task-card-description">{card.description}</CardDescription>
+        <div className="activity-job-heading">
+          <CardTitle className="task-card-title">{card.title}</CardTitle>
+          <span className="activity-job-state" data-warning={card.hasFailures}>{card.state}</span>
         </div>
-        <Badge variant="outline">{card.state}</Badge>
+        <div className="activity-job-actions">
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="sm">{runStatusLabels.moreDetails}<ChevronDown aria-hidden="true" /></Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" collisionPadding={12} className="activity-task-popover" aria-label={runStatusLabels.moreDetails}>
+              {card.footer}
+            </PopoverContent>
+          </Popover>
+          {card.actions}
+        </div>
       </CardHeader>
       <CardContent className="task-card-content">
-      <div className="progress-row">
-        <Progress value={card.progress} className="task-card-progress" aria-label={card.title} />
+      {!card.done && <div className="progress-row">
+        <Progress value={card.progress} className="task-card-progress" aria-label={typeof card.title === "string" ? card.title : runStatusLabels.downloadStatus} />
         <strong>{card.progress.toFixed(0)}%</strong>
-      </div>
+      </div>}
       <ItemGroup className="metrics">
-        {card.metrics.map((metric) => (
-          <Item className="metric" size="xs" key={`${card.id}-${metric.label}`}>
-            <ItemContent><ItemTitle>{metric.icon}{metric.label}</ItemTitle><ItemDescription>{metric.value}</ItemDescription></ItemContent>
+        {card.metrics.map(metric => (
+          <Item className="metric" size="xs" key={metric.label} data-warning={metric.warning}>
+            <ItemContent><ItemTitle>{metric.label}</ItemTitle><ItemDescription>{metric.value}</ItemDescription></ItemContent>
           </Item>
         ))}
+        {card.description && <CardDescription className="task-card-description">{card.description}</CardDescription>}
       </ItemGroup>
       {card.stages?.length ? (
         <div className="stage-stepper">
@@ -252,8 +255,6 @@ function renderTaskCard(card: TaskCard, runStatusLabels: RunStatusLabels) {
           })}
         </div>
       ) : null}
-      {card.footer}
-      {card.actions}
       </CardContent>
     </Card>
   );
@@ -309,21 +310,19 @@ function ActivityAreaTask({
     id: areaActivity.jobId,
     kind: "area",
     title: areaActivityLabels.title,
-    description: areaActivityLabels.description,
     state: stateLabel,
-    startedAtMillis: areaActivity.updatedAtMillis,
-    updatedAtMillis: areaActivity.updatedAtMillis,
-    outputPath: areaActivity.outputPath ?? "",
+    done: areaActivity.state === "completed" || areaActivity.state === "completed_with_errors",
+    hasFailures: areaActivity.errorCount > 0,
     progress,
-    icon: <MapPinned size={17} />,
     metrics: [
-      [areaActivityLabels.checked, `${areaActivity.checkedLocations.toLocaleString()} / ${areaActivity.totalLocations.toLocaleString()}`, <Search size={16} />],
-      [areaActivityLabels.unique, areaActivity.uniquePanoIds.toLocaleString(), <Database size={16} />],
-      [areaActivityLabels.errors, areaActivity.errorCount.toLocaleString(), <AlertTriangle size={16} />],
-      [areaActivityLabels.rate, areaActivity.requestsPerSecond.toLocaleString(undefined, { maximumFractionDigits: 1 }), <Gauge size={16} />],
-    ].map(([label, value, icon]) => ({ label: String(label), value: String(value), icon })),
+      { label: areaActivityLabels.checked, value: `${areaActivity.checkedLocations.toLocaleString()} / ${areaActivity.totalLocations.toLocaleString()}` },
+      { label: areaActivityLabels.unique, value: areaActivity.uniquePanoIds.toLocaleString() },
+      { label: areaActivityLabels.errors, value: areaActivity.errorCount.toLocaleString(), warning: areaActivity.errorCount > 0 },
+      ...(areaActivity.requestsPerSecond > 0 ? [{ label: areaActivityLabels.rate, value: areaActivity.requestsPerSecond.toLocaleString(undefined, { maximumFractionDigits: 1 }) }] : []),
+    ],
     footer: (
       <div className="job-footer">
+        <span>{areaActivityLabels.description}</span>
         <span>{areaActivity.stage}</span>
         {areaActivity.outputPath ? <span>{areaActivityLabels.output}: <code>{areaActivity.outputPath}</code></span> : null}
       </div>
@@ -381,6 +380,7 @@ function ActivityRecentRuns({
     imageTitle: runStatusLabels.downloadStatus,
     areaTitle: areaActivityLabels.title,
     states: runStatusLabels.states,
+    completedWithFailures: runStatusLabels.completedWithFailures,
     total: runStatusLabels.total,
     success: runStatusLabels.success,
     failed: runStatusLabels.failed,
@@ -457,6 +457,8 @@ function ActivityRecentRuns({
           <div className="recent-run-list">
             {pageTasks.map((task) => {
               const presentation = presentRecentTask(task, labels);
+              const finished = task.schemaVersion === 2 && ["completed", "completed_with_errors"].includes(task.stateKey);
+              const partial = finished && task.kind === "image" && task.statistics.failed > 0;
               return (
                 <Item className="recent-run" size="sm" key={task.id}>
                   <Button
@@ -475,17 +477,15 @@ function ActivityRecentRuns({
                   >
                     <span className="recent-run-primary">
                       <strong>{presentation.title}</strong>
-                      {task.profile ? <span>{runStatusLabels.profile}: {formatRunProfileName(task.profile, preferencesLabels)}</span> : null}
-                      <span title={task.outputPath || undefined}>{formatDateTime(task.startedAtMillis)} {"\u00b7"} {compactPath(task.outputPath)}</span>
+                      <span title={task.outputPath || undefined}>{formatDateTime(task.startedAtMillis)}</span>
                     </span>
-                    <ChevronRight className="recent-run-open" size={16} aria-hidden="true" />
                   </Button>
                   <div className="recent-run-status">
-                    <Badge variant="outline">{presentation.state}</Badge>
-                    <div className="recent-run-progress">
+                    <span className="activity-job-state" data-warning={partial}>{presentation.state}</span>
+                    {!finished && <div className="recent-run-progress">
                       <Progress value={task.progress} aria-label={presentation.title} />
                       <span>{task.progress.toFixed(0)}%</span>
-                    </div>
+                    </div>}
                   </div>
                   <div className="recent-run-meta">
                     <span className="recent-run-rename-open">
@@ -523,7 +523,7 @@ function ActivityRecentRuns({
               );
             })}
           </div>
-          <div className="recent-run-pagination">
+          {pageCount > 1 && <div className="recent-run-pagination">
             <span>{formatTemplate(runStatusLabels.pageSummary, {
               page,
               pages: pageCount,
@@ -553,7 +553,7 @@ function ActivityRecentRuns({
                 <ChevronRight size={15} />
               </Button>
             </div>
-          </div>
+          </div>}
         </>
       ) : (
         <p>{runStatusLabels.noRecentRuns}</p>
@@ -665,7 +665,15 @@ function ActivityDownloadRate({
   );
 }
 
+// Subscribe to the displayed name only. Renaming an entry updates the header without
+// subscribing the entire activity page to every history change.
+function ActivityDownloadName({ recentTasksStore, id, fallback }: { recentTasksStore: RecentTasksStore; id: string; fallback: string }) {
+  const name = useSyncExternalStore(recentTasksStore.subscribe, () => recentTasksStore.getRecentTasksSnapshot().find(task => task.id === id)?.name);
+  return <>{name?.trim() || fallback}</>;
+}
+
 type ActivityDownloadTaskProps = {
+  recentTasksStore: RecentTasksStore;
   runtimeStore: DownloadRuntimeStore;
   activeJobId: string | null;
   busy: boolean;
@@ -683,6 +691,7 @@ type ActivityDownloadTaskProps = {
 };
 
 function ActivityDownloadTask({
+  recentTasksStore,
   runtimeStore,
   activeJobId,
   busy,
@@ -704,7 +713,6 @@ function ActivityDownloadTask({
   const [controlling, setControlling] = useState(false);
   const controllingRef = useRef(false);
   const retryLabelId = useId();
-  const datasetNoteId = useId();
   const toast = useToast();
 
   async function copyFailure(text: string) {
@@ -733,73 +741,72 @@ function ActivityDownloadTask({
     { key: "integrity_error", label: runStatusLabels.retryCategories.integrity_error },
   ];
 
+  const done = snapshot.state === "completed" || snapshot.state === "completed_with_errors";
+  const canRetry = Boolean(snapshot.failedListPath || snapshot.failedRetryPath);
   const imageTaskCard: TaskCard = {
     id: snapshot.id,
     kind: "image",
-    title: runStatusLabels.downloadStatus,
-    description: <ActivityDownloadRate runtimeStore={runtimeStore} runStatusLabels={runStatusLabels} />,
-    state: jobState,
-    startedAtMillis: snapshot.startedAtMillis || Date.now(),
-    updatedAtMillis: snapshot.finishedAtMillis || Date.now(),
-    outputPath: snapshot.outputDir,
-    manifestPath: snapshot.manifestPath,
+    title: <ActivityDownloadName recentTasksStore={recentTasksStore} id={snapshot.id} fallback={runStatusLabels.downloadStatus} />,
+    description: snapshot.state === "running" ? <ActivityDownloadRate runtimeStore={runtimeStore} runStatusLabels={runStatusLabels} /> : null,
+    state: done && snapshot.failed > 0 ? runStatusLabels.completedWithFailures : jobState,
+    done,
+    hasFailures: snapshot.failed > 0 || snapshot.state === "failed" || snapshot.state === "completed_with_errors",
     progress,
-    profile: imageTaskProfile,
-    icon: <Download size={17} />,
     metrics: [
-      [runStatusLabels.total, <LiveCount value={snapshot.total} />, <Database size={16} />],
-      [runStatusLabels.completed, <LiveCount value={snapshot.completed} />, <ListChecks size={16} />],
-      [runStatusLabels.success, <LiveCount value={snapshot.success} />, <CheckCircle2 size={16} />],
+      { label: done ? runStatusLabels.total : runStatusLabels.completed, value: done ? <LiveCount value={snapshot.total} /> : <><LiveCount value={snapshot.completed} /> / {snapshot.total.toLocaleString()}</> },
+      { label: runStatusLabels.success, value: <LiveCount value={snapshot.success} /> },
       ...(snapshot.restoredCompleted > 0 ? [
-        [resumeLabels.restoredCompleted, <LiveCount value={snapshot.restoredCompleted} />, <ListChecks size={16} />],
-        [resumeLabels.runCompleted, <LiveCount value={snapshot.runCompleted} />, <ListChecks size={16} />],
-        [resumeLabels.runSuccess, <LiveCount value={snapshot.runSuccess} />, <CheckCircle2 size={16} />],
+        { label: resumeLabels.restoredCompleted, value: <LiveCount value={snapshot.restoredCompleted} /> },
+        { label: resumeLabels.runCompleted, value: <LiveCount value={snapshot.runCompleted} /> },
+        { label: resumeLabels.runSuccess, value: <LiveCount value={snapshot.runSuccess} /> },
       ] : []),
-      [runStatusLabels.failed, <LiveCount value={snapshot.failed} />, <AlertTriangle size={16} />],
-      [runStatusLabels.downloadSpeed, formatSpeed(snapshot.bytesPerSecond), <Gauge size={16} />],
-      [runStatusLabels.written, formatBytes(snapshot.bytesWritten), <HardDrive size={16} />],
-    ].map(([label, value, icon]) => ({ label: String(label), value, icon })),
+      { label: runStatusLabels.failed, value: <LiveCount value={snapshot.failed} />, warning: snapshot.failed > 0 },
+      { label: runStatusLabels.written, value: formatBytes(snapshot.bytesWritten) },
+    ],
     stages: snapshot.stageProgress,
     footer: (
       <div className="job-footer">
+        {snapshot.startedAtMillis > 0 && <span>{runStatusLabels.started} {formatDateTime(snapshot.startedAtMillis)}</span>}
+        {snapshot.outputDir && <span>{runStatusLabels.outputPath} <code>{snapshot.outputDir}</code></span>}
         {imageTaskProfile ? <span>{runStatusLabels.profile}: <strong>{formatRunProfileName(imageTaskProfile, preferencesLabels)}</strong></span> : null}
-        <span>{runStatusLabels.manifest}: <code>{snapshot.manifestPath || runStatusLabels.pending}</code></span>
-        <span>{runStatusLabels.failedList}: <code>{snapshot.failedListPath || runStatusLabels.none}</code></span>
+        {snapshot.manifestPath && <span>{runStatusLabels.manifest} <code>{snapshot.manifestPath}</code></span>}
+        {canRetry && <span>{runStatusLabels.failedList} <code>{snapshot.failedListPath || snapshot.failedRetryPath}</code></span>}
         {snapshot.lastCancelCheckMillis ? <span>{runStatusLabels.lastStopCheck}: <strong>{formatDateTime(snapshot.lastCancelCheckMillis)}</strong></span> : null}
       </div>
     ),
     actions: (
       <div className="control-row task-actions">
-        {(snapshot.failed > 0 || snapshot.failedRetryPath || snapshot.failedListPath) && <div className="retry-filter">
-          <span id={retryLabelId} className="retry-filter-label">{runStatusLabels.retryCategoriesLabel}</span>
-          <ToggleGroup className="retry-filter-row" type="multiple" aria-labelledby={retryLabelId} value={retryCategories} onValueChange={setRetryCategories}>
-            {retryCategoryOptions.map((option) => (
-              <ToggleGroupItem
-                key={option.key}
-                value={option.key}
-              >
-                {option.label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </div>}
-        <Button onClick={() => onRetryFailed(retryCategories)} disabled={busy || !(snapshot.failedRetryPath || snapshot.failedListPath)} variant="secondary"><RefreshCcw size={16} /> {runStatusLabels.retryFailed}</Button>
-        <Button onClick={() => onOpenDataset(snapshot.manifestPath)} disabled={!snapshot.manifestPath} aria-describedby={!snapshot.manifestPath ? datasetNoteId : undefined} variant="outline"><Database size={16} /> {runStatusLabels.browseDataset}</Button>
-        <Button
+        {canRetry && <Popover>
+          <PopoverTrigger asChild>
+            <Button type="button" disabled={busy} variant="outline"><RefreshCcw />{runStatusLabels.retryFailed}<ChevronDown /></Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" collisionPadding={12} className="activity-task-popover retry-filter" aria-labelledby={retryLabelId}>
+            <span id={retryLabelId} className="retry-filter-label">{runStatusLabels.retryCategoriesLabel}</span>
+            <ToggleGroup className="retry-filter-row" type="multiple" aria-labelledby={retryLabelId} value={retryCategories} onValueChange={setRetryCategories}>
+              {retryCategoryOptions.map(option => (
+                <ToggleGroupItem key={option.key} value={option.key}>{option.label}</ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            <PopoverClose asChild>
+              <Button type="button" disabled={busy} onClick={() => onRetryFailed(retryCategories)}>{runStatusLabels.retryFailed}</Button>
+            </PopoverClose>
+          </PopoverContent>
+        </Popover>}
+        {snapshot.manifestPath && <Button onClick={() => onOpenDataset(snapshot.manifestPath)} variant="outline"><Database size={16} /> {runStatusLabels.browseDataset}</Button>}
+        {(resumable || isCancellingDownload) && <Button
           onClick={onCancelJob}
-          disabled={!snapshot.id || controlling || isCancellingDownload || ["completed", "completed_with_errors", "cancelled", "failed"].includes(snapshot.state)}
+          disabled={!snapshot.id || controlling || isCancellingDownload}
           variant="outline"
         >
           <Square size={16} /> {isCancellingDownload ? runStatusLabels.stopping : runStatusLabels.stop}
-        </Button>
-        {onSetJobPaused && <Button variant="default" aria-hidden={!resumable}
-          disabled={controlling || !resumable} onClick={async () => {
+        </Button>}
+        {onSetJobPaused && resumable && <Button variant="default"
+          disabled={controlling} onClick={async () => {
           if (controllingRef.current) return;
           controllingRef.current = true; setControlling(true);
           try { await onSetJobPaused(!paused); } catch (error) { onShowError(error); }
           finally { controllingRef.current = false; setControlling(false); }
         }}><BusyIcon busy={controlling}>{paused ? <Play size={16} /> : <Pause size={16} />}</BusyIcon>{pauseLabel}</Button>}
-        {!snapshot.manifestPath ? <p id={datasetNoteId} className="task-action-note">{runStatusLabels.datasetPending}</p> : null}
       </div>
     ),
   };
@@ -1061,7 +1068,7 @@ function ActivityPreviewPanels({
 
   return (
     <>
-      <Card className="panorama-preview" size="sm">
+      {(previewImagePath || preview.src) && <Card className="panorama-preview" size="sm">
         <CardHeader className="panorama-preview-head">
           <CardTitle><ImageIcon size={15} /> {runStatusLabels.panoramaPreview}</CardTitle>
           <CardDescription>{preview.path ? compactPath(preview.path) : previewImagePath ? compactPath(previewImagePath) : runStatusLabels.previewWaiting}</CardDescription>
@@ -1083,25 +1090,17 @@ function ActivityPreviewPanels({
           </Item>
         )}
         </CardContent>
-      </Card>
+      </Card>}
 
-      <Card className="panorama-preview depth-preview" size="sm">
+      {depthPreviewImageSrc && <Card className="panorama-preview depth-preview" size="sm">
         <CardHeader className="panorama-preview-head">
           <CardTitle><ImageIcon size={15} /> {depthPreviewLabels.title}</CardTitle>
           <CardDescription>{depthMapPreviewPath ? compactPath(depthMapPreviewPath) : depthPreviewLabels.waiting}</CardDescription>
         </CardHeader>
         <CardContent className="panorama-preview-content">
-        {depthPreviewImageSrc ? (
-          <img src={depthPreviewImageSrc} alt={depthPreviewLabels.title} />
-        ) : (
-          <Item className="panorama-preview-empty" variant="muted">
-            <ItemMedia variant="icon"><ImageIcon /></ItemMedia>
-            <ItemContent><ItemDescription>{depthPreviewLabels.waiting}</ItemDescription></ItemContent>
-          </Item>
-        )}
-        {depthMapPreviewPath ? <p className="depth-preview-note">{depthPreviewLabels.saved}</p> : null}
+        <img src={depthPreviewImageSrc} alt={depthPreviewLabels.title} />
         </CardContent>
-      </Card>
+      </Card>}
     </>
   );
 }
@@ -1321,6 +1320,7 @@ export function ActivityView({
                 onOpenArea={onOpenArea}
               />
               <ActivityDownloadTask
+                recentTasksStore={recentTasksStore}
                 runtimeStore={runtimeStore}
                 activeJobId={activeJobId}
                 busy={busy}

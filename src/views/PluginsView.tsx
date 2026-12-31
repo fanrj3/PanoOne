@@ -86,6 +86,7 @@ const CAN_DISABLE = new Set<PluginState>(["active", "resolved", "stopped", "rest
 
 export function PluginsView({ language, controllerPort, network, pluginsLabels: labels, onEnsureService, onPluginsChanged, onOpenSettings, onShowToast, onShowError }: PluginsViewProps) {
   const [state, setState] = useState<State | null>(null);
+  const [profileBlocked, setProfileBlocked] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [source, setSource] = useState("");
@@ -252,9 +253,20 @@ export function PluginsView({ language, controllerPort, network, pluginsLabels: 
     const key = `${plugin.id}@${plugin.version}`;
     setDeciding(key);
     try {
-      if (plugin.disabled) {
-        await kernelApi.enable(controllerPort, plugin.id);
-        onShowToast("success", formatTemplate(labels.enabledToast, { id: plugin.id }));
+      setProfileBlocked(null);
+      if (plugin.disabled || plugin.state === "not_in_profile") {
+        // Enable also reloads the package list. A user profile can still exclude it.
+        const updated = await kernelApi.enable(controllerPort, plugin.id);
+        const enabled = updated.find(item => item.id === plugin.id && !item.disabled &&
+          ["active", "resolved", "stopped"].includes(item.state ?? ""));
+        if (!enabled) {
+          const failed = updated.find(item => item.version === plugin.version);
+          if (failed?.state === "not_in_profile") setProfileBlocked(key);
+          onShowToast("warning", failed ? stateName(labels, failed) : labels.states.inactive,
+            failed?.problems?.[0]?.detail || (failed ? stateNote(labels, failed) ?? undefined : undefined));
+        } else {
+          onShowToast("success", formatTemplate(labels.enabledToast, { id: plugin.id }));
+        }
       } else {
         await kernelApi.disable(controllerPort, plugin.id);
         onShowToast("success", formatTemplate(labels.disabledToast, { id: plugin.id }));
@@ -444,9 +456,19 @@ export function PluginsView({ language, controllerPort, network, pluginsLabels: 
         <ItemGroup>
           {state?.installed.map((plugin) => {
             const key = `${plugin.id}@${plugin.version}`;
-            const note = stateNote(labels, plugin);
+            const note = plugin.state === "not_in_profile"
+              ? (profileBlocked === key ? {
+                zh: "仍未载入。请检查 profiles/user.yml 的 remove 规则，移除对此插件的排除后再次启用。",
+                en: "Still unavailable. Check the remove rules in profiles/user.yml and enable again after removing the exclusion.",
+                es: "Revisa las reglas remove en profiles/user.yml y vuelve a activar el complemento tras quitar la exclusión.",
+                ja: "profiles/user.yml の remove 設定を確認し、このプラグインの除外を解除してから有効にしてください。",
+              } : {
+                zh: "启用时会重新加载插件配置。", en: "Enabling reloads the plugin profile.",
+                es: "Al activar se recarga el perfil.", ja: "有効にすると設定が再読み込みされます。",
+              })[language] : stateNote(labels, plugin);
             const name = localizedText(plugin.displayName, language) || plugin.id;
-            const canToggle = plugin.disabled || (plugin.state !== undefined && CAN_DISABLE.has(plugin.state));
+            const canEnable = plugin.disabled || plugin.state === "not_in_profile";
+            const canToggle = canEnable || (plugin.state !== undefined && CAN_DISABLE.has(plugin.state));
             const showSettings = hasPluginSettings(plugin.id)
               ? !plugin.disabled && ["active", "resolved", "stopped"].includes(plugin.state ?? "")
               : plugin.hasSettings;
@@ -488,9 +510,9 @@ export function PluginsView({ language, controllerPort, network, pluginsLabels: 
                   {canToggle ? (
                     <Button type="button" size="sm" variant="outline" disabled={deciding === key || plugin.state === "draining"} onClick={() => void toggle(plugin)}>
                       <BusyIcon busy={deciding === key} dataIcon="inline-start">
-                        {plugin.disabled ? <Power aria-hidden="true" data-icon="inline-start" /> : <PowerOff aria-hidden="true" data-icon="inline-start" />}
+                        {canEnable ? <Power aria-hidden="true" data-icon="inline-start" /> : <PowerOff aria-hidden="true" data-icon="inline-start" />}
                       </BusyIcon>
-                      {plugin.disabled ? labels.enable : labels.disable}
+                      {canEnable ? labels.enable : labels.disable}
                     </Button>
                   ) : null}
                   {/* Last, so it lines up across rows whichever actions a plugin has. */}

@@ -10,13 +10,18 @@ export type GsvCollectionSettings = {
   includeAdjacent: boolean;
   collectionPlannerVersion?: string;
 };
-export const DEFAULT_GSV_COLLECTION_SETTINGS: GsvCollectionSettings = { collectionMode: "tile", radiusMultiplier: 1, includeAdjacent: true };
+// The existing planner versions have different boundary semantics. Never upgrade a saved job on resume.
+export const REGION_PLANNER = "gsv-collection-units-v1";
+export const QUERY_UNIT_PLANNER = "gsv-collection-units-v2";
+export const DEFAULT_GSV_COLLECTION_SETTINGS: GsvCollectionSettings = {
+  collectionMode: "tile", radiusMultiplier: 1, includeAdjacent: true, collectionPlannerVersion: REGION_PLANNER,
+};
 
 export function gsvCollectionRequest(settings: GsvCollectionSettings, distance: number, includeHistory: boolean) {
   const sample = settings.collectionMode === "sample";
-  const collectionPlannerVersion = settings.collectionPlannerVersion ?? "gsv-collection-units-v2";
+  const collectionPlannerVersion = settings.collectionPlannerVersion ?? REGION_PLANNER;
   return { collectionMode: settings.collectionMode, collectionPlannerVersion,
-    resultBoundaryPolicy: collectionPlannerVersion === "gsv-collection-units-v1" ? "region" : "query-unit",
+    resultBoundaryPolicy: collectionPlannerVersion === REGION_PLANNER ? "region" : "query-unit",
     samplingIntervalMeters: distance,
     radiusMultiplier: sample ? settings.radiusMultiplier : 1,
     searchRadiusMeters: sample ? distance * settings.radiusMultiplier : null,
@@ -30,10 +35,11 @@ export function discoveryParameters(provider: MetadataProvider, settings: Record
 }
 
 export function gsvCollectionFromSource(source?: MetadataSource): GsvCollectionSettings {
+  if (!source) return DEFAULT_GSV_COLLECTION_SETTINGS;
   return { collectionMode: source?.collectionMode ?? (source?.searchMode === "rpc" ? "sample" : "tile"),
     radiusMultiplier: source?.radiusMultiplier ?? 1, includeAdjacent: source?.includeAdjacent ?? true,
     collectionPlannerVersion: source?.collectionPlannerVersion
-      ?? (source?.collectionMode && (source.startedAt || source.jobId) ? "gsv-collection-units-v1" : "gsv-collection-units-v2") };
+      ?? (source.resultBoundaryPolicy === "region" || (!source.resultBoundaryPolicy && source.collectionMode && (source.startedAt || source.jobId)) ? REGION_PLANNER : QUERY_UNIT_PLANNER) };
 }
 export type MetadataCoordinate = [number, number];
 export type MetadataStep = { name: string; [key: string]: unknown };

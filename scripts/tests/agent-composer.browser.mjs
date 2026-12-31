@@ -68,6 +68,10 @@ try {
   assert.equal(empty.fontSize, '14px');
   assert.equal(await draft.getAttribute('rows'), '1');
   assert.equal(await page.locator('.agent-composer [data-align="block-end"]').count(), 0);
+  await page.locator('.agent-prompt-examples').getByRole('button', {name: '检查数据'}).click();
+  assert.match(await draft.inputValue(), /重复影像/);
+  assert.equal(await sendCount(), 0, 'Suggested tasks only fill the draft');
+  await draft.fill('');
   await draft.click();
   await page.waitForFunction(() => document.querySelector('#agent-draft')?.closest('[data-slot="input-group"]').getBoundingClientRect().height >= 67);
   await page.waitForTimeout(100);

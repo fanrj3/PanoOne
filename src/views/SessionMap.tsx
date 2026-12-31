@@ -1,7 +1,8 @@
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { MapPinned } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { MapPinned, X } from "lucide-react";
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { DeleteButton } from "@/components/ui/delete-button";
 import { deleteConfirmLabels } from "@/lib/deleteConfirmLabels";
@@ -18,6 +19,44 @@ import type { Text } from "./sessionWorkspaceText";
 import type { GsvCollectionPlanPreview } from "./GsvCollectionPreview";
 import { HelpTip } from "./SessionIndicators";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from "@/components/ui/select";
+
+/** A point preview stays attached to its button and mounts Leaflet only on demand. */
+export function SessionMapPopover({ title, text, open, onOpenChange, children, align = "start", className }: {
+  title: string;
+  text: Text;
+  open: boolean;
+  onOpenChange: (value: boolean) => void;
+  children: ReactNode;
+  align?: "start" | "end";
+  className?: string;
+}) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  function closeOnEscape(event: KeyboardEvent) {
+    if (!open || event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    onOpenChange(false);
+  }
+  return <Popover modal={false} open={open} onOpenChange={onOpenChange}>
+    <PopoverTrigger asChild>
+      <Button ref={trigger} type="button" size="sm" variant="ghost" onKeyDownCapture={closeOnEscape}>
+        <MapPinned aria-hidden="true" />{title}
+      </Button>
+    </PopoverTrigger>
+    <PopoverContent className={"session-map-popover " + (className ?? "")} align={align} sideOffset={6} collisionPadding={12}
+      hideWhenDetached aria-label={title} onKeyDownCapture={closeOnEscape}
+      onOpenAutoFocus={() => {
+        // A processing step can request a preview while the table is below the viewport.
+        trigger.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }}>
+      <PopoverClose asChild>
+        <Button className="session-map-popover-close" type="button" variant="ghost" size="icon-sm"
+          aria-label={text("关闭地图", "Close map", "Cerrar mapa", "地図を閉じる")}><X aria-hidden="true" /></Button>
+      </PopoverClose>
+      {children}
+    </PopoverContent>
+  </Popover>;
+}
 
 export type MapMode = "rectangle" | "polygon" | null;
 
@@ -189,6 +228,8 @@ export function SessionMap({ regionGeometry, points, active, editable, mode, onC
       window.removeEventListener("blur", releaseFocus);
       stopPolygonDrag.current?.(); rectangleEditor.current?.dispose(); rectangleEditor.current = undefined;
       observer.disconnect(); instance.remove(); map.current = undefined;
+      hadRegion.current = false;
+      hadPoints.current = false;
     };
   }, []);
   useEffect(() => {
@@ -547,14 +588,23 @@ export function SessionMap({ regionGeometry, points, active, editable, mode, onC
   const scrollHelp = mapFocused
     ? text("地图已聚焦，滚轮缩放。点击地图外部或按 Esc 恢复页面滚动。", "The map is focused. Scroll to zoom. Click outside or press Escape to scroll the page.", "Mapa enfocado. Usa la rueda para ampliar. Haz clic fuera o pulsa Escape para desplazar la página.", "地図にフォーカス中。ホイールで拡大縮小できます。外側をクリックするか Esc キーでページのスクロールに戻ります。")
     : text("点击地图后可用滚轮缩放。点击外部恢复页面滚动。", "Click the map to use the scroll wheel to zoom. Click outside to scroll the page.", "Haz clic en el mapa para ampliar con la rueda. Haz clic fuera para desplazar la página.", "地図をクリックするとホイールで拡大縮小できます。外側をクリックするとページをスクロールできます。");
-  const pointsHelp = text("点位显示当前所选数据，区域保留任务的采集范围。", "Points show the selected data within the task collection area.", "Los puntos muestran los datos seleccionados y el contorno conserva el área de la tarea.", "点は選択中のデータ、境界はタスクの取得範囲を示します。");
+  const pointsHelp = text("点位显示当前所选数据，区域保留任务的采集范围。", "Points show the selected records. The outline marks the collection area.", "Los puntos muestran los datos seleccionados y el contorno conserva el área de la tarea.", "点は選択中のデータ、境界はタスクの取得範囲を示します。");
+  const drawingHelp = !editable || !mode ? "" : mode === "rectangle" ? rectangleReady
+      ? text("拖动中心点或矩形内部移动范围，拖动角点调整大小。", "Drag the center or rectangle interior to move it; drag corners to resize.", "Arrastra el centro o el interior del rectángulo para moverlo; arrastra las esquinas para cambiar su tamaño.", "中心または矩形の内側をドラッグすると移動し、角をドラッグするとサイズを変更できます。")
+      : centerSelected ? text("中心点已标出。拖动橙色角点确定矩形范围。", "The center is marked. Drag the orange corner to set the rectangle.", "Centro marcado. Arrastra la esquina naranja para definir el rectángulo.", "中心を指定しました。オレンジの角をドラッグして矩形を決めます。")
+        : text("点击“添加矩形”后，在地图中选择中心点。", "Choose Add rectangle, then click the map to select its center.", "Elige Añadir rectángulo y haz clic en el mapa para elegir el centro.", "「矩形を追加」を選び、地図をクリックして中心を指定します。")
+      : drawingTarget
+        ? drawingTarget === "hole" ? text("在所选多边形内部依次点击空洞顶点，然后完成绘制。", "Click hole vertices inside the selected polygon, then finish drawing.", "Haz clic en los vértices del hueco dentro del polígono seleccionado y termina el dibujo.", "選択したポリゴンの内側で穴の頂点をクリックし、描画を完了します。")
+          : text("依次点击多边形顶点，再选择完成绘制。", "Click polygon vertices, then finish drawing.", "Haz clic en los vértices del polígono y termina el dibujo.", "ポリゴンの頂点を順にクリックし、描画を完了します。")
+        : text("选择多边形及其边界后，可以拖动顶点；拖动多边形内部可以移动整个多边形。", "Select a polygon and ring to edit vertices. Drag the polygon interior to move it together with its holes.", "Selecciona un polígono y un contorno para editar sus vértices. Arrastra el interior del polígono para moverlo junto con sus huecos.", "ポリゴンと境界を選ぶと頂点を編集できます。ポリゴンの内側をドラッグすると穴ごと移動します。");
+  const mapHelp = [scrollHelp, editable ? drawingHelp : pointsHelp].filter(Boolean).join(" ");
   return <div className="session-steps">
     <div className="session-actions session-map-tools">
       {editable && mode && polygons.length > 0 && <>
-        <label>{text("当前多边形", "Selected polygon", "Polígono seleccionado", "選択中のポリゴン")}<Select value={String(Math.min(selection.polygonIndex, polygons.length - 1))} disabled={Boolean(drawingTarget)} onValueChange={(value) => chooseSelection({ polygonIndex: Number(value), ringIndex: 0 })}><SelectTrigger className="w-full min-w-0"><SelectValue /></SelectTrigger><SelectContent position="popper"><SelectGroup>
+        <label><span className="sr-only">{text("当前多边形", "Selected polygon", "Polígono seleccionado", "選択中のポリゴン")}</span><Select value={String(Math.min(selection.polygonIndex, polygons.length - 1))} disabled={Boolean(drawingTarget)} onValueChange={(value) => chooseSelection({ polygonIndex: Number(value), ringIndex: 0 })}><SelectTrigger className="w-full min-w-0"><SelectValue /></SelectTrigger><SelectContent position="popper"><SelectGroup>
           {polygons.map((_, index) => <SelectItem key={index} value={String(index)}>{text("多边形", "Polygon", "Polígono", "ポリゴン")} {index + 1}</SelectItem>)}
         </SelectGroup></SelectContent></Select></label>
-        <label>{text("当前边界", "Selected ring", "Contorno seleccionado", "選択中の境界")}<Select value={String(selection.ringIndex)} disabled={Boolean(drawingTarget)} onValueChange={(value) => chooseSelection({ ...selection, ringIndex: Number(value) })}><SelectTrigger className="w-full min-w-0"><SelectValue /></SelectTrigger><SelectContent position="popper"><SelectGroup>
+        <label><span className="sr-only">{text("当前边界", "Selected ring", "Contorno seleccionado", "選択中の境界")}</span><Select value={String(selection.ringIndex)} disabled={Boolean(drawingTarget)} onValueChange={(value) => chooseSelection({ ...selection, ringIndex: Number(value) })}><SelectTrigger className="w-full min-w-0"><SelectValue /></SelectTrigger><SelectContent position="popper"><SelectGroup>
           {(polygons[selection.polygonIndex] || polygons[0]).map((_, index) => <SelectItem key={index} value={String(index)}>{index ? `${text("内部空洞", "Hole", "Hueco", "穴")} ${index}` : text("外部边界", "Outer ring", "Contorno exterior", "外側の境界")}</SelectItem>)}
         </SelectGroup></SelectContent></Select></label>
         {/* A drawn polygon or hole is gone in one click otherwise: ask in place first, like the step and filter removals. */}
@@ -574,7 +624,7 @@ export function SessionMap({ regionGeometry, points, active, editable, mode, onC
       </>}
       <div className="session-actions session-map-view">
         <Button variant="ghost" disabled={!regionGeometry && !points.length} onClick={fitRange}><MapPinned size={15} />{text("显示全部范围", "Fit to extent", "Mostrar extensión", "全範囲を表示")}</Button>
-        <HelpTip label={editable ? scrollHelp : `${scrollHelp} ${pointsHelp}`} />
+        <HelpTip label={mapHelp} />
       </div>
     </div>
     <div className="session-map" ref={element} role="region" tabIndex={active ? 0 : -1} data-focused={mapFocused ? "true" : "false"}
@@ -589,15 +639,8 @@ export function SessionMap({ regionGeometry, points, active, editable, mode, onC
         setMapFocus(false);
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       }} />
-    <p id={mapHelpId} className="sr-only">{editable ? scrollHelp : `${scrollHelp} ${pointsHelp}`}</p>
+    <p id={mapHelpId} className="sr-only">{mapHelp}</p>
+    {editable && (drawingTarget || (centerSelected && !rectangleReady)) && <p className="session-description" role="status">{drawingHelp}</p>}
     {mapError && <Alert variant="destructive" className="session-error"><AlertDescription>{mapError}</AlertDescription></Alert>}
-    {editable && mode && <p className="session-description">{mode === "rectangle" ? rectangleReady
-      ? text("拖动中心点或矩形内部移动范围，拖动角点调整大小。", "Drag the center or rectangle interior to move it; drag corners to resize.", "Arrastra el centro o el interior del rectángulo para moverlo; arrastra las esquinas para cambiar su tamaño.", "中心または矩形の内側をドラッグすると移動し、角をドラッグするとサイズを変更できます。")
-      : centerSelected ? text("中心点已标出。拖动橙色角点确定矩形范围。", "The center is marked. Drag the orange corner to set the rectangle.", "Centro marcado. Arrastra la esquina naranja para definir el rectángulo.", "中心を指定しました。オレンジの角をドラッグして矩形を決めます。")
-        : text("点击“添加矩形”后，在地图中选择中心点。", "Choose Add rectangle, then click the map to select its center.", "Elige Añadir rectángulo y haz clic en el mapa para elegir el centro.", "「矩形を追加」を選び、地図をクリックして中心を指定します。")
-      : drawingTarget
-        ? drawingTarget === "hole" ? text("在所选多边形内部依次点击空洞顶点，然后完成绘制。", "Click hole vertices inside the selected polygon, then finish drawing.", "Haz clic en los vértices del hueco dentro del polígono seleccionado y termina el dibujo.", "選択したポリゴンの内側で穴の頂点をクリックし、描画を完了します。")
-          : text("依次点击多边形顶点，再选择完成绘制。", "Click polygon vertices, then finish drawing.", "Haz clic en los vértices del polígono y termina el dibujo.", "ポリゴンの頂点を順にクリックし、描画を完了します。")
-        : text("选择多边形及其边界后，可以拖动顶点；拖动多边形内部可以移动整个多边形。", "Select a polygon and ring to edit vertices. Drag the polygon interior to move it together with its holes.", "Selecciona un polígono y un contorno para editar sus vértices. Arrastra el interior del polígono para moverlo junto con sus huecos.", "ポリゴンと境界を選ぶと頂点を編集できます。ポリゴンの内側をドラッグすると穴ごと移動します。")}</p>}
   </div>;
 }

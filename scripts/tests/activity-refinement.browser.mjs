@@ -43,6 +43,10 @@ const tasks = Array.from({ length: count }, (_, index) => ({
   outputPath: 'D:/Study/Research run ' + (index + 1), manifestPath: 'D:/Study/Research run ' + (index + 1) + '/manifest.json',
   statistics: { total: 20, success: 20, failed: 0, bytesWritten: 1000000 },
 }));
+if (params.has('partial')) {
+  Object.assign(tasks[0], { name: '纽约街区 · 12 月', statistics: { total: 78, success: 74, failed: 4, bytesWritten: 56203674 } });
+  Object.assign(tasks[1], { stateKey: 'running', progress: 38 });
+}
 const recentTasksStore = createRecentTasksStore(tasks, tasks => window.__persistedTasks.push(tasks.map(task => task.id)));
 const runtimeStore = createDownloadRuntimeStore(populated ? {
   id: 'active-study', state: 'running', stage: 'downloading', stageProgress: [], total: 100, queued: 80,
@@ -50,11 +54,16 @@ const runtimeStore = createDownloadRuntimeStore(populated ? {
   bytesPerSecond: 102400, bytesWritten: 1048576, inFlightWorkers: 2, startedAtMillis: 1700000000000,
   outputDir: 'D:/Study/Current run', recentErrors: [],
 } : null);
+if (params.has('partial')) {
+  runtimeStore.update({ ...runtimeStore.getSnapshot(), id: tasks[0].id, state: 'completed', total: 78, completed: 78, success: 74, failed: 4,
+    bytesWritten: 56203674, bytesPerSecond: 0, imagesPerMinute: 0, manifestPath: tasks[0].manifestPath });
+}
+window.__activityRuntime = runtimeStore;
 window.__activityStore = recentTasksStore;
 const noop = () => {};
 function Fixture() {
   const [operations, setOperations] = useState({ verificationBusy: false, verificationReport: null, diagnosticsBusy: false, diagnosticsExportPath: '' });
-  const [dataset, setDataset] = useState({ manifestPath: populated ? 'D:/Study/Dataset/manifest.json' : '', filter: defaultActivityDatasetFilter, page: 1, browser: null, busy: false, error: '' });
+  const [dataset, setDataset] = useState({ manifestPath: populated && !params.has('partial') ? 'D:/Study/Dataset/manifest.json' : '', filter: defaultActivityDatasetFilter, page: 1, browser: null, busy: false, error: '' });
   const toast = useToastController({ language });
   return <AppThemeProvider><ToastContext.Provider value={toast}><main data-testid="activity-main" style={{ height: '100vh', overflow: 'auto', marginLeft: 208, padding: 24 }}>
     <ActivityView runtimeStore={runtimeStore} activeJobId={null} busy={false} runProfiles={{}} recentTasksStore={recentTasksStore}
@@ -64,7 +73,7 @@ function Fixture() {
       runStatusLabels={labels.runStatus} areaActivityLabels={labels.areaActivity} navLabels={labels.navigation}
       panoramaViewerLabels={labels.panoramaViewer} depthPreviewLabels={labels.depthPreview} verificationLabels={labels.verification}
       diagnosticsLabels={labels.diagnostics} datasetLabels={labels.datasetBrowser} commonLabels={labels.common} preferencesLabels={labels.preferences}
-      onRetryFailed={noop} onCancelJob={noop} onOpenArea={noop} onOpenPanoramaPreview={noop} onPreloadPanoramaViewer={noop}
+      onRetryFailed={categories => window.__boundaryCalls.push(["retry", categories])} onCancelJob={noop} onOpenArea={noop} onOpenPanoramaPreview={noop} onPreloadPanoramaViewer={noop}
       onRefreshService={noop} onOpenDatasetPanorama={noop} onShowToast={(...args) => window.__boundaryCalls.push(['toast', ...args])}
       onShowError={error => window.__boundaryCalls.push(['error', String(error)])} onLocalizeError={async error => String(error)} />
   </main><AppToast toast={toast.toast} closeLabel={labels.common.close} onDismiss={toast.clearToast} onHold={toast.holdToast} /></ToastContext.Provider></AppThemeProvider>;
@@ -166,14 +175,43 @@ try {
   await removeFromList("Research run 6", l);
   assert.deepEqual(await ids(), originalIds.slice(0, 5));
   assert(await active(page.getByRole("button", { name: `${l.runStatus.viewDetails}: Research run 5`, exact: true })));
-  assert(await page.getByRole("button", { name: l.common.previous, exact: true }).isDisabled());
-  assert(await page.getByRole("button", { name: l.common.next, exact: true }).isDisabled());
+  assert.equal(await page.locator(".recent-run").count(), 5);
+  assert.equal(await page.locator(".recent-run-pagination").count(), 0, "A single page needs no pager");
   l = await openFixture("en", 1);
   await removeFromList("Research run 1", l);
   assert.deepEqual(await ids(), []);
   assert(await active(page.locator(".activity-recent-runs [tabindex='-1']")));
   await page.getByText(l.runStatus.noRecentRuns, { exact: true }).waitFor();
   results.push("Removing the only item on the last page clamps pagination and focuses the preceding record; removing the final record focuses the history heading and shows the empty state.");
+
+  await page.goto(base + "?locale=zh&populated&partial");
+  const task = page.locator('.task-card[data-kind="image"]');
+  await task.waitFor();
+  l = await labels();
+  assert((await task.innerText()).includes(l.runStatus.completedWithFailures));
+  assert.equal(await task.locator(".task-card-title").innerText(), "纽约街区 · 12 月");
+  assert.equal(await task.locator(".status-rate, .progress-row, .retry-filter").count(), 0);
+  assert.equal(await task.getByRole("button", { name: l.runStatus.retryFailed }).count(), 0);
+  assert.equal(await task.getByRole("button", { name: l.runStatus.stop, exact: true }).count(), 0);
+  assert.equal(await page.locator(".recent-run-progress").count(), 1);
+  assert.equal(await page.locator(".recent-run .activity-job-state").first().innerText(), l.runStatus.completedWithFailures);
+  const metricTops = await task.locator(".metric").evaluateAll(items => items.map(node => node.getBoundingClientRect().top));
+  assert.equal(metricTops.length, 4);
+  assert(Math.max(...metricTops) - Math.min(...metricTops) < 2, "The summary counts share one baseline at desktop width");
+  await page.screenshot({ path: path.join(artifacts, "partial.png") });
+  await task.getByRole("button", { name: l.runStatus.moreDetails }).click();
+  await page.getByText('D:/Study/Research run 1/manifest.json', {exact:true}).waitFor();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => {
+    const store = window.__activityRuntime;
+    store.update({ ...store.getSnapshot(), failedRetryPath: 'D:/Study/retry.json' });
+  });
+  await task.getByRole("button", { name: l.runStatus.retryFailed }).click();
+  await page.locator(".retry-filter-row button").first().click();
+  await page.locator(".retry-filter").getByRole("button", {name:l.runStatus.retryFailed}).click();
+  await page.locator(".retry-filter").waitFor({state:"detached"});
+  assert.deepEqual(await page.evaluate(() => window.__boundaryCalls.at(-1)), ["retry", ["metadata_error"]]);
+  results.push("Partial completion, details and retry filters reflect the available task files.");
 
   for (const locale of ["en", "zh", "ja", "es"]) {
     for (const width of [1280, 980]) {

@@ -1,6 +1,9 @@
-import { useEffect, useId, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { Braces, LocateFixed } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { HelpTip } from "./SessionIndicators";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { regionBounds, type RegionGeometry } from "../lib/regionGeometry";
@@ -13,18 +16,7 @@ import {
   type RegionJsonIssue,
 } from "../lib/regionInputValidation";
 import type { Text } from "./sessionWorkspaceText";
-
-export type SessionCoordinateEditorProps = {
-  text: Text;
-  mode: "bounds" | "polygon-coordinates";
-  bounds: string[];
-  setBounds: Dispatch<SetStateAction<string[]>>;
-  coordinateText: string;
-  setCoordinateText: Dispatch<SetStateAction<string>>;
-  regionInputError: string;
-  setRegionInputError: Dispatch<SetStateAction<string>>;
-  setRegionGeometry: Dispatch<SetStateAction<RegionGeometry | null>>;
-};
+import "./SessionCoordinateEditor.css";
 
 function boundsIssueMessage(text: Text, issue: BoundsInputIssue): string {
   switch (issue) {
@@ -51,124 +43,116 @@ function jsonIssueMessage(text: Text, issue: RegionJsonIssue): string {
   }
 }
 
-export function SessionCoordinateEditor({
-  text, mode, bounds, setBounds, coordinateText, setCoordinateText,
-  regionInputError, setRegionInputError, setRegionGeometry,
-}: SessionCoordinateEditorProps) {
+type EditorProps = {
+  text: Text;
+  mode: "bounds" | "json";
+  region: RegionGeometry | null;
+  preset?: readonly string[];
+  disabled?: boolean;
+  onApply: (geometry: RegionGeometry) => void;
+};
+
+export function SessionCoordinateEditor({ text, mode, disabled, ...props }: EditorProps) {
+  const [open, setOpen] = useState(false);
+  // Escape can arrive while focus is still on the trigger and the portal is mounting.
+  function closeOnEscape(event: KeyboardEvent) {
+    if (!open || event.key !== "Escape" || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setOpen(false);
+  }
+  const rectangle = mode === "bounds";
+  const title = rectangle
+    ? text("输入经纬度", "Coordinates", "Coordenadas", "座標を入力")
+    : text("输入区域 JSON", "Area JSON", "JSON del área", "範囲 JSON");
+  const hint = rectangle
+    ? text("经度范围 −180° 到 180°，纬度范围 −85° 到 85°。西侧小于东侧，南侧小于北侧。", "Longitude ranges from −180° to 180° and latitude from −85° to 85°. West must be less than east, and south less than north.", "Longitud de −180° a 180° y latitud de −85° a 85°. Oeste debe ser menor que este y sur menor que norte.", "経度は −180°～180°、緯度は −85°～85°。西側は東側より、南側は北側より小さい値を指定してください。")
+    : text("支持 GeoJSON Polygon、MultiPolygon、FeatureCollection 和 [经度, 纬度] 坐标数组。", "Use a GeoJSON Polygon, MultiPolygon, FeatureCollection or an array of [longitude, latitude] pairs.", "Usa un Polygon, MultiPolygon o FeatureCollection de GeoJSON, o una matriz de pares [longitud, latitud].", "GeoJSON の Polygon、MultiPolygon、FeatureCollection または [経度, 緯度] の配列を使用します。");
+  return <Popover modal={false} open={open} onOpenChange={setOpen}>
+    <PopoverTrigger asChild onKeyDown={closeOnEscape}>
+      <Button type="button" variant="ghost" size="sm" disabled={disabled} data-area-bounds={rectangle || undefined} data-area-json={!rectangle || undefined}>
+        {rectangle ? <LocateFixed aria-hidden="true" /> : <Braces aria-hidden="true" />}{title}
+      </Button>
+    </PopoverTrigger>
+    <PopoverContent onKeyDown={closeOnEscape} className="session-coordinate-popover" data-mode={mode} aria-label={title}
+      side="bottom" sideOffset={6} align="center" collisionPadding={12} hideWhenDetached
+      onOpenAutoFocus={event => {
+        const input = (event.target as HTMLElement).querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
+        if (input) { event.preventDefault(); input.focus({ preventScroll: true }); }
+      }}>
+      <CoordinateForm {...props} text={text} mode={mode} disabled={disabled} hint={hint} title={title}
+        onCancel={() => setOpen(false)} onApply={geometry => { props.onApply(geometry); setOpen(false); }} />
+    </PopoverContent>
+  </Popover>;
+}
+
+// Drafts live only while the popover is mounted. The map changes on Apply.
+function CoordinateForm({ text, mode, region, preset, onApply, disabled, title, hint, onCancel }: EditorProps & {
+  title: string;
+  hint: string;
+  onCancel: () => void;
+}) {
   const id = useId();
-  const container = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const [bounds, setBounds] = useState(() => mode === "bounds" && region
+    ? regionBounds(region).map(String) : preset ? [...preset] : ["", "", "", ""]);
+  const [json, setJson] = useState(() => mode === "json" && region ? JSON.stringify(region, null, 2) : "");
   const [boundsIssues, setBoundsIssues] = useState<BoundsInputIssues>({});
   const [jsonIssue, setJsonIssue] = useState<RegionJsonIssue | null>(null);
-  const [pending, setPending] = useState(false);
-
-  useEffect(() => {
-    setBoundsIssues({});
-    setJsonIssue(null);
-    setPending(false);
-  }, [mode]);
-
-  useEffect(() => {
-    if (!regionInputError) {
-      setBoundsIssues({});
-      setJsonIssue(null);
-      setPending(false);
-    }
-  }, [regionInputError]);
-
   const labels = [
     text("西侧经度", "West longitude", "Longitud oeste", "西側の経度"),
     text("南侧纬度", "South latitude", "Latitud sur", "南側の緯度"),
     text("东侧经度", "East longitude", "Longitud este", "東側の経度"),
     text("北侧纬度", "North latitude", "Latitud norte", "北側の緯度"),
   ];
-  const pendingMessage = mode === "bounds"
-    ? text("尚未应用。请点击“应用矩形范围”确认修改。", "Not applied yet. Choose Apply rectangle to confirm your changes.", "Sin aplicar. Elige Aplicar rectángulo para confirmar los cambios.", "未適用です。「矩形の範囲を適用」で変更を確定してください。")
-    : text("尚未应用。请点击“应用区域 JSON”确认修改。", "Not applied yet. Choose Apply area JSON to confirm your changes.", "Sin aplicar. Elige Aplicar JSON del área para confirmar los cambios.", "未適用です。「範囲 JSON を適用」で変更を確定してください。");
 
-  function markPending() {
-    setBoundsIssues({});
-    setJsonIssue(null);
-    setPending(true);
-    // The parent must keep collection/preview disabled until this draft is applied.
-    setRegionInputError(pendingMessage);
-  }
-
-  function applyBounds() {
-    const result = validateBoundsInput(bounds);
-    setPending(false);
-    if (!result.ok) {
-      setBoundsIssues(result.issues);
-      const firstIndex = boundsFields.findIndex((field) => result.issues[field]);
-      const firstIssue = result.issues[boundsFields[firstIndex]];
-      setRegionInputError(`${labels[firstIndex]}: ${boundsIssueMessage(text, firstIssue ?? "geometry")}`);
-      container.current?.querySelectorAll<HTMLInputElement>("input")[firstIndex]?.focus();
-      return;
-    }
-    setRegionGeometry(result.geometry);
-    setCoordinateText(JSON.stringify(result.geometry, null, 2));
-    setBoundsIssues({});
-    setRegionInputError("");
-  }
-
-  function applyJson() {
-    const result = validateRegionJsonInput(coordinateText);
-    setPending(false);
-    if (!result.ok) {
+  function apply() {
+    if (disabled) return;
+    if (mode === "json") {
+      const result = validateRegionJsonInput(json);
+      if (result.ok) return onApply(result.geometry);
       setJsonIssue(result.issue);
-      setRegionInputError(jsonIssueMessage(text, result.issue));
-      // Textarea retains its official React 18 component API; focus its native control.
-      container.current?.querySelector<HTMLTextAreaElement>("textarea")?.focus();
-      return;
+      form.current?.querySelector("textarea")?.focus();
+    } else {
+      const result = validateBoundsInput(bounds);
+      if (result.ok) return onApply(result.geometry);
+      setBoundsIssues(result.issues);
+      const index = boundsFields.findIndex(field => result.issues[field]);
+      form.current?.querySelectorAll("input")[index]?.focus();
     }
-    setRegionGeometry(result.geometry);
-    setBounds(regionBounds(result.geometry).map(String));
-    setJsonIssue(null);
-    setRegionInputError("");
   }
 
-  return (
-    <div ref={container} className="session-coordinate-editor grid gap-3">
-      {mode === "bounds" ? <>
-        <FieldDescription id={`${id}-bounds-hint`}>
-          {text("经度 -180 至 180；当前支持纬度 -85 至 85。西侧须小于东侧，南侧须小于北侧。", "Longitude: -180 to 180. Supported latitude: -85 to 85. West must be less than east, and south less than north.", "Longitud: -180 a 180. Latitud admitida: -85 a 85. Oeste debe ser menor que este, y sur menor que norte.", "経度は -180～180、対応する緯度は -85～85 です。西側は東側より、南側は北側より小さい値にしてください。")}
-        </FieldDescription>
-        <div className="grid grid-cols-2 gap-3">
-          {boundsFields.map((field, index) => {
-            const issue = regionInputError ? boundsIssues[field] : undefined;
-            return <Field key={field} data-invalid={Boolean(issue)}>
-              <FieldLabel htmlFor={`${id}-${field}`}>{labels[index]}</FieldLabel>
-              <Input id={`${id}-${field}`} type="text" inputMode="decimal" value={bounds[index] ?? ""}
-                aria-invalid={Boolean(issue)} aria-required="true"
-                aria-describedby={`${id}-bounds-hint${issue ? ` ${id}-${field}-error` : ""}`}
-                onChange={(event) => {
-                  setBounds(boundsFields.map((_, position) => position === index ? event.target.value : bounds[position] ?? ""));
-                  markPending();
-                }} />
-              <div className="session-coordinate-feedback text-sm">
-                <span aria-hidden="true" className="invisible">{boundsIssueMessage(text, field === "north" || field === "south" ? "latitude-range" : "longitude-span")}</span>
-                {issue && <FieldError id={`${id}-${field}-error`}>{boundsIssueMessage(text, issue)}</FieldError>}
-              </div>
-            </Field>;
-          })}
-        </div>
-        <div className="session-actions">
-          <Button type="button" variant="outline" onClick={applyBounds}>{text("应用矩形范围", "Apply rectangle", "Aplicar rectángulo", "矩形の範囲を適用")}</Button>
-        </div>
-      </> : <>
-        <Field data-invalid={Boolean(regionInputError && jsonIssue)}>
-          <FieldLabel htmlFor={`${id}-json`}>{text("区域 JSON", "Area JSON", "JSON del área", "範囲 JSON")}</FieldLabel>
-          <FieldDescription id={`${id}-json-hint`}>{text("支持 GeoJSON Polygon、MultiPolygon、FeatureCollection 或 [经度, 纬度] 坐标数组。", "Use GeoJSON Polygon, MultiPolygon, FeatureCollection or an array of [longitude, latitude] pairs.", "Usa GeoJSON Polygon, MultiPolygon, FeatureCollection o una matriz de pares [longitud, latitud].", "GeoJSON の Polygon、MultiPolygon、FeatureCollection、または [経度, 緯度] の配列を指定できます。")}</FieldDescription>
-          <Textarea id={`${id}-json`} value={coordinateText} placeholder="[[116.38,39.90],[116.40,39.90],[116.40,39.92],[116.38,39.92]]"
-            aria-invalid={Boolean(regionInputError && jsonIssue)} aria-required="true"
-            aria-describedby={`${id}-json-hint${regionInputError && jsonIssue ? ` ${id}-json-error` : ""}`}
-            onChange={(event) => { setCoordinateText(event.target.value); markPending(); }} />
-          {regionInputError && jsonIssue && <FieldError id={`${id}-json-error`}>{jsonIssueMessage(text, jsonIssue)}</FieldError>}
-        </Field>
-        <div className="session-actions">
-          <Button type="button" variant="outline" onClick={applyJson}>{text("应用区域 JSON", "Apply area JSON", "Aplicar JSON del área", "範囲 JSON を適用")}</Button>
-        </div>
-      </>}
-      <FieldDescription role="status" className={pending && regionInputError ? undefined : "invisible"}>{pendingMessage}</FieldDescription>
+  return <form ref={form} className="session-coordinate-editor" onSubmit={event => { event.preventDefault(); apply(); }}>
+    <div className="session-coordinate-body">
+      {mode === "bounds" ? <div className="session-coordinate-fields">
+        {boundsFields.map((field, index) => {
+          const issue = boundsIssues[field];
+          return <Field key={field} data-invalid={Boolean(issue)}>
+            <FieldLabel htmlFor={`${id}-${field}`}>{labels[index]}</FieldLabel>
+            <Input id={`${id}-${field}`} type="text" inputMode="decimal" value={bounds[index]}
+              aria-required="true" aria-invalid={Boolean(issue)} aria-describedby={issue ? `${id}-${field}-error` : undefined}
+              onChange={event => {
+                setBounds(bounds.map((value, i) => i === index ? event.target.value : value));
+                setBoundsIssues({});
+              }} />
+            {issue && <FieldError id={`${id}-${field}-error`}>{boundsIssueMessage(text, issue)}</FieldError>}
+          </Field>;
+        })}
+      </div> : <Field data-invalid={Boolean(jsonIssue)}>
+        <Textarea id={`${id}-json`} value={json} spellCheck={false}
+          aria-label={text("区域 JSON", "Area JSON", "JSON del área", "範囲 JSON")}
+          placeholder="[[116.38,39.90],[116.40,39.90],[116.40,39.92],[116.38,39.92]]"
+          aria-invalid={Boolean(jsonIssue)} aria-required="true" aria-describedby={jsonIssue ? `${id}-json-error` : undefined}
+          onChange={event => { setJson(event.target.value); setJsonIssue(null); }} />
+        {jsonIssue && <FieldError id={`${id}-json-error`}>{jsonIssueMessage(text, jsonIssue)}</FieldError>}
+      </Field>}
     </div>
-  );
+    <div className="session-coordinate-actions">
+      <HelpTip name={title} label={hint} />
+      <Button size="sm" type="button" variant="ghost" onClick={onCancel}>{text("取消", "Cancel", "Cancelar", "キャンセル")}</Button>
+      <Button type="submit" size="sm" disabled={disabled}>{mode === "bounds"
+        ? text("应用矩形范围", "Apply rectangle", "Aplicar rectángulo", "矩形の範囲を適用")
+        : text("应用区域 JSON", "Apply area JSON", "Aplicar JSON del área", "範囲 JSON を適用")}</Button>
+    </div>
+  </form>;
 }

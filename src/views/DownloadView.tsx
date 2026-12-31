@@ -517,7 +517,7 @@ export const DownloadRunFeedback = memo(function DownloadRunFeedback({
   const projectRun = owner === "project";
 
   return (
-    <section className="download-runtime" aria-labelledby={projectRun ? undefined : "download-runtime-title"}>
+    <section className="download-runtime" data-project-run={projectRun} aria-labelledby={projectRun ? undefined : "download-runtime-title"}>
       {projectRun ? null : <Card>
         <CardHeader>
           <div className="runtime-head">

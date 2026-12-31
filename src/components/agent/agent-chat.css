@@ -141,6 +141,18 @@
   .agent-chat-notices { width: calc(100% - 32px); }
 }
 .agent-composer { display: grid; gap: 4px; }
+.agent-prompt-examples {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+@container agent (min-width: 36rem) {
+  .agent-prompt-examples { margin-inline: -76px; }
+}
+.agent-prompt-examples [data-slot="button"] { font-size: 12px; color: var(--muted-foreground); padding-inline: 6px; }
+.agent-prompt-examples [data-slot="button"]:hover { color: var(--foreground); }
 .agent-composer .agent-composer-group {
   height: auto;
   min-height: 40px;

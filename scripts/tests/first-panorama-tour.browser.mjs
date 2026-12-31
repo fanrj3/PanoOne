@@ -30,7 +30,8 @@ import { AppThemeProvider } from '../../src/components/AppThemeProvider';
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '../../src/components/ui/alert-dialog';
 import { StartView } from '../../src/views/StartView';
 import { FirstPanoramaTour } from '../../src/views/FirstPanoramaTour';
-import { beginFirstPanoramaTour, createTourProject, publishTourSignals, emptyTourSignals, useTourControl } from '../../src/lib/onboarding';
+import { SessionCoordinateEditor } from '../../src/views/SessionCoordinateEditor';
+import { beginFirstPanoramaTour, createTourProject, publishTourSignals, emptyTourSignals, tourBounds, useTourControl } from '../../src/lib/onboarding';
 import { watchClearChrome } from '../../src/lib/windowChrome';
 import { watchWorkspaceHeader } from '../../src/lib/workspaceHeader';
 const q = new URLSearchParams(location.search);
@@ -85,7 +86,10 @@ function Tour() {
       {pageHeader && <header ref={headerRef} className="topbar" data-slot="topbar"><div className="topbar-copy"><div className="topbar-title-row"><h1>元信息采集</h1></div><p>page header</p></div></header>}
       {q.has('tall') && <div style={{ height: 300 }}>above</div>}
       {view === 'area' && <>
-        <div className="session-coordinate-editor" style={box()}><input aria-label="west" defaultValue="-73.9905" /><div className="session-actions"><button type="button" onClick={click('apply', { regionApplied: true })}>apply</button></div></div>
+        <div style={box()}>{q.has('realEditor')
+          ? <SessionCoordinateEditor text={zh => zh} mode="bounds" region={null} preset={tourBounds} onApply={click('apply', { regionApplied: true })} />
+          : <button type="button" data-area-bounds style={{height:44}} onClick={click('apply', { regionApplied: true })}>apply</button>}
+        </div>
         <section className="session-area-map-card" style={box({ height: 60 })}>map</section>
         {signals.sources === 'failed' && <div data-slot="field" style={box()}><span>source</span><p id="area-source-status">无法读取数据源插件。请检查本机服务后重试。</p></div>}
         {signals.metadataPending && <div className="session-progress" style={box()}>progress</div>}
@@ -94,7 +98,7 @@ function Tour() {
         {signals.batches > 0 && <button type="button" data-area-process onClick={() => { qa.calls.push('process'); setView('metadata'); }}>process</button>}
       </>}
       {view === 'metadata' && <>
-        <section className="metadata-processing-card" style={box({ height: 160 })}>steps</section>
+        <section className="metadata-processing-card" style={box({ height: 470 })}><div data-metadata-operations style={{ height: 72 }}>steps</div></section>
         <button type="button" data-metadata-submit onClick={click('submit')}>submit</button>
         <button type="button" data-metadata-download onClick={() => { qa.calls.push('open-download'); setView('download'); }}>download current</button>
       </>}
@@ -144,7 +148,7 @@ async function load(params, { width = 1100, height = 760 } = {}) {
   await page.setViewportSize({ width, height });
   await page.goto(url + '?' + new URLSearchParams(params));
 }
-const popover = () => page.locator('[data-slot="popover-content"]');
+const popover = () => page.locator('[data-tour-popover]');
 const frame = () => popover().getAttribute('data-tour-frame');
 const tourButton = (name) => popover().getByRole('button', { name, exact: true });
 const focused = () => page.evaluate(() => {
@@ -162,7 +166,7 @@ async function expectFocus(name) {
 /** Each frame opens a new popover: wait until it is placed (Radix keeps it off screen until then) and has finished opening. */
 async function waitFrame(key) {
   await page.waitForFunction((key) => {
-    const popover = document.querySelector('[data-slot="popover-content"]');
+    const popover = document.querySelector('[data-tour-popover]');
     return popover?.getAttribute('data-tour-frame') === key && !popover.parentElement.style.transform.includes('-200%')
       && popover.getAnimations().every((animation) => animation.playState === 'finished');
   }, key);
@@ -208,7 +212,7 @@ try {
   // Start window: the offer creates the sample project without a folder picker.
   await load({ view: 'start' }, { width: 900, height: 760 });
   await page.getByText('下载第一批街景').waitFor();
-  assert.match(await page.locator('.start-first-download').innerText(), /纽约一个街区[\s\S]*文档\\PanoOn/);
+  assert.match(await page.locator('.start-first-download').innerText(), /纽约一个街区[\s\S]*文档.*PanoOn/);
   await page.locator('.start-first-download').getByRole('button', { name: /开始/ }).click();
   await page.waitForFunction(() => window.__tourQA.created);
   const started = await qa(() => ({ invokes: window.__tourQA.invokes.map((item) => item.command), request: window.__tourQA.invokes[1].args, created: window.__tourQA.created,
@@ -248,13 +252,13 @@ try {
   await shot('step-1-intro');
   record('step 1 highlights the sidebar, keeps focus on Next, ignores Escape and outside clicks');
 
-  // Step 2: the guide fills the area; Next presses the real Apply button.
+  // Step 2: Next activates the highlighted coordinate control.
   await tourButton('下一步').click();
   await waitFrame('area');
-  await spotlightOn('.session-coordinate-editor');
+  await spotlightOn('[data-area-bounds]');
   await expectFocus('next');
   assert.equal(await qa(() => window.__tourQA.control.step), 'area');
-  assert.match(await popover().innerText(), /点“应用矩形范围”或“下一步”/);
+  assert.match(await popover().innerText(), /点“输入经纬度”或“下一步”/);
   // Back sits beside Skip on the left; Next keeps the right-hand place it had in step 1.
   const layout = await popover().evaluate((element) => {
     const box = (name) => [...element.querySelectorAll('button')].find((button) => button.textContent.trim() === name).getBoundingClientRect();
@@ -270,7 +274,7 @@ try {
   await tourButton('下一步').click();
   await waitFrame('collect');
   assert.deepEqual(await qa(() => window.__tourQA.calls), ['apply']);
-  record('step 2 has Back beside Skip and Next on the right, goes back to step 1, and Next presses Apply rectangle');
+  record('step 2 has Back beside Skip and Next on the right, goes back to step 1, and activates the coordinate control');
 
   // Step 3 has Back too. A finished step it returns to waits for Next, and Next there presses nothing.
   await spotlightOn('[data-area-submit]');
@@ -351,7 +355,12 @@ try {
   assert.match(await popover().innerText(), /核心操作插件没有启用/);
   await qa(() => window.__tourQA.set({ sampleAvailable: true }));
   await page.waitForFunction(() => /随机抽样，按数量 5/.test(document.querySelector('[data-slot="popover-content"]').textContent));
-  await spotlightOn('.metadata-processing-card');
+  await spotlightOn('[data-metadata-operations]');
+  assert(await popover().evaluate(node => {
+    const action = node.querySelector('[data-tour-focus="next"]').getBoundingClientRect();
+    const body = node.querySelector('.first-panorama-tour-body');
+    return action.bottom <= node.getBoundingClientRect().bottom && body.scrollHeight <= body.clientHeight + 1;
+  }), "Step five must show the full explanation and Next even with a long processing form");
   await tourButton('下一步').click();
   await waitFrame('run');
   assert.equal(await tourButton('上一步').count(), 1);
@@ -381,6 +390,29 @@ try {
   await qa(() => window.__tourQA.set({ download: { state: 'running', success: 0, exists: 0, failed: 0 } }));
   await waitFrame('downloading');
   await spotlightOn('.download-runtime');
+  await qa(() => {
+    const panel = document.querySelector('.download-runtime');
+    panel.style.cssText += ';margin-left:auto;width:44%;height:680px;margin-top:58px';
+    const main = document.querySelector('main');
+    main.style.overflowY = 'auto';
+    main.style.height = '100vh';
+    main.style.paddingBottom = '260px';
+  });
+  await page.waitForFunction(() => document.querySelector('[data-tour-popover]')?.dataset.side === 'left');
+  for (const offset of [0, 240]) {
+    await page.locator("main").evaluate((node, top) => { node.scrollTop = top; }, offset);
+    await page.waitForTimeout(140);
+    assert(await popover().evaluate(p => p.scrollHeight <= p.clientHeight + 1 && p.getBoundingClientRect().right < document.querySelector('.download-runtime').getBoundingClientRect().left));
+    await shot('downloading-' + offset);
+  }
+  await qa(() => {
+    document.querySelector('.download-runtime').removeAttribute('style');
+    const main = document.querySelector('main');
+    main.style.removeProperty('height');
+    main.style.removeProperty('overflow-y');
+    main.style.paddingBottom = '24px';
+  });
+  record("A tall download preview leaves the guide and Skip action fully visible while scrolling");
   await qa(() => window.__tourQA.set({ download: { state: 'failed', success: 0, exists: 0, failed: 5 } }));
   await waitFrame('download-failed');
   await spotlightOn('.download-result-card');
@@ -424,7 +456,7 @@ try {
   // Skip, a custom profile, signals from another project, a missing target, other languages and widths.
   await load({ view: 'tour', step: 'download', page: 'download', profile: 'custom' });
   await waitFrame('download');
-  await page.waitForFunction(() => /当前的下载设置/.test(document.querySelector('[data-slot="popover-content"]').textContent));
+  await page.waitForFunction(() => /当前的下载参数/.test(document.querySelector('[data-slot="popover-content"]').textContent));
   assert.deepEqual(await qa(() => window.__tourQA.profiles), []);
   await tourButton('跳过引导').click();
   assert.equal(await qa(() => localStorage.getItem('panoon.onboarding.first-panorama.v1')), 'dismissed');
@@ -445,7 +477,7 @@ try {
 
   await load({ view: 'tour', step: 'collect', collectDisabled: '1' });
   await waitFrame('collect');
-  await page.waitForFunction(() => [...document.querySelectorAll('[data-slot="popover-content"] button')].find((button) => button.textContent.trim() === '下一步')?.disabled === true);
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-slot="popover-content"] button')].find((button) => button.dataset.tourFocus === 'next')?.disabled === true);
   record("Next is disabled while the step's own button cannot be used");
 
   // Only the window controls stay clear of the tour overlay and of dialog overlays; the title bar
@@ -493,12 +525,12 @@ try {
   // with the wheel; the hole and ring follow their control while nothing under the overlay is clicked.
   await load({ view: 'tour', step: 'area', tall: '1' });
   await waitFrame('area');
-  await spotlightOn('.session-coordinate-editor');
+  await spotlightOn('[data-area-bounds]');
   const look = await qa(() => ({ blur: getComputedStyle(document.querySelector('[data-tour-layer]')).backdropFilter, fill: getComputedStyle(document.querySelector('[data-tour-overlay]')).fill }));
   assert.equal(look.blur, 'none');
   assert.match(look.fill, /^(rgba\(0, 0, 0, 0\.5\)|oklab\(0 0 0 \/ 0\.5\)|color\(srgb 0 0 0 \/ 0\.5\))$/, look.fill);
   const scrollState = () => qa(() => ({ scroll: document.querySelector('main').scrollTop,
-    target: document.querySelector('.session-coordinate-editor').getBoundingClientRect().top,
+    target: document.querySelector('[data-area-bounds]').getBoundingClientRect().top,
     ring: document.querySelector('[data-tour-spotlight]').getBoundingClientRect().top }));
   const probe = await qa(() => { const x = innerWidth - 60, y = innerHeight - 60; return { x, y, overlay: !!document.elementFromPoint(x, y)?.hasAttribute('data-tour-overlay') }; });
   assert.ok(probe.overlay, 'the probe point is on the overlay');
@@ -513,7 +545,7 @@ try {
   assert.ok(Math.abs((afterScroll.target - afterScroll.ring) - (beforeScroll.target - beforeScroll.ring)) < 1, JSON.stringify({ beforeScroll, afterScroll }));
   // Over the hole the tour scrolls the page too, instead of the browser, so the ring moves in the same frame as its control.
   await qa(() => window.addEventListener('wheel', (event) => { window.__tourWheelTaken = event.defaultPrevented; }, { passive: true }));
-  const hole = await qa(() => { const box = document.querySelector('.session-coordinate-editor').getBoundingClientRect(); return { x: box.left + 8, y: box.top + 8 }; });
+  const hole = await qa(() => { const box = document.querySelector('[data-area-bounds]').getBoundingClientRect(); return { x: box.left + 8, y: box.top + 8 }; });
   await page.mouse.move(hole.x, hole.y);
   await page.mouse.wheel(0, -120);
   await page.waitForFunction((start) => document.querySelector('main').scrollTop <= start - 119, afterScroll.scroll);
@@ -532,12 +564,12 @@ try {
   // scrolls the control out, and the collection progress sticks below the header instead of under it.
   await load({ view: 'tour', step: 'area', tall: '1', pageHeader: '1' });
   await waitFrame('area');
-  await spotlightOn('.session-coordinate-editor');
+  await spotlightOn('[data-area-bounds]');
   const headerBottom = await qa(() => document.querySelector('[data-slot="topbar"]').getBoundingClientRect().bottom);
-  await page.evaluate((bottom) => { document.querySelector('main').scrollTop += document.querySelector('.session-coordinate-editor').getBoundingClientRect().top - (bottom - 20); }, headerBottom);
+  await page.evaluate((bottom) => { document.querySelector('main').scrollTop += document.querySelector('[data-area-bounds]').getBoundingClientRect().top - (bottom - 20); }, headerBottom);
   await page.waitForFunction((bottom) => Math.abs(document.querySelector('[data-tour-spotlight]').getBoundingClientRect().top - bottom) <= 1, headerBottom, { timeout: 3000 }).catch(() => undefined);
   const beneath = await page.evaluate((bottom) => {
-    const editor = document.querySelector('.session-coordinate-editor'), box = editor.getBoundingClientRect(), x = box.left + box.width / 2;
+    const editor = document.querySelector('[data-area-bounds]'), box = editor.getBoundingClientRect(), x = box.left + box.width / 2;
     return { editor: box.top, header: document.querySelector('[data-slot="topbar"]').getBoundingClientRect().bottom, ring: document.querySelector('[data-tour-spotlight]').getBoundingClientRect().top,
       headerCovered: !!document.elementFromPoint(x, bottom - 5)?.hasAttribute('data-tour-overlay'), controlOpen: editor.contains(document.elementFromPoint(x, bottom + 5)) };
   }, headerBottom);
@@ -550,9 +582,9 @@ try {
   await waitFrame('intro');
   await tourButton('下一步').click();
   await waitFrame('area');
-  const revealed = await qa(() => ({ editor: document.querySelector('.session-coordinate-editor').getBoundingClientRect().top, header: document.querySelector('[data-slot="topbar"]').getBoundingClientRect().bottom }));
+  const revealed = await qa(() => ({ editor: document.querySelector('[data-area-bounds]').getBoundingClientRect().top, header: document.querySelector('[data-slot="topbar"]').getBoundingClientRect().bottom }));
   assert(revealed.editor >= revealed.header, 'the control is scrolled out from beneath the header: ' + JSON.stringify(revealed));
-  await spotlightOn('.session-coordinate-editor');
+  await spotlightOn('[data-area-bounds]');
   // Collecting with the page scrolled down: the progress sticks 8 px below the header, inside the hole.
   await tourButton('下一步').click();
   await waitFrame('collect');
@@ -641,16 +673,16 @@ try {
     // The next step's control is scrolled out of view above.
     await motion.evaluate(() => { const main = document.querySelector('main'); main.scrollTop = main.scrollHeight; });
     await motion.waitForTimeout(500);
-    const next = await sampleMotion(motion, { button: '下一步', target: '.session-coordinate-editor' });
+    const next = await sampleMotion(motion, { button: '下一步', target: '[data-area-bounds]' });
     const nextFrames = travels(next, 'Next');
     const scrolls = new Set(next.samples.map((sample) => sample.scroll).filter((scroll) => scroll !== next.start.scroll && scroll !== next.end.scroll));
     assert(next.end.inView && scrolls.size >= 3, 'the page scrolls the control into view along the glide: ' + JSON.stringify(next));
     assert.equal(next.end.frame, 'area');
     assert.equal(await motion.evaluate(() => document.querySelector('[data-slot="popover-content"]').getAttribute('data-state')), 'open');
-    const click = await sampleMotion(motion, { click: '.session-coordinate-editor .session-actions button', target: '[data-area-submit]' });
+    const click = await sampleMotion(motion, { click: '[data-area-bounds]', target: '[data-area-submit]' });
     jumps(click, 'click');
     assert.equal(click.end.frame, 'collect');
-    const back = await sampleMotion(motion, { button: '上一步', target: '.session-coordinate-editor' });
+    const back = await sampleMotion(motion, { button: '上一步', target: '[data-area-bounds]' });
     const backFrames = travels(back, 'Back');
     assert.equal(back.end.frame, 'area');
     console.log(`  glide: ${nextFrames} in-between frames on Next (with ${scrolls.size} scroll steps), ${backFrames} on Back, none on a click`);
@@ -661,10 +693,27 @@ try {
   await load({ view: 'tour', tall: '1' });
   await waitFrame('intro');
   await qa(() => { const main = document.querySelector('main'); main.scrollTop = main.scrollHeight; });
-  const reduced = await sampleMotion(page, { button: '下一步', target: '.session-coordinate-editor' });
+  const reduced = await sampleMotion(page, { button: '下一步', target: '[data-area-bounds]' });
   jumps(reduced, 'reduced motion');
   assert(reduced.end.inView && reduced.samples.every((sample) => sample.scroll === reduced.end.scroll), 'the page scrolls at once: ' + JSON.stringify(reduced));
   record('Next and Back glide the spotlight with the page scroll while the popover reopens at the new control; clicks and reduced motion move it at once');
+
+  await load({ view: 'tour', step: 'area', realEditor: '1' });
+  await waitFrame('area');
+  await tourButton('下一步').click();
+  const editor = page.locator('.session-coordinate-popover');
+  await editor.waitFor();
+  await popover().waitFor({ state: 'detached' });
+  assert.equal(await page.locator('[data-tour-layer]').count(), 0);
+  assert.deepEqual(await editor.locator('input').evaluateAll(inputs => inputs.map(input => input.value)), ['-73.9905', '40.7405', '-73.989', '40.7417']);
+  await editor.getByRole('button', { name: '取消', exact: true }).click();
+  await waitFrame('area');
+  assert.deepEqual(await qa(() => window.__tourQA.calls), []);
+  await page.locator('[data-area-bounds]').click();
+  await editor.getByRole('button', { name: '应用矩形范围', exact: true }).click();
+  await waitFrame('collect');
+  assert.deepEqual(await qa(() => window.__tourQA.calls), ['apply']);
+  record('the guide steps aside for the coordinate popover, resumes on Cancel and advances exactly once on Apply');
 
   for (const [language, width, height] of [['en', 390, 760], ['ja', 620, 700], ['es', 1100, 760]]) {
     await load({ view: 'tour', language }, { width, height });
@@ -672,7 +721,7 @@ try {
     await spotlightOn('[aria-describedby="app-nav-status-area"]');
     await tourButton({ en: 'Next', ja: '次へ', es: 'Siguiente' }[language]).click();
     await waitFrame('area');
-    await spotlightOn('.session-coordinate-editor');
+    await spotlightOn('[data-area-bounds]');
     if (language === 'en') await shot('step-2-en-390');
   }
   record('English at 390 px, Japanese at 620 px and Spanish keep the spotlight and popover in view');

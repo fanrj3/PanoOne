@@ -33,7 +33,7 @@ export type MetadataProgress = {
   recovery?: { consecutiveFailures: number; nextRetryAtMillis?: number; lastError?: string } | null;
 };
 export type ProjectLoadState = { path: string; name: string; startedAt: number };
-export type RangeMode = "map-rectangle" | "map-polygon" | "bounds" | "polygon-coordinates";
+export type RangeMode = "map-rectangle" | "map-polygon";
 export type SessionRangeMode = RangeMode | "batch";
 export type ImportPanelState = {
   paths: string[];

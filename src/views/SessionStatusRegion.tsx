@@ -4,9 +4,8 @@ import { PressBusyIcon } from "../components/feedback/LoadingStates";
 import { TaskMotion } from "@/components/feedback/TaskMotion";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -109,7 +108,7 @@ export function SessionStatusRegion(props: SessionStatusRegionProps) {
       </Card>}
       {workerLocked && <Alert className="session-gate-banner" role="status"><AlertDescription>{text("本机作为工作节点连接了远端主控：元信息采集与处理已锁定，影像下载页仍可用。", "This device runs a Worker for a remote controller, so metadata collection and processing are locked. The download page stays available.", "Este dispositivo ejecuta un Worker para un controlador remoto: la recolección y el procesamiento de metadatos están bloqueados. La página de descarga sigue disponible.", "この端末はリモートコントローラーの Worker として動作中のため、メタデータの取得と処理はロックされています。ダウンロードページは利用できます。")}</AlertDescription></Alert>}
       {error && <SessionErrorNotice error={error} language={language} text={text} onDismiss={() => setError("")} />}
-      {workspace && (activeView === "area" || activeView === "download") && <Collapsible className="session-project-overview" data-project-path={workspace.workspaceDir}>
+      {workspace && <Collapsible className="session-project-overview" data-project-path={workspace.workspaceDir}>
         <div className="session-heading">
           <div className="session-actions min-w-0"><FolderKanban size={16} aria-hidden="true" /><strong className="session-project-name">{workspace.manifest.name}</strong><span className="session-description">{countText(text, workspace.manifest.batches.length, { zh: "{n} 个批次", en: ["{n} batch", "{n} batches"], es: ["{n} lote", "{n} lotes"], ja: "{n} バッチ" })}</span><span className="session-description">{sessionStatusLabel(text, workspace.manifest.status)}</span></div>
           <CollapsibleTrigger asChild><Button variant="ghost" size="sm">{text("项目详情", "Project details", "Detalles del proyecto", "プロジェクト詳細")}<ChevronDown size={14} aria-hidden="true" /></Button></CollapsibleTrigger>
@@ -119,14 +118,6 @@ export function SessionStatusRegion(props: SessionStatusRegionProps) {
           <div className="session-path"><label className="sr-only" htmlFor="area-project-name">{text("项目名称", "Project name", "Nombre del proyecto", "プロジェクト名")}</label><Input id="area-project-name" value={renameValue} onChange={event => setRenameValue(event.target.value)} /><Button disabled={busy || !renameValue.trim()} variant="outline" onClick={() => void run("session_rename", { name: renameValue.trim() })}><PressBusyIcon busy={busy}><Check aria-hidden="true" /></PressBusyIcon>{text("保存名称", "Save name", "Guardar nombre", "名前を保存")}</Button></div>
         </CollapsibleContent>
       </Collapsible>}
-      {workspace && activeView !== "area" && activeView !== "download" && <section className="session-card-region">
-        <Card className="session-card"><CardHeader className="session-card-header"><CardTitle className="session-card-title" role="heading" aria-level={2}><FolderKanban size={18} />{workspace ? workspace.manifest.name : text("未打开项目", "No project open", "Sin proyecto", "プロジェクト未開封")}</CardTitle><CardAction><div className="session-actions">
-          {workspace && <><Badge variant="secondary" className="session-status-badge text-xs">{countText(text, workspace.manifest.batches.length, { zh: "{n} 个元信息批次", en: ["{n} metadata batch", "{n} metadata batches"], es: ["{n} lote de metadatos", "{n} lotes de metadatos"], ja: "メタデータバッチ {n} 件" })}</Badge><Badge variant="outline" className="session-status-badge text-xs">{sessionStatusLabel(text, workspace.manifest.status)}</Badge></>}
-          {!workspace && <Button variant="outline" disabled={!desktop || busy || downloadRunning || workerLocked} onClick={() => void chooseDirectory("session").catch((reason) => setError(String(reason)))}><FolderOpen size={15} />{text("打开项目", "Open project", "Abrir proyecto", "プロジェクトを開く")}</Button>}
-        </div></CardAction></CardHeader><CardContent className="session-card-content">
-        {workspace ? <><p className="session-path-text session-project-path">{workspace.workspaceDir}</p><Collapsible><CollapsibleTrigger asChild><Button type="button" variant="ghost" size="sm">{text("修改项目名称", "Rename project", "Renombrar proyecto", "プロジェクト名を変更")}<ChevronDown size={14} aria-hidden="true" /></Button></CollapsibleTrigger><CollapsibleContent><div className="session-path"><Input aria-label={text("项目名称", "Project name", "Nombre del proyecto", "プロジェクト名")} value={renameValue} onChange={(event) => setRenameValue(event.target.value)} /><Button disabled={busy || !renameValue.trim()} variant="outline" onClick={() => void run("session_rename", { name: renameValue.trim() })}><PressBusyIcon busy={busy}><Check aria-hidden="true" /></PressBusyIcon>{text("保存名称", "Save name", "Guardar nombre", "名前を保存")}</Button></div></CollapsibleContent></Collapsible></> : <p className="session-description">{text("请从启动页新建或打开项目。", "Create or open a project from the Start window.", "Crea o abre un proyecto desde la ventana de inicio.", "スタート画面からプロジェクトを作成・開いてください。")}</p>}
-        </CardContent></Card>
-      </section>}
       {!workspace && !projectLoad && (activeView === "metadata" || activeView === "download") && <Empty className="session-empty-project border-0">
         <EmptyHeader>
           <EmptyMedia variant="icon"><FolderKanban aria-hidden="true" /></EmptyMedia>

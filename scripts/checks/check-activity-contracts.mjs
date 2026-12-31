@@ -316,7 +316,10 @@ assert.equal(hookCalls(activityComponent, "useRef").length, 0);
 assert.equal(hookCalls(activityComponent, "useSyncExternalStore").length, 0);
 assert.equal(hookCalls(declarationNamed(activityFile, "ActivityRecentRuns"), "useState").length, 2, "History pagination and details stay in the history island; removal is reversed from an Undo toast instead of a confirmation");
 assert.equal(hookCalls(declarationNamed(activityFile, "ActivityDownloadTask"), "useState").length, 3, "重试筛选、错误展开和暂停操作状态必须保留在下载任务组件中");
-assert.equal(hookCalls(activityFile, "useSyncExternalStore").length, 12);
+const titleSelector = hookCalls(declarationNamed(activityFile, "ActivityDownloadName"), "useSyncExternalStore");
+assert.equal(titleSelector.length, 1);
+assert.match(titleSelector[0].arguments[1].getText(activityFile), /getRecentTasksSnapshot\(\)\.find\(.+\)\?\.name/);
+assert.equal(hookCalls(activityFile, "useSyncExternalStore").length, 13);
 assert.equal(jsxElements(activityComponent, "ActivityDatasetView").length, 1);
 assert.equal(appSource.includes("ActivityDatasetView"), false, "App must not own the dataset render component");
 assert.equal(activitySource.includes('from "./ActivityDatasetView"'), true, "Activity must statically own the dataset render component");
@@ -1094,7 +1097,7 @@ const activityTaskStoreSubscriptions = activitySubscriptions.filter((call) => ca
 const activityDownloadSubscriptions = activitySubscriptions.filter((call) => call.getText(activityFile).includes("runtimeStore."));
 const appRoot = declarationNamed(appFile, "App");
 assert(appRoot);
-assert.equal(activityTaskStoreSubscriptions.length, 3);
+assert.equal(activityTaskStoreSubscriptions.length, 4);
 assert.equal(activityDownloadSubscriptions.length, 8);
 assert.equal(hookCalls(appRoot, "useSyncExternalStore").length, 0);
 assert.equal(hookCalls(datasetViewFile, "useSyncExternalStore").length, 0);
@@ -1484,7 +1487,7 @@ assert.equal(hookCalls(activityRoot, "useSyncExternalStore").length, 0, "Activit
 const activitySubscriptions = hookCalls(activityFile, "useSyncExternalStore");
 const activityTaskStoreSubscriptions = activitySubscriptions.filter((call) => call.getText(activityFile).includes("recentTasksStore."));
 const activityDownloadSubscriptions = activitySubscriptions.filter((call) => call.getText(activityFile).includes("runtimeStore."));
-assert.equal(activityTaskStoreSubscriptions.length, 3, "Activity must own three task-store selector subscriptions");
+assert.equal(activityTaskStoreSubscriptions.length, 4, "Activity isolates its area, history, count and task name subscriptions");
 assert.equal(activityDownloadSubscriptions.length, 8, "Activity must isolate eight download selectors below its root");
 assert.deepEqual(typeLiteralFields(activityFile, "ActivityViewProps").slice(0, 8), [
   "runtimeStore",
@@ -2079,7 +2082,7 @@ assert.equal(callCounts(activityRoot).useSyncExternalStore, 0);
 const activitySubscriptions = hookCalls(activityFile, "useSyncExternalStore");
 const activityTaskStoreSubscriptions = activitySubscriptions.filter((call) => call.getText(activityFile).includes("recentTasksStore."));
 const activityDownloadSubscriptions = activitySubscriptions.filter((call) => call.getText(activityFile).includes("runtimeStore."));
-assert.equal(activityTaskStoreSubscriptions.length, 3);
+assert.equal(activityTaskStoreSubscriptions.length, 4);
 assert.equal(activityDownloadSubscriptions.length, 8);
 assert.equal(activitySource.includes("recentTasksStore.subscribe"), true);
 for (const getter of ["getSnapshot", "getRecentTasksSnapshot", "getAreaActivitySnapshot", "getRecentTaskCountSnapshot"]) {
